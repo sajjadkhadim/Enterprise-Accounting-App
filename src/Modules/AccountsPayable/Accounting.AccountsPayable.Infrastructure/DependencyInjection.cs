@@ -1,11 +1,13 @@
 ﻿using Accounting.AccountsPayable.Domain.Bills.Repositories;
 using Accounting.AccountsPayable.Domain.Configuration.Repositories;
+using Accounting.AccountsPayable.Domain.CreditNotes.Interfaces;
 using Accounting.AccountsPayable.Domain.Payments.Interfaces;
 using Accounting.AccountsPayable.Domain.PaymentTerms.Repositories;
 using Accounting.AccountsPayable.Domain.Suppliers.Repositories;
 using Accounting.AccountsPayable.Infrastructure.Bills.Repositories;
 using Accounting.AccountsPayable.Infrastructure.Configuration.Repositories;
 using Accounting.AccountsPayable.Infrastructure.Configurations;
+using Accounting.AccountsPayable.Infrastructure.CreditNotes.Repositories;
 using Accounting.AccountsPayable.Infrastructure.Payments.Repositories;
 using Accounting.AccountsPayable.Infrastructure.PaymentTerms.Repositories;
 using Accounting.AccountsPayable.Infrastructure.Suppliers.Repositories;
@@ -26,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IPaymentTermRepository, PaymentTermRepository>();
         services.AddScoped<ISupplierBillRepository, SupplierBillRepository>();
         services.AddScoped<ISupplierPaymentRepository, SupplierPaymentRepository>();
+        services.AddScoped<ISupplierCreditNoteRepository, SupplierCreditNoteRepository>();
 
         services.AddScoped<IAccountsPayableSettingsRepository, AccountsPayableSettingsRepository>();
 

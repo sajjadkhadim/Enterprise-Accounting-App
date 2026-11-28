@@ -1,5 +1,6 @@
 ﻿using Accounting.AccountsPayable.Application.Bills.Services;
 using Accounting.AccountsPayable.Application.Configuration.Services;
+using Accounting.AccountsPayable.Application.CreditNotes.Services;
 using Accounting.AccountsPayable.Application.Payments.Services;
 using Accounting.AccountsPayable.Application.PaymentTerms.Services;
 using Accounting.AccountsPayable.Application.Suppliers.Services;
@@ -36,6 +37,12 @@ public static class DependencyInjection
         services.AddScoped<SupplierPaymentInquiryService>();
         services.AddScoped<ReverseSupplierPaymentService>();
         services.AddScoped<VoidSupplierPaymentService>();
+
+        services.AddScoped<CreateSupplierCreditNoteService>();
+        services.AddScoped<SubmitSupplierCreditNoteForApprovalService>();
+        services.AddScoped<ApproveSupplierCreditNoteService>();
+        services.AddScoped<RejectSupplierCreditNoteService>();
+        services.AddScoped<PostSupplierCreditNoteService>();
 
         services.AddScoped<ConfigureAccountsPayableService>();
 
