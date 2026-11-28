@@ -172,4 +172,35 @@ public sealed class SupplierBill : TenantEntity
             throw new InvalidOperationException(
                 "Only draft bills can be modified.");
     }
+
+    public void UpdatePaymentStatus(decimal outstandingBalance)
+    {
+        if (Status is not (
+            BillStatus.Posted or
+            BillStatus.PartiallyPaid or
+            BillStatus.Paid))
+        {
+            throw new InvalidOperationException(
+                "Payment status can only be updated for posted bills.");
+        }
+
+        if (outstandingBalance < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(outstandingBalance));
+
+        outstandingBalance = decimal.Round(outstandingBalance, 2);
+
+        if (outstandingBalance == 0)
+        {
+            Status = BillStatus.Paid;
+        }
+        else if (outstandingBalance >= TotalAmount)
+        {
+            Status = BillStatus.Posted;
+        }
+        else
+        {
+            Status = BillStatus.PartiallyPaid;
+        }
+    }
 }

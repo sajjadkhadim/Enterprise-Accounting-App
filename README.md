@@ -769,3 +769,115 @@ X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
 {
   "message": "Supplier bill posted successfully and General Ledger journal created."
 }
+
+# POST /api/accounts-payable/payments
+X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
+{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "supplierId": "53343c5c-a173-4e38-a90c-9eede0b661c6",
+  "paymentNumber": "PAY-TEST-001",
+  "paymentDate": "2027-01-20",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "paymentMethod": 2,
+  "allocations": [
+    {
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "amount": 50.00
+    }
+  ]
+}
+{
+  "id": "2cc94ef9-01f9-444b-93e8-d8196e5bd580",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "supplierId": "53343c5c-a173-4e38-a90c-9eede0b661c6",
+  "paymentNumber": "PAY-TEST-001",
+  "paymentDate": "2027-01-20",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "paymentMethod": 2,
+  "status": 1,
+  "totalAmount": 50,
+  "createdAtUtc": "2026-11-28T10:42:01.2267048Z",
+  "allocations": [
+    {
+      "id": "34c88517-914c-41ef-8494-ac1ae5570cd7",
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "amount": 50
+    }
+  ]
+}
+
+# GET /api/accounts-payable/payments/2cc94ef9-01f9-444b-93e8-d8196e5bd580
+X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
+{
+  "id": "2cc94ef9-01f9-444b-93e8-d8196e5bd580",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "supplierId": "53343c5c-a173-4e38-a90c-9eede0b661c6",
+  "paymentNumber": "PAY-TEST-001",
+  "paymentDate": "2027-01-20",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "paymentMethod": 2,
+  "status": 2,
+  "totalAmount": 50,
+  "createdAtUtc": "2026-11-28T10:42:01.226704Z",
+  "allocations": [
+    {
+      "id": "34c88517-914c-41ef-8494-ac1ae5570cd7",
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "amount": 50
+    }
+  ]
+}
+
+# POST /api/accounts-payable/payments to check void payment
+X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
+{
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "supplierId": "53343c5c-a173-4e38-a90c-9eede0b661c6",
+  "paymentNumber": "PAY-VOID-001",
+  "paymentDate": "2027-01-22",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "paymentMethod": 2,
+  "allocations": [
+    {
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "amount": 10.00
+    }
+  ]
+}
+{
+  "id": "ba35fa32-ebde-4a83-865f-8ef38a3d643f",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "supplierId": "53343c5c-a173-4e38-a90c-9eede0b661c6",
+  "paymentNumber": "PAY-VOID-001",
+  "paymentDate": "2027-01-22",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "paymentMethod": 2,
+  "status": 1,
+  "totalAmount": 10,
+  "createdAtUtc": "2026-11-28T15:47:16.0326453Z",
+  "allocations": [
+    {
+      "id": "1813081d-89d9-4581-b375-9226917525e3",
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "amount": 10
+    }
+  ]
+}
+
+curl -X 'POST' \
+#  'http://localhost:5030/api/accounts-payable/payments/ba35fa32-ebde-4a83-865f-8ef38a3d643f/void' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -d ''
+
+  

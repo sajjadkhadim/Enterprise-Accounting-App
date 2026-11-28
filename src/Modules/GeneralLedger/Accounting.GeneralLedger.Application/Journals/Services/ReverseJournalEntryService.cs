@@ -42,6 +42,181 @@ public sealed class ReverseJournalEntryService
         DateOnly reversalDate,
         CancellationToken cancellationToken = default)
     {
+        ValidateRequest(
+            originalJournalEntryId,
+            tenantId,
+            userId,
+            reversalJournalNumber);
+
+        return await _unitOfWork.ExecuteInTransactionAsync(
+            ct => ExecuteWithinTransactionAsync(
+                originalJournalEntryId,
+                tenantId,
+                userId,
+                reversalJournalNumber,
+                reversalDate,
+                ct),
+            cancellationToken);
+    }
+
+    public async Task<Guid> ExecuteWithinTransactionAsync(
+        Guid originalJournalEntryId,
+        Guid tenantId,
+        Guid userId,
+        string reversalJournalNumber,
+        DateOnly reversalDate,
+        CancellationToken cancellationToken = default)
+    {
+        ValidateRequest(
+            originalJournalEntryId,
+            tenantId,
+            userId,
+            reversalJournalNumber);
+
+        var original = await _journalRepository.GetByIdAsync(
+            originalJournalEntryId,
+            tenantId,
+            cancellationToken);
+
+        if (original is null)
+            throw new KeyNotFoundException("Journal entry not found.");
+
+        if (original.Status != JournalStatus.Posted)
+            throw new InvalidOperationException(
+                "Only posted journals can be reversed.");
+
+        if (await _journalRepository.ExistsReversalAsync(
+                original.Id,
+                tenantId,
+                cancellationToken))
+        {
+            throw new InvalidOperationException(
+                "This journal already has a reversal.");
+        }
+
+        if (original.ReversedByJournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "This journal has already been reversed.");
+
+        var fiscalPeriod =
+            await _fiscalPeriodRepository.GetForDateForUpdateAsync(
+                tenantId,
+                original.CompanyId,
+                original.AccountingBookId,
+                reversalDate,
+                cancellationToken);
+
+        if (fiscalPeriod is null ||
+            !fiscalPeriod.AllowsPosting(reversalDate))
+        {
+            throw new InvalidOperationException(
+                "The reversal date must belong to an open fiscal period.");
+        }
+
+        var reversal = JournalEntry.CreateReversal(
+            original,
+            reversalJournalNumber,
+            reversalDate);
+
+        await _auditRepository.AddAsync(
+            new JournalAuditLog(
+                tenantId,
+                reversal.Id,
+                userId,
+                JournalAuditAction.Created,
+                null,
+                JournalStatus.Draft,
+                "Reversal journal created."),
+            cancellationToken);
+
+        foreach (var line in reversal.Lines)
+        {
+            var validAccount =
+                await _accountValidator.IsValidPostingAccountAsync(
+                    tenantId,
+                    original.CompanyId,
+                    original.AccountingBookId,
+                    line.AccountId,
+                    cancellationToken);
+
+            if (!validAccount)
+                throw new InvalidOperationException(
+                    $"Account {line.AccountId} is not a valid posting account.");
+        }
+
+        var previousStatus = reversal.Status;
+        reversal.SubmitForApproval();
+
+        await _auditRepository.AddAsync(
+            new JournalAuditLog(
+                tenantId,
+                reversal.Id,
+                userId,
+                JournalAuditAction.SubmittedForApproval,
+                previousStatus,
+                reversal.Status,
+                "Reversal journal submitted for approval."),
+            cancellationToken);
+
+        previousStatus = reversal.Status;
+        reversal.Approve();
+
+        await _auditRepository.AddAsync(
+            new JournalAuditLog(
+                tenantId,
+                reversal.Id,
+                userId,
+                JournalAuditAction.Approved,
+                previousStatus,
+                reversal.Status,
+                "Reversal journal approved."),
+            cancellationToken);
+
+        previousStatus = reversal.Status;
+        reversal.Post();
+
+        await _auditRepository.AddAsync(
+            new JournalAuditLog(
+                tenantId,
+                reversal.Id,
+                userId,
+                JournalAuditAction.Posted,
+                previousStatus,
+                reversal.Status,
+                "Reversal journal posted."),
+            cancellationToken);
+
+        await _ledgerBalancesService.ExecuteAsync(
+            reversal,
+            fiscalPeriod.Id,
+            cancellationToken);
+
+        var originalPreviousStatus = original.Status;
+        original.MarkAsReversed(reversal.Id);
+
+        await _auditRepository.AddAsync(
+            new JournalAuditLog(
+                tenantId,
+                original.Id,
+                userId,
+                JournalAuditAction.Reversed,
+                originalPreviousStatus,
+                original.Status,
+                $"Reversed by journal entry {reversal.Id}."),
+            cancellationToken);
+
+        await _journalRepository.AddAsync(reversal, cancellationToken);
+        await _journalRepository.SaveChangesAsync(cancellationToken);
+
+        return reversal.Id;
+    }
+
+    private static void ValidateRequest(
+        Guid originalJournalEntryId,
+        Guid tenantId,
+        Guid userId,
+        string reversalJournalNumber)
+    {
         if (originalJournalEntryId == Guid.Empty)
             throw new ArgumentException("Original journal ID is required.");
 
@@ -53,145 +228,5 @@ public sealed class ReverseJournalEntryService
 
         if (string.IsNullOrWhiteSpace(reversalJournalNumber))
             throw new ArgumentException("Reversal journal number is required.");
-
-        return await _unitOfWork.ExecuteInTransactionAsync(
-            async ct =>
-            {
-                var original = await _journalRepository.GetByIdAsync(
-                    originalJournalEntryId,
-                    tenantId,
-                    ct);
-
-                if (original is null)
-                    throw new KeyNotFoundException("Journal entry not found.");
-
-                if (original.Status != JournalStatus.Posted)
-                    throw new InvalidOperationException(
-                        "Only posted journals can be reversed.");
-
-                if (await _journalRepository.ExistsReversalAsync(
-                    original.Id, tenantId, ct))
-                {
-                    throw new InvalidOperationException(
-                        "This journal already has a reversal.");
-                }
-
-                if (original.ReversedByJournalEntryId.HasValue)
-                    throw new InvalidOperationException(
-                        "This journal has already been reversed.");
-
-                var fiscalPeriod = await _fiscalPeriodRepository.GetForDateForUpdateAsync(
-                    tenantId,
-                    original.CompanyId,
-                    original.AccountingBookId,
-                    reversalDate,
-                    ct);
-
-                if (fiscalPeriod is null ||
-                    !fiscalPeriod.AllowsPosting(reversalDate))
-                {
-                    throw new InvalidOperationException(
-                        "The reversal date must belong to an open fiscal period.");
-                }
-
-                var reversal = JournalEntry.CreateReversal(
-                    original,
-                    reversalJournalNumber,
-                    reversalDate);
-
-                await _auditRepository.AddAsync(
-                    new JournalAuditLog(
-                        tenantId,
-                        reversal.Id,
-                        userId,
-                        JournalAuditAction.Created,
-                        null,
-                        JournalStatus.Draft,
-                        "Reversal journal created."),
-                    ct);
-
-                foreach (var line in reversal.Lines)
-                {
-                    var validAccount =
-                        await _accountValidator.IsValidPostingAccountAsync(
-                            tenantId,
-                            original.CompanyId,
-                            original.AccountingBookId,
-                            line.AccountId,
-                            ct);
-
-                    if (!validAccount)
-                        throw new InvalidOperationException(
-                            $"Account {line.AccountId} is not a valid posting account.");
-                }
-
-                var previousStatus = reversal.Status;
-                reversal.SubmitForApproval();
-
-                await _auditRepository.AddAsync(
-                    new JournalAuditLog(
-                        tenantId,
-                        reversal.Id,
-                        userId,
-                        JournalAuditAction.SubmittedForApproval,
-                        previousStatus,
-                        reversal.Status,
-                        "Reversal journal submitted for approval."),
-                    ct);
-
-                previousStatus = reversal.Status;
-                reversal.Approve();
-
-                await _auditRepository.AddAsync(
-                    new JournalAuditLog(
-                        tenantId,
-                        reversal.Id,
-                        userId,
-                        JournalAuditAction.Approved,
-                        previousStatus,
-                        reversal.Status,
-                        "Reversal journal approved."),
-                    ct);
-
-                previousStatus = reversal.Status;
-                reversal.Post();
-
-                await _auditRepository.AddAsync(
-                    new JournalAuditLog(
-                        tenantId,
-                        reversal.Id,
-                        userId,
-                        JournalAuditAction.Posted,
-                        previousStatus,
-                        reversal.Status,
-                        "Reversal journal posted."),
-                    ct);
-
-                // Update ledger balances using the reversal journal lines.
-                await _ledgerBalancesService.ExecuteAsync(
-                    reversal,
-                    fiscalPeriod.Id,
-                    ct);
-
-                var originalPreviousStatus = original.Status;
-                original.MarkAsReversed(reversal.Id);
-
-                await _auditRepository.AddAsync(
-                    new JournalAuditLog(
-                        tenantId,
-                        original.Id,
-                        userId,
-                        JournalAuditAction.Reversed,
-                        originalPreviousStatus,
-                        original.Status,
-                        $"Reversed by journal entry {reversal.Id}."),
-                    ct);
-
-                await _journalRepository.AddAsync(reversal, ct);
-                await _journalRepository.SaveChangesAsync(ct);
-
-                return reversal.Id;
-            },
-            cancellationToken);
     }
 }

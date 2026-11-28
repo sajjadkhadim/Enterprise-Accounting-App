@@ -292,6 +292,138 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("payment_date");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("payment_method");
+
+                    b.Property<string>("PaymentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("payment_number");
+
+                    b.Property<Guid?>("ReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_entry_id");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_payments");
+
+                    b.HasIndex("BankAccountId")
+                        .HasDatabaseName("ix_supplier_payments_bank_account_id");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payments_tenant_id_journal_entry_id")
+                        .HasFilter("journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ReversalJournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payments_tenant_id_reversal_journal_entry_id")
+                        .HasFilter("reversal_journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "PaymentNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payments_tenant_id_company_id_accounting_book_id_p");
+
+                    b.HasIndex("TenantId", "CompanyId", "SupplierId", "PaymentDate")
+                        .HasDatabaseName("ix_supplier_payments_tenant_id_company_id_supplier_id_payment_");
+
+                    b.ToTable("supplier_payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_payments_currency_code", "char_length(currency_code) = 3");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPaymentAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("SupplierBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_id");
+
+                    b.Property<Guid>("SupplierPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_payment_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_payment_allocations");
+
+                    b.HasIndex("SupplierBillId")
+                        .HasDatabaseName("ix_supplier_payment_allocations_supplier_bill_id");
+
+                    b.HasIndex("SupplierPaymentId", "SupplierBillId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_payment_allocations_supplier_payment_id_supplier_b");
+
+                    b.ToTable("supplier_payment_allocations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_payment_allocations_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Suppliers.Entities.Supplier", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1148,6 +1280,33 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_accounts_payable_settings_accounts_payable_control_account_");
                 });
 
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPayment", b =>
+                {
+                    b.HasOne("Accounting.Domain.ChartOfAccounts.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payments_accounts_bank_account_id");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPaymentAllocation", b =>
+                {
+                    b.HasOne("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierBillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payment_allocations_supplier_bills_supplier_bill_id");
+
+                    b.HasOne("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPayment", null)
+                        .WithMany("Allocations")
+                        .HasForeignKey("SupplierPaymentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_payment_allocations_supplier_payment_supplier_paym");
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Suppliers.Entities.Supplier", b =>
                 {
                     b.HasOne("Accounting.AccountsPayable.Domain.PaymentTerms.Entities.PaymentTerm", null)
@@ -1379,6 +1538,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPayment", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.Journals.Entities.JournalEntry", b =>
