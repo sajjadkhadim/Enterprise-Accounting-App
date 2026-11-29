@@ -1087,3 +1087,66 @@ curl -X 'POST' \
   "message": "Customer receipt reversed successfully.",
   "reversalJournalEntryId": "f1da0fa4-953f-4dd8-bbe7-c71770540a47"
 }
+
+# Customer Credit Notes
+
+# Create
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/credit-notes' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6ImQ5Mjg0N2RmLTZkZjktNGIwZi1iMDQxLWM0OGRlNmIyZTQxMCIsIm5iZiI6MTc5NTk2MTk3NSwiZXhwIjoxNzk1OTYyODc1LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.x5qwgyn6b2Vgr1JYN9ku0Ur494iULOmooFpaIvcXVns' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "creditNoteNumber": "AR-CN-001",
+  "customerReferenceNumber": "RETURN-001",
+  "creditNoteDate": "2027-01-26",
+  "currencyCode": "AED",
+  "lines": [
+    {
+      "accountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+      "description": "Sales return - Professional Services",
+      "quantity": 1,
+      "unitPrice": 200,
+      "taxRate": 5
+    }
+  ]
+}'
+{
+  "id": "c29fba0e-b84d-4d50-8eec-0927268b41c2",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "creditNoteNumber": "AR-CN-001",
+  "customerReferenceNumber": "RETURN-001",
+  "creditNoteDate": "2027-01-26",
+  "currencyCode": "AED",
+  "status": 1,
+  "subtotal": 200,
+  "taxTotal": 10,
+  "totalAmount": 210,
+  "appliedAmount": 0,
+  "unappliedAmount": 210,
+  "journalEntryId": null,
+  "createdAtUtc": "2026-11-29T14:24:36.2457908Z",
+  "lines": [
+    {
+      "id": "b599a342-665b-4500-a085-7a8749991640",
+      "accountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+      "description": "Sales return - Professional Services",
+      "quantity": 1,
+      "unitPrice": 200,
+      "taxRate": 5,
+      "subtotal": 200,
+      "taxAmount": 10,
+      "total": 210
+    }
+  ],
+  "applications": []
+}
+
+# submit, approve, post -> verify inquiry credit notes and invoice
+
+# AR Aging and Customer Statements
