@@ -1150,3 +1150,99 @@ curl -X 'POST' \
 # submit, approve, post -> verify inquiry credit notes and invoice
 
 # AR Aging and Customer Statements
+## Aging
+
+curl -X 'GET' \
+  'http://localhost:5030/api/accounts-receivable/reports/aging?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775&asOfDate=2027-01-31' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9
+
+{
+  "asOfDate": "2027-01-31",
+  "customers": [
+    {
+      "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+      "customerCode": "CUST-001",
+      "customerName": "Gulf Trading LLC",
+      "current": 840,
+      "days1To30": 0,
+      "days31To60": 0,
+      "days61To90": 0,
+      "daysOver90": 0,
+      "total": 840
+    }
+  ],
+  "current": 840,
+  "days1To30": 0,
+  "days31To60": 0,
+  "days61To90": 0,
+  "daysOver90": 0,
+  "total": 840
+}
+
+## Statement
+
+curl -X 'GET' \
+  'http://localhost:5030/api/accounts-receivable/reports/customers/85e082ab-00f3-4206-bbf6-a63e63bad074/statement?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775&fromDate=2027-01-01&toDate=2027-01-31' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+
+{
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "customerCode": "CUST-001",
+  "customerName": "Gulf Trading LLC",
+  "currencyCode": "AED",
+  "fromDate": "2027-01-01",
+  "toDate": "2027-01-31",
+  "openingBalance": 0,
+  "transactions": [
+    {
+      "transactionId": "7dab1432-4f2b-4990-bcbe-b8a2e88e91a0",
+      "transactionDate": "2027-01-20",
+      "referenceNumber": "AR-INV-002",
+      "description": "Customer invoice AR-INV-002",
+      "transactionType": "Invoice",
+      "debit": 1050,
+      "credit": 0,
+      "runningBalance": 1050
+    },
+    {
+      "transactionId": "d948e942-7008-4272-a006-0d6c89872a7d",
+      "transactionDate": "2027-01-25",
+      "referenceNumber": "AR-REC-001",
+      "description": "Customer receipt AR-REC-001",
+      "transactionType": "Receipt",
+      "debit": 0,
+      "credit": 500,
+      "runningBalance": 550
+    },
+    {
+      "transactionId": "f1da0fa4-953f-4dd8-bbe7-c71770540a47",
+      "transactionDate": "2027-01-25",
+      "referenceNumber": "AR-REC-001",
+      "description": "Reversal of receipt AR-REC-001",
+      "transactionType": "Receipt Reversal",
+      "debit": 500,
+      "credit": 0,
+      "runningBalance": 1050
+    },
+    {
+      "transactionId": "c29fba0e-b84d-4d50-8eec-0927268b41c2",
+      "transactionDate": "2027-01-26",
+      "referenceNumber": "AR-CN-001",
+      "description": "Customer credit note AR-CN-001",
+      "transactionType": "Credit Note",
+      "debit": 0,
+      "credit": 210,
+      "runningBalance": 840
+    }
+  ],
+  "totalDebits": 1550,
+  "totalCredits": 710,
+  "closingBalance": 840
+}
+
+# Cash and Bank Management
+

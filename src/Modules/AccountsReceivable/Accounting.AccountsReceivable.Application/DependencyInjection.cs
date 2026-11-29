@@ -3,6 +3,7 @@ using Accounting.AccountsReceivable.Application.CreditNotes.Services;
 using Accounting.AccountsReceivable.Application.Customers.Services;
 using Accounting.AccountsReceivable.Application.Invoices.Services;
 using Accounting.AccountsReceivable.Application.Receipts.Services;
+using Accounting.AccountsReceivable.Application.Reports.Services;
 using Accounting.AccountsReceivable.Application.Settings.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,6 +40,9 @@ public static class DependencyInjection
         services.AddScoped<VoidCustomerCreditNoteService>();
         services.AddScoped<PostCustomerCreditNoteService>();
         services.AddScoped<ApplyCustomerCreditNoteService>();
+
+        services.AddScoped<CustomerAgingReportService>();
+        services.AddScoped<CustomerStatementService>();
 
         services.AddScoped<ConfigureAccountsReceivableSettingsService>();
         services.AddScoped<AccountsReceivableSettingsInquiryService>();
