@@ -875,7 +875,7 @@ X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
 
 # VOID Payment
 curl -X 'POST' \
-#  'http://localhost:5030/api/accounts-payable/payments/ba35fa32-ebde-4a83-865f-8ef38a3d643f/void' \
+  'http://localhost:5030/api/accounts-payable/payments/ba35fa32-ebde-4a83-865f-8ef38a3d643f/void' \
   -H 'accept: */*' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
   -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
@@ -883,7 +883,7 @@ curl -X 'POST' \
 
 # Credit Notes Inquiry
 curl -X 'GET' \
-#  'http://localhost:5030/api/accounts-payable/credit-notes/b1dea142-214f-47c2-84a8-7bac59cc5c12/applications' \
+  'http://localhost:5030/api/accounts-payable/credit-notes/b1dea142-214f-47c2-84a8-7bac59cc5c12/applications' \
   -H 'accept: */*' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
   -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9  
@@ -904,4 +904,124 @@ curl -X 'GET' \
       "appliedAtUtc": "2026-11-28T18:33:18.073209Z"
     }
   ]
-}  
+}
+
+# Next module: Accounts Receivable
+
+# Accounts Receivable Settings
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/settings' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjM3Y2M4NTIxLTNjMjEtNGJmNC04ZjJkLTU1MjA5ODg3Y2YxYiIsIm5iZiI6MTc5NTkzNzA5NCwiZXhwIjoxNzk1OTM3OTk0LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.jj39Wmmj5OneMvvLDxuPSF31QQZcEkHEtbPAGH2LcLs' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "receivableControlAccountId": "07b2c9dc-2180-4bae-91cb-6ef00cfc7fec",
+  "outputVatAccountId": "534b6025-ffd7-4b00-b669-cc5eb0662e12"
+}'
+
+{
+  "id": "a04c5a12-ebad-4d0d-9155-85cba81c24af",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "receivableControlAccountId": "07b2c9dc-2180-4bae-91cb-6ef00cfc7fec",
+  "outputVatAccountId": "534b6025-ffd7-4b00-b669-cc5eb0662e12"
+}
+
+# Customer
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/customers' \
+  -H 'accept: text/plain' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjcxNjVkYzhlLTc4MzgtNGRiYS04MmU1LTkzMWRiNDczZGUwMCIsIm5iZiI6MTc5NTkzOTk4OSwiZXhwIjoxNzk1OTQwODg5LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.cg8kLpNkP-5eF9gbIc2AzyJoaKFCC7mnAjXI80WN6bA' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "customerCode": "CUST-001",
+  "name": "Gulf Trading LLC",
+  "legalName": "Gulf Trading LLC",
+  "taxRegistrationNumber": "TRN-100001",
+  "email": "accounts@gulftrading.example",
+  "phone": "+971501234567",
+  "address": "Dubai, UAE",
+  "countryCode": "AE",
+  "currencyCode": "AED",
+  "paymentTermsDays": 30,
+  "creditLimit": 50000
+}'
+{
+  "id": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "customerCode": "CUST-001",
+  "name": "Gulf Trading LLC",
+  "legalName": "Gulf Trading LLC",
+  "taxRegistrationNumber": "TRN-100001",
+  "email": "accounts@gulftrading.example",
+  "phone": "+971501234567",
+  "address": "Dubai, UAE",
+  "countryCode": "AE",
+  "currencyCode": "AED",
+  "paymentTermsDays": 30,
+  "creditLimit": 50000,
+  "status": 1,
+  "createdAtUtc": "2026-11-29T08:18:40.0258013Z"
+}
+
+# Customer Invoice
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/invoices' \
+  -H 'accept: text/plain' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjcxNjVkYzhlLTc4MzgtNGRiYS04MmU1LTkzMWRiNDczZGUwMCIsIm5iZiI6MTc5NTkzOTk4OSwiZXhwIjoxNzk1OTQwODg5LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.cg8kLpNkP-5eF9gbIc2AzyJoaKFCC7mnAjXI80WN6bA' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "invoiceNumber": "AR-INV-001",
+  "customerReferenceNumber": "CUSTOMER-REF-001",
+  "invoiceDate": "2027-01-20",
+  "dueDate": "2027-02-19",
+  "currencyCode": "AED",
+  "lines": [
+    {
+      "accountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+      "description": "Professional Services",
+      "quantity": 1,
+      "unitPrice": 1000,
+      "taxRate": 5
+    }
+  ]
+}'
+{
+  "id": "92e06220-61c4-4229-b569-25507481fc2d",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "invoiceNumber": "AR-INV-001",
+  "customerReferenceNumber": "CUSTOMER-REF-001",
+  "invoiceDate": "2027-01-20",
+  "dueDate": "2027-02-19",
+  "currencyCode": "AED",
+  "status": 1,
+  "subtotal": 1000,
+  "taxTotal": 50,
+  "totalAmount": 1050,
+  "journalEntryId": null,
+  "createdAtUtc": "2026-11-29T08:21:30.5450278Z",
+  "lines": [
+    {
+      "id": "569f1d62-b91c-4afd-84e1-cd11b3c1358e",
+      "accountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+      "description": "Professional Services",
+      "quantity": 1,
+      "unitPrice": 1000,
+      "taxRate": 5,
+      "subtotal": 1000,
+      "taxAmount": 50,
+      "total": 1050
+    }
+  ]
+}

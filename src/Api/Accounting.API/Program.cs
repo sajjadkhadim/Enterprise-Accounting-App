@@ -10,6 +10,8 @@ using Accounting.API.Authentication;
 using Accounting.Identity.Seeding;
 using Accounting.API.Seeding;
 using Accounting.Identity.Authorization;
+using Accounting.AccountsReceivable.Application;
+using Accounting.AccountsReceivable.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +50,9 @@ builder.Services.AddGeneralLedgerInfrastructure();
 
 builder.Services.AddAccountsPayableApplication();
 builder.Services.AddAccountsPayableInfrastructure();
+
+builder.Services.AddAccountsReceivableApplication();
+builder.Services.AddAccountsReceivableInfrastructure();
 
 builder.Services.AddIdentityModule(builder.Configuration);
 
