@@ -724,6 +724,184 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateOnly>("CreditNoteDate")
+                        .HasColumnType("date")
+                        .HasColumnName("credit_note_date");
+
+                    b.Property<string>("CreditNoteNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("credit_note_number");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<string>("CustomerReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("customer_reference_number");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_credit_notes");
+
+                    b.HasIndex("JournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_credit_notes_journal_entry_id")
+                        .HasFilter("journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "AccountingBookId", "Status")
+                        .HasDatabaseName("ix_customer_credit_notes_tenant_id_accounting_book_id_status");
+
+                    b.HasIndex("TenantId", "CompanyId", "CreditNoteNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_credit_notes_tenant_id_company_id_credit_note_numb");
+
+                    b.HasIndex("TenantId", "CompanyId", "CustomerId", "CreditNoteDate")
+                        .HasDatabaseName("ix_customer_credit_notes_tenant_id_company_id_customer_id_cred");
+
+                    b.ToTable("customer_credit_notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_credit_notes_credit_note_number", "length(trim(credit_note_number)) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNoteApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("applied_at_utc");
+
+                    b.Property<Guid>("CustomerCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_credit_note_id");
+
+                    b.Property<Guid>("CustomerInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_invoice_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_credit_note_applications");
+
+                    b.HasIndex("CustomerCreditNoteId")
+                        .HasDatabaseName("ix_customer_credit_note_applications_customer_credit_note_id");
+
+                    b.HasIndex("CustomerInvoiceId")
+                        .HasDatabaseName("ix_customer_credit_note_applications_customer_invoice_id");
+
+                    b.HasIndex("CustomerCreditNoteId", "CustomerInvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_credit_note_applications_customer_credit_note_id_c");
+
+                    b.ToTable("customer_credit_note_applications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_credit_note_applications_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNoteLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("CustomerCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_credit_note_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("TaxRate")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("tax_rate");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_credit_note_lines");
+
+                    b.HasIndex("AccountId")
+                        .HasDatabaseName("ix_customer_credit_note_lines_account_id");
+
+                    b.HasIndex("CustomerCreditNoteId")
+                        .HasDatabaseName("ix_customer_credit_note_lines_customer_credit_note_id");
+
+                    b.ToTable("customer_credit_note_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_credit_note_lines_quantity", "quantity > 0");
+
+                            t.HasCheckConstraint("ck_customer_credit_note_lines_tax_rate", "tax_rate >= 0 AND tax_rate <= 100");
+
+                            t.HasCheckConstraint("ck_customer_credit_note_lines_unit_price", "unit_price > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Customers.Entities.Customer", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1959,6 +2137,26 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_suppliers_payment_terms_payment_term_id");
                 });
 
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNoteApplication", b =>
+                {
+                    b.HasOne("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNote", null)
+                        .WithMany("Applications")
+                        .HasForeignKey("CustomerCreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_credit_note_applications_customer_credit_note_cust");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNoteLine", b =>
+                {
+                    b.HasOne("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNote", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("CustomerCreditNoteId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_credit_note_lines_customer_credit_notes_customer_c");
+                });
+
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Invoices.Entities.CustomerInvoiceLine", b =>
                 {
                     b.HasOne("Accounting.AccountsReceivable.Domain.Invoices.Entities.CustomerInvoice", null)
@@ -2211,6 +2409,13 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Payments.Entities.SupplierPayment", b =>
                 {
                     b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.CreditNotes.Entities.CustomerCreditNote", b =>
+                {
+                    b.Navigation("Applications");
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Invoices.Entities.CustomerInvoice", b =>

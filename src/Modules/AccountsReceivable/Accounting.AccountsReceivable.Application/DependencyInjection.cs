@@ -1,4 +1,5 @@
 ﻿
+using Accounting.AccountsReceivable.Application.CreditNotes.Services;
 using Accounting.AccountsReceivable.Application.Customers.Services;
 using Accounting.AccountsReceivable.Application.Invoices.Services;
 using Accounting.AccountsReceivable.Application.Receipts.Services;
@@ -29,6 +30,15 @@ public static class DependencyInjection
         services.AddScoped<PostCustomerReceiptService>();
         services.AddScoped<ReverseCustomerReceiptService>();
         services.AddScoped<VoidCustomerReceiptService>();
+
+        services.AddScoped<CreateCustomerCreditNoteService>();
+        services.AddScoped<CustomerCreditNoteInquiryService>();
+        services.AddScoped<SubmitCustomerCreditNoteForApprovalService>();
+        services.AddScoped<ApproveCustomerCreditNoteService>();
+        services.AddScoped<RejectCustomerCreditNoteService>();
+        services.AddScoped<VoidCustomerCreditNoteService>();
+        services.AddScoped<PostCustomerCreditNoteService>();
+        services.AddScoped<ApplyCustomerCreditNoteService>();
 
         services.AddScoped<ConfigureAccountsReceivableSettingsService>();
         services.AddScoped<AccountsReceivableSettingsInquiryService>();
