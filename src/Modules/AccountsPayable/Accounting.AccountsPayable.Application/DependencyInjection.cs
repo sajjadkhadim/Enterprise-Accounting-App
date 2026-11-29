@@ -43,6 +43,8 @@ public static class DependencyInjection
         services.AddScoped<ApproveSupplierCreditNoteService>();
         services.AddScoped<RejectSupplierCreditNoteService>();
         services.AddScoped<PostSupplierCreditNoteService>();
+        services.AddScoped<ApplySupplierCreditNoteService>();
+        services.AddScoped<SupplierCreditNoteApplicationInquiryService>();
 
         services.AddScoped<ConfigureAccountsPayableService>();
 

@@ -17,6 +17,9 @@ public sealed class SupplierCreditNotesController : ControllerBase
     private readonly ApproveSupplierCreditNoteService _approveService;
     private readonly PostSupplierCreditNoteService _postService;
     private readonly RejectSupplierCreditNoteService _rejectService;
+    private readonly ApplySupplierCreditNoteService _applySupplierCreditNoteService;
+    private readonly SupplierCreditNoteApplicationInquiryService _applicationInquiryService;
+
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -26,6 +29,8 @@ public sealed class SupplierCreditNotesController : ControllerBase
         ApproveSupplierCreditNoteService approveService,
         PostSupplierCreditNoteService postService,
         RejectSupplierCreditNoteService rejectService,
+        ApplySupplierCreditNoteService applySupplierCreditNoteService,
+        SupplierCreditNoteApplicationInquiryService applicationInquiryService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -34,6 +39,8 @@ public sealed class SupplierCreditNotesController : ControllerBase
         _approveService = approveService;
         _postService = postService;
         _rejectService = rejectService;
+        _applySupplierCreditNoteService = applySupplierCreditNoteService;
+        _applicationInquiryService = applicationInquiryService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -234,4 +241,66 @@ public sealed class SupplierCreditNotesController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+
+    [HttpPost("{creditNoteId:guid}/apply")]
+    public async Task<IActionResult> Apply(
+        Guid creditNoteId,
+        [FromBody] ApplySupplierCreditNoteRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var appliedAmount = await _applySupplierCreditNoteService.ExecuteAsync(
+                creditNoteId,
+                request,
+                cancellationToken);
+
+            return Ok(new
+            {
+                message = "Supplier credit note applied successfully.",
+                appliedAmount
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("{creditNoteId:guid}/applications")]
+    public async Task<IActionResult> GetApplications(
+        Guid creditNoteId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _applicationInquiryService.ExecuteAsync(
+                creditNoteId,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
 }

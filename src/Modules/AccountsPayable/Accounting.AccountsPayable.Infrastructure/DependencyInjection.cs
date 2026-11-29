@@ -29,7 +29,8 @@ public static class DependencyInjection
         services.AddScoped<ISupplierBillRepository, SupplierBillRepository>();
         services.AddScoped<ISupplierPaymentRepository, SupplierPaymentRepository>();
         services.AddScoped<ISupplierCreditNoteRepository, SupplierCreditNoteRepository>();
-
+        services.AddScoped<ISupplierCreditNoteApplicationRepository, SupplierCreditNoteApplicationRepository>();
+        
         services.AddScoped<IAccountsPayableSettingsRepository, AccountsPayableSettingsRepository>();
 
         return services;

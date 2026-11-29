@@ -1,5 +1,6 @@
 using Accounting.AccountsPayable.Domain.Bills.Entities;
 using Accounting.AccountsPayable.Domain.Bills.Enums;
+using Accounting.AccountsPayable.Domain.CreditNotes.Entities;
 using Accounting.AccountsPayable.Domain.Payments.Entities;
 using Accounting.AccountsPayable.Domain.Payments.Enums;
 using Accounting.AccountsPayable.Domain.Payments.Interfaces;
@@ -117,10 +118,10 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
     }
 
     public async Task<decimal> GetBillOutstandingBalanceAsync(
-    Guid billId,
-    Guid tenantId,
-    Guid companyId,
-    CancellationToken cancellationToken = default)
+        Guid billId,
+        Guid tenantId,
+        Guid companyId,
+        CancellationToken cancellationToken = default)
     {
         var bill = await _context.Set<SupplierBill>()
             .Where(x =>
@@ -153,7 +154,7 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
             return subtotal + tax;
         });
 
-        var allocatedAmount = await _context.Set<SupplierPayment>()
+        var paidAmount = await _context.Set<SupplierPayment>()
             .Where(x =>
                 x.TenantId == tenantId &&
                 x.CompanyId == companyId &&
@@ -165,8 +166,20 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
                 x => (decimal?)x.Amount,
                 cancellationToken) ?? 0m;
 
-        return decimal.Round(billTotal - allocatedAmount, 2);
+        var creditedAmount = await _context
+            .Set<SupplierCreditNoteApplication>()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.SupplierBillId == billId)
+            .SumAsync(
+                x => (decimal?)x.Amount,
+                cancellationToken) ?? 0m;
+
+        return decimal.Round(
+            billTotal - paidAmount - creditedAmount, 2);
     }
+
 
     public async Task<bool> BillIsValidForPaymentAsync(
         Guid billId,

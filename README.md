@@ -873,6 +873,7 @@ X-Company-Id : f5748c06-d9a8-48ab-97bd-0b22d2718ef0
   ]
 }
 
+# VOID Payment
 curl -X 'POST' \
 #  'http://localhost:5030/api/accounts-payable/payments/ba35fa32-ebde-4a83-865f-8ef38a3d643f/void' \
   -H 'accept: */*' \
@@ -880,4 +881,27 @@ curl -X 'POST' \
   -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
   -d ''
 
-  
+# Credit Notes Inquiry
+curl -X 'GET' \
+#  'http://localhost:5030/api/accounts-payable/credit-notes/b1dea142-214f-47c2-84a8-7bac59cc5c12/applications' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9  
+
+{
+  "creditNoteId": "b1dea142-214f-47c2-84a8-7bac59cc5c12",
+  "creditNoteNumber": "CN-TEST-001",
+  "creditNoteTotal": 21,
+  "totalApplied": 21,
+  "unappliedAmount": 0,
+  "applications": [
+    {
+      "id": "d536c5b9-d16c-453c-9f7b-fdccf98f6803",
+      "supplierCreditNoteId": "b1dea142-214f-47c2-84a8-7bac59cc5c12",
+      "supplierBillId": "1dcb033b-e541-49d9-922c-21121ed5d4f5",
+      "billNumber": "BILL-TEST-003",
+      "amount": 21,
+      "appliedAtUtc": "2026-11-28T18:33:18.073209Z"
+    }
+  ]
+}  

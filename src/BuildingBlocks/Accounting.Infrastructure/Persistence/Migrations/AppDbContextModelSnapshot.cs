@@ -309,6 +309,59 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.CreditNotes.Entities.SupplierCreditNoteApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("AppliedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("applied_at_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("SupplierBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_id");
+
+                    b.Property<Guid>("SupplierCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_credit_note_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_credit_note_applications");
+
+                    b.HasIndex("SupplierBillId")
+                        .HasDatabaseName("ix_supplier_credit_note_applications_supplier_bill_id");
+
+                    b.HasIndex("SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_note_applications_supplier_credit_note_id");
+
+                    b.HasIndex("TenantId", "SupplierBillId")
+                        .HasDatabaseName("ix_supplier_credit_note_applications_tenant_id_supplier_bill_id");
+
+                    b.HasIndex("TenantId", "SupplierCreditNoteId")
+                        .HasDatabaseName("ix_supplier_credit_note_applications_tenant_id_supplier_credit");
+
+                    b.ToTable("supplier_credit_note_applications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_supplier_credit_note_applications_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.CreditNotes.Entities.SupplierCreditNoteLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1416,6 +1469,23 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_accounts_payable_settings_accounts_payable_control_account_");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsPayable.Domain.CreditNotes.Entities.SupplierCreditNoteApplication", b =>
+                {
+                    b.HasOne("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierBillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_note_applications_supplier_bills_supplier_b");
+
+                    b.HasOne("Accounting.AccountsPayable.Domain.CreditNotes.Entities.SupplierCreditNote", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierCreditNoteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_credit_note_applications_supplier_credit_notes_sup");
                 });
 
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.CreditNotes.Entities.SupplierCreditNoteLine", b =>
