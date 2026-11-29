@@ -1,6 +1,7 @@
 ﻿
 using Accounting.AccountsReceivable.Application.Customers.Services;
 using Accounting.AccountsReceivable.Application.Invoices.Services;
+using Accounting.AccountsReceivable.Application.Receipts.Services;
 using Accounting.AccountsReceivable.Application.Settings.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +23,13 @@ public static class DependencyInjection
         services.AddScoped<VoidCustomerInvoiceService>();
         services.AddScoped<ApproveCustomerInvoiceService>();
         services.AddScoped<PostCustomerInvoiceService>();
-        
+
+        services.AddScoped<CreateCustomerReceiptService>();
+        services.AddScoped<CustomerReceiptInquiryService>();
+        services.AddScoped<PostCustomerReceiptService>();
+        services.AddScoped<ReverseCustomerReceiptService>();
+        services.AddScoped<VoidCustomerReceiptService>();
+
         services.AddScoped<ConfigureAccountsReceivableSettingsService>();
         services.AddScoped<AccountsReceivableSettingsInquiryService>();
 

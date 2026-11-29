@@ -1,10 +1,12 @@
 ﻿
 using Accounting.AccountsReceivable.Domain.Customers.Interfaces;
 using Accounting.AccountsReceivable.Domain.Invoices.Interfaces;
+using Accounting.AccountsReceivable.Domain.Receipts.Interfaces;
 using Accounting.AccountsReceivable.Domain.Settings.Interfaces;
 using Accounting.AccountsReceivable.Infrastructure.Configurations;
 using Accounting.AccountsReceivable.Infrastructure.Customers.Repositories;
 using Accounting.AccountsReceivable.Infrastructure.Invoices.Repositories;
+using Accounting.AccountsReceivable.Infrastructure.Receipts.Repositories;
 using Accounting.AccountsReceivable.Infrastructure.Settings.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +23,7 @@ public static class DependencyInjection
 
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<ICustomerInvoiceRepository, CustomerInvoiceRepository>();
+        services.AddScoped<ICustomerReceiptRepository, CustomerReceiptRepository>();
 
         services.AddScoped<IAccountsReceivableSettingsRepository, AccountsReceivableSettingsRepository>();
 

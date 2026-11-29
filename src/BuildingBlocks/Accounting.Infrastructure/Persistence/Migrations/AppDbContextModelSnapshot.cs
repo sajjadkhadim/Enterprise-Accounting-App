@@ -971,6 +971,138 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<DateOnly>("ReceiptDate")
+                        .HasColumnType("date")
+                        .HasColumnName("receipt_date");
+
+                    b.Property<int>("ReceiptMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("receipt_method");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("receipt_number");
+
+                    b.Property<Guid?>("ReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_entry_id");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_receipts");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_receipts_tenant_id_journal_entry_id")
+                        .HasFilter("journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "ReversalJournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_receipts_tenant_id_reversal_journal_entry_id")
+                        .HasFilter("reversal_journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReceiptNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_receipts_tenant_id_company_id_receipt_number");
+
+                    b.HasIndex("TenantId", "CompanyId", "CustomerId", "ReceiptDate")
+                        .HasDatabaseName("ix_customer_receipts_tenant_id_company_id_customer_id_receipt_");
+
+                    b.HasIndex("TenantId", "CompanyId", "Status", "ReceiptDate")
+                        .HasDatabaseName("ix_customer_receipts_tenant_id_company_id_status_receipt_date");
+
+                    b.ToTable("customer_receipts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_receipts_currency_code", "char_length(currency_code) = 3");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceiptAllocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 4)
+                        .HasColumnType("numeric(19,4)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CustomerInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_invoice_id");
+
+                    b.Property<Guid>("CustomerReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("customer_receipt_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_customer_receipt_allocations");
+
+                    b.HasIndex("CustomerInvoiceId")
+                        .HasDatabaseName("ix_customer_receipt_allocations_customer_invoice_id");
+
+                    b.HasIndex("CustomerReceiptId", "CustomerInvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_customer_receipt_allocations_customer_receipt_id_customer_i");
+
+                    b.ToTable("customer_receipt_allocations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_customer_receipt_allocations_amount", "amount > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Settings.Entities.AccountsReceivableSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1837,6 +1969,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_customer_invoice_lines_customer_invoices_customer_invoice_id");
                 });
 
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceiptAllocation", b =>
+                {
+                    b.HasOne("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceipt", null)
+                        .WithMany("Allocations")
+                        .HasForeignKey("CustomerReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_customer_receipt_allocations_customer_receipt_customer_rece");
+                });
+
             modelBuilder.Entity("Accounting.Domain.ChartOfAccounts.Entities.Account", b =>
                 {
                     b.HasOne("Accounting.Domain.ChartOfAccounts.Entities.ChartOfAccounts", null)
@@ -2074,6 +2216,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Invoices.Entities.CustomerInvoice", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceipt", b =>
+                {
+                    b.Navigation("Allocations");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.Journals.Entities.JournalEntry", b =>

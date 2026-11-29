@@ -886,7 +886,7 @@ curl -X 'GET' \
   'http://localhost:5030/api/accounts-payable/credit-notes/b1dea142-214f-47c2-84a8-7bac59cc5c12/applications' \
   -H 'accept: */*' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
-  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9  
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
 
 {
   "creditNoteId": "b1dea142-214f-47c2-84a8-7bac59cc5c12",
@@ -914,7 +914,7 @@ curl -X 'POST' \
   'http://localhost:5030/api/accounts-receivable/settings' \
   -H 'accept: */*' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
-  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjM3Y2M4NTIxLTNjMjEtNGJmNC04ZjJkLTU1MjA5ODg3Y2YxYiIsIm5iZiI6MTc5NTkzNzA5NCwiZXhwIjoxNzk1OTM3OTk0LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.jj39Wmmj5OneMvvLDxuPSF31QQZcEkHEtbPAGH2LcLs' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
   -H 'Content-Type: application/json' \
   -d '{
   "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
@@ -936,7 +936,7 @@ curl -X 'POST' \
   'http://localhost:5030/api/accounts-receivable/customers' \
   -H 'accept: text/plain' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
-  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjcxNjVkYzhlLTc4MzgtNGRiYS04MmU1LTkzMWRiNDczZGUwMCIsIm5iZiI6MTc5NTkzOTk4OSwiZXhwIjoxNzk1OTQwODg5LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.cg8kLpNkP-5eF9gbIc2AzyJoaKFCC7mnAjXI80WN6bA' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
   -H 'Content-Type: application/json' \
   -d '{
   "customerCode": "CUST-001",
@@ -975,7 +975,7 @@ curl -X 'POST' \
   'http://localhost:5030/api/accounts-receivable/invoices' \
   -H 'accept: text/plain' \
   -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
-  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjcxNjVkYzhlLTc4MzgtNGRiYS04MmU1LTkzMWRiNDczZGUwMCIsIm5iZiI6MTc5NTkzOTk4OSwiZXhwIjoxNzk1OTQwODg5LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.cg8kLpNkP-5eF9gbIc2AzyJoaKFCC7mnAjXI80WN6bA' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
   -H 'Content-Type: application/json' \
   -d '{
   "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
@@ -1024,4 +1024,66 @@ curl -X 'POST' \
       "total": 1050
     }
   ]
+}
+
+# Receipt Allocations
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/receipts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "receiptNumber": "AR-REC-001",
+  "receiptDate": "2027-01-25",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "receiptMethod": 1,
+  "allocations": [
+    {
+      "customerInvoiceId": "7dab1432-4f2b-4990-bcbe-b8a2e88e91a0",
+      "amount": 500.00
+    }
+  ]
+}'
+{
+  "id": "d948e942-7008-4272-a006-0d6c89872a7d",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "customerId": "85e082ab-00f3-4206-bbf6-a63e63bad074",
+  "receiptNumber": "AR-REC-001",
+  "receiptDate": "2027-01-25",
+  "currencyCode": "AED",
+  "bankAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "receiptMethod": 1,
+  "status": 1,
+  "totalAmount": 500,
+  "journalEntryId": null,
+  "reversalJournalEntryId": null,
+  "reversedAtUtc": null,
+  "createdAtUtc": "2026-11-29T11:58:50.9638677Z",
+  "allocations": [
+    {
+      "id": "01a2272c-1934-7466-9917-a15c31185051",
+      "customerInvoiceId": "7dab1432-4f2b-4990-bcbe-b8a2e88e91a0",
+      "amount": 500
+    }
+  ]
+}
+
+# Receipt Reversal
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts-receivable/receipts/d948e942-7008-4272-a006-0d6c89872a7d/reverse?reversalDate=2027-01-25' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.X1-_owt3VyHkgtOxK-95pW6rq9LkYKqcAlK4Cv-EIQI' \
+  -d ''
+
+{
+  "message": "Customer receipt reversed successfully.",
+  "reversalJournalEntryId": "f1da0fa4-953f-4dd8-bbe7-c71770540a47"
 }
