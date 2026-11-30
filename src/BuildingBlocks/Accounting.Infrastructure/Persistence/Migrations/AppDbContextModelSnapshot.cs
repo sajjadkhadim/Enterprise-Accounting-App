@@ -1439,6 +1439,206 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<decimal>("ClosingBalance")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("closing_balance");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("opening_balance");
+
+                    b.Property<DateOnly>("PeriodEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end_date");
+
+                    b.Property<DateOnly>("PeriodStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start_date");
+
+                    b.Property<string>("SourceFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("source_file_name");
+
+                    b.Property<DateOnly>("StatementDate")
+                        .HasColumnType("date")
+                        .HasColumnName("statement_date");
+
+                    b.Property<string>("StatementNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("statement_number");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statements");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_bank_statements_tenant_id_id");
+
+                    b.HasAlternateKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .HasName("ak_bank_statements_tenant_id_company_id_accounting_book_id_id");
+
+                    b.HasIndex("TenantId", "BankAccountId", "PeriodStartDate", "PeriodEndDate")
+                        .HasDatabaseName("ix_bank_statements_tenant_id_bank_account_id_period_start_date");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "StatementDate")
+                        .HasDatabaseName("ix_bank_statements_tenant_id_company_id_accounting_book_id_sta");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankAccountId", "StatementNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_statements_tenant_id_company_id_accounting_book_id_ban");
+
+                    b.ToTable("bank_statements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statements_currency_code", "char_length(currency_code) = 3");
+
+                            t.HasCheckConstraint("ck_bank_statements_period", "period_end_date >= period_start_date");
+
+                            t.HasCheckConstraint("ck_bank_statements_statement_date", "statement_date >= period_start_date AND statement_date <= period_end_date");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid?>("BankTransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_transfer_id");
+
+                    b.Property<Guid?>("CashTransactionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cash_transaction_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<decimal>("Credit")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("credit");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasColumnType("char(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("Debit")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("debit");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("TransactionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("transaction_date");
+
+                    b.Property<DateOnly?>("ValueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("value_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statement_lines");
+
+                    b.HasIndex("TenantId", "BankTransferId")
+                        .HasDatabaseName("ix_bank_statement_lines_tenant_id_bank_transfer_id");
+
+                    b.HasIndex("TenantId", "CashTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_statement_lines_tenant_id_cash_transaction_id")
+                        .HasFilter("cash_transaction_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "BankStatementId", "LineNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_statement_lines_tenant_id_bank_statement_id_line_number");
+
+                    b.HasIndex("TenantId", "BankStatementId", "Status")
+                        .HasDatabaseName("ix_bank_statement_lines_tenant_id_bank_statement_id_status");
+
+                    b.ToTable("bank_statement_lines", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statement_lines_amounts", "(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)");
+
+                            t.HasCheckConstraint("ck_bank_statement_lines_currency_code", "char_length(currency_code) = 3");
+
+                            t.HasCheckConstraint("ck_bank_statement_lines_line_number", "line_number > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Transactions.Entities.CashTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1521,6 +1721,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_cash_transactions");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_cash_transaction_tenant_id_id");
 
                     b.HasIndex("TenantId", "CounterAccountId")
                         .HasDatabaseName("ix_cash_transactions_tenant_id_counter_account_id");
@@ -1640,6 +1843,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bank_transfers");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_bank_transfer_tenant_id_id");
 
                     b.HasIndex("TenantId", "JournalEntryId")
                         .IsUnique()
@@ -2607,6 +2813,42 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_bank_accounts_accounting_books_tenant_id_company_id_account");
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.BankAccounts.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_statements_bank_accounts_tenant_id_company_id_accounti");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementLine", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("TenantId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_statement_lines_bank_statements_tenant_id_bank_stateme");
+
+                    b.HasOne("Accounting.CashManagement.Domain.Transfers.Entities.BankTransfer", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankTransferId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bank_statement_lines_bank_transfer_tenant_id_bank_transfer_");
+
+                    b.HasOne("Accounting.CashManagement.Domain.Transactions.Entities.CashTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CashTransactionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_bank_statement_lines_cash_transaction_tenant_id_cash_transa");
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Transactions.Entities.CashTransaction", b =>
                 {
                     b.HasOne("Accounting.Domain.Organization.Entities.Company", null)
@@ -2949,6 +3191,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.AccountsReceivable.Domain.Receipts.Entities.CustomerReceipt", b =>
                 {
                     b.Navigation("Allocations");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.Journals.Entities.JournalEntry", b =>

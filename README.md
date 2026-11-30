@@ -1470,3 +1470,74 @@ curl -X 'POST' \
   "reversalJournalEntryId": null,
   "createdAtUtc": "2026-11-30T06:25:48.0790721Z"
 }
+
+## Bank Statement 
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/statements?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "statementNumber": "BANK-STMT-2027-001",
+  "statementDate": "2027-01-31",
+  "periodStartDate": "2027-01-01",
+  "periodEndDate": "2027-01-31",
+  "openingBalance": 0,
+  "closingBalance": 500,
+  "currencyCode": "AED",
+  "sourceFileName": "January-2027-Statement.csv",
+  "notes": "January bank statement"
+}'
+{
+  "id": "2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "statementNumber": "BANK-STMT-2027-001",
+  "statementDate": "2027-01-31",
+  "periodStartDate": "2027-01-01",
+  "periodEndDate": "2027-01-31",
+  "openingBalance": 0,
+  "closingBalance": 500,
+  "currencyCode": "AED",
+  "status": 1,
+  "sourceFileName": "January-2027-Statement.csv",
+  "notes": "January bank statement",
+  "lineCount": 0,
+  "matchedLineCount": 0,
+  "unmatchedLineCount": 0,
+  "createdAtUtc": "2026-11-30T08:06:02.7017493Z"
+}
+
+curl -X 'GET' \
+  'http://localhost:5030/api/cash-management/statements/2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.
+
+  {
+  "id": "2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "statementNumber": "BANK-STMT-2027-001",
+  "statementDate": "2027-01-31",
+  "periodStartDate": "2027-01-01",
+  "periodEndDate": "2027-01-31",
+  "openingBalance": 0,
+  "closingBalance": 500,
+  "currencyCode": "AED",
+  "status": 1,
+  "sourceFileName": "January-2027-Statement.csv",
+  "notes": "January bank statement",
+  "lineCount": 0,
+  "matchedLineCount": 0,
+  "unmatchedLineCount": 0,
+  "createdAtUtc": "2026-11-30T08:06:02.701749Z"
+}
+
+## Add Bank Statement Line
+

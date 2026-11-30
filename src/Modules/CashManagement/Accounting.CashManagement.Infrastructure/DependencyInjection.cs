@@ -1,8 +1,10 @@
 ﻿using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.CashManagement.Domain.Transactions.Interfaces;
 using Accounting.CashManagement.Domain.Transfers.Interfaces;
 using Accounting.CashManagement.Infrastructure.BankAccounts.Repositories;
 using Accounting.CashManagement.Infrastructure.Configurations;
+using Accounting.CashManagement.Infrastructure.Statements.Repositories;
 using Accounting.CashManagement.Infrastructure.Transactions.Repositories;
 using Accounting.CashManagement.Infrastructure.Transfers.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
@@ -20,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
         services.AddScoped<ICashTransactionRepository, CashTransactionRepository>();
         services.AddScoped<IBankTransferRepository, BankTransferRepository>();
+        services.AddScoped<IBankStatementRepository, BankStatementRepository>();
 
         return services;
     }
