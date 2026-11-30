@@ -121,6 +121,18 @@ public sealed class BankAccount : TenantEntity
         SwiftCode = NormalizeOptional(swiftCode);
     }
 
+    public void ChangeGeneralLedgerAccount(Guid generalLedgerAccountId)
+    {
+        if (Status == BankAccountStatus.Closed)
+            throw new InvalidOperationException(
+                "A closed bank account cannot be updated.");
+
+        if (generalLedgerAccountId == Guid.Empty)
+            throw new ArgumentException(
+                "General ledger account ID is required.");
+
+        GeneralLedgerAccountId = generalLedgerAccountId;
+    }
     public void ChangeStatus(BankAccountStatus status)
     {
         if (!Enum.IsDefined(status))

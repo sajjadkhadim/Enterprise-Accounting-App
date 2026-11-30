@@ -1,3 +1,4 @@
+
 using Accounting.CashManagement.Application.BankAccounts.DTOs;
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
@@ -65,21 +66,30 @@ public sealed class UpdateBankAccountService
                         request.AccountName,
                         ct))
                 {
-                    var existing = await _repository.GetByIdAsync(
-                        bankAccountId,
-                        tenantId!.Value,
-                        companyId!.Value,
-                        ct);
-
-                    if (existing is null ||
-                        !string.Equals(
-                            existing.AccountName,
+                    if (!string.Equals(
+                            bankAccount.AccountName,
                             request.AccountName.Trim(),
                             StringComparison.OrdinalIgnoreCase))
                     {
                         throw new InvalidOperationException(
                             "A bank account with this name already exists in the accounting book.");
                     }
+                }
+
+                if (request.GeneralLedgerAccountId.HasValue)
+                {
+                    var isValid = await _repository.GeneralLedgerAccountIsValidAsync(
+                        tenantId!.Value,
+                        bankAccount.AccountingBookId,
+                        request.GeneralLedgerAccountId.Value,
+                        ct);
+
+                    if (!isValid)
+                        throw new InvalidOperationException(
+                            "The selected general ledger account is invalid, inactive, not a posting account, or not a cash-equivalent account.");
+
+                    bankAccount.ChangeGeneralLedgerAccount(
+                        request.GeneralLedgerAccountId.Value);
                 }
 
                 bankAccount.UpdateDetails(

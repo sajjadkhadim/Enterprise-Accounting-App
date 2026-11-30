@@ -1326,3 +1326,147 @@ curl -X 'POST' \
 ## Use ID to submit, approve, and post
 
 # Bank Transfers
+
+## Created Bank Account
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/bank-accounts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjY3YzNjOGI5LWFhNjktNDVkYy1iZWU1LWExM2EzNWJlY2FjOSIsIm5iZiI6MTc5NjAxNTkwNiwiZXhwIjoxNzk2MDE2ODA2LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.ziMH-uUa-C0ZAQYggFxSrZ8PWtgy2PZH9446LKEyvZ4' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "accountName": "Main Bank Account",
+  "bankName": "Test Bank",
+  "bankBranch": "Main Branch",
+  "accountNumber": "TEST-BANK-002",
+  "iban": null,
+  "swiftCode": null,
+  "currencyCode": "AED",
+  "accountType": 1,
+  "openingDate": "2027-01-01",
+  "openingBalance": 0
+}'
+{
+  "id": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "accountName": "Main Bank Account",
+  "bankName": "Test Bank",
+  "bankBranch": "Main Branch",
+  "accountNumber": "TEST-BANK-002",
+  "iban": null,
+  "swiftCode": null,
+  "currencyCode": "AED",
+  "accountType": 1,
+  "status": 1,
+  "openingDate": "2027-01-01",
+  "openingBalance": 0,
+  "createdAtUtc": "2026-11-30T05:20:00.6188078Z"
+}
+
+## 1010 Bank Account
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjY3YzNjOGI5LWFhNjktNDVkYy1iZWU1LWExM2EzNWJlY2FjOSIsIm5iZiI6MTc5NjAxNTkwNiwiZXhwIjoxNzk2MDE2ODA2LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.ziMH-uUa-C0ZAQYggFxSrZ8PWtgy2PZH9446LKEyvZ4' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": "9a8221c2-9abd-4f1e-b7ca-7a2f60bfdb34",
+  "code": "1010",
+  "name": "Main Bank",
+  "accountType": 1,
+  "accountCategory": 1,
+  "level": 2,
+  "isPostingAllowed": true
+}'
+
+{
+  "id": "09423dd8-41f9-459c-b28b-3131d590f9a7",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": "9a8221c2-9abd-4f1e-b7ca-7a2f60bfdb34",
+  "code": "1010",
+  "name": "Main Bank",
+  "accountType": 1,
+  "accountCategory": 1,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 2,
+  "createdAtUtc": "2026-11-30T05:29:23.948083Z"
+}
+
+## Update Bank Account
+
+curl -X 'PUT' \
+  'http://localhost:5030/api/accounts/09423dd8-41f9-459c-b28b-3131d590f9a7' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjY3YzNjOGI5LWFhNjktNDVkYy1iZWU1LWExM2EzNWJlY2FjOSIsIm5iZiI6MTc5NjAxNTkwNiwiZXhwIjoxNzk2MDE2ODA2LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.ziMH-uUa-C0ZAQYggFxSrZ8PWtgy2PZH9446LKEyvZ4' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "name": "Main Bank",
+  "cashFlowCategory": 1,
+  "isCashOrCashEquivalent": true,
+  "isPostingAllowed": true,
+  "isActive": true
+}'
+
+{
+  "id": "09423dd8-41f9-459c-b28b-3131d590f9a7",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": "9a8221c2-9abd-4f1e-b7ca-7a2f60bfdb34",
+  "code": "1010",
+  "name": "Main Bank",
+  "accountType": 1,
+  "accountCategory": 1,
+  "cashFlowCategory": 1,
+  "isCashOrCashEquivalent": true,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 2,
+  "createdAtUtc": "2026-11-30T05:29:23.948083Z"
+}
+
+## Bank Transfer
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/transfers?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6IjRhMGQ4MmRhLTg4NDktNDliNC04NjZiLWY4NTczNGRjMjdhZiIsIm5iZiI6MTc5NjAxOTkwOCwiZXhwIjoxNzk2MDIwODA4LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.dIOJQpMHuaS2iUQUQCpjb1lsXlwncJIAA6XCrLhC-K0' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "sourceBankAccountId": "0a2b8761-205b-4c7a-860a-099c771d1688",
+  "destinationBankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "transferNumber": "TRF-2027-001",
+  "reference": "TEST-TRANSFER-001",
+  "description": "Transfer from Cash on Hand to Main Bank",
+  "transferDate": "2027-01-01",
+  "amount": 500,
+  "currencyCode": "AED"
+}'
+{
+  "id": "97186a29-9279-4f17-ba58-18d0793d3738",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "sourceBankAccountId": "0a2b8761-205b-4c7a-860a-099c771d1688",
+  "destinationBankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "transferNumber": "TRF-2027-001",
+  "reference": "TEST-TRANSFER-001",
+  "description": "Transfer from Cash on Hand to Main Bank",
+  "transferDate": "2027-01-01",
+  "amount": 500,
+  "currencyCode": "AED",
+  "status": 1,
+  "journalEntryId": null,
+  "reversalJournalEntryId": null,
+  "createdAtUtc": "2026-11-30T06:25:48.0790721Z"
+}

@@ -1,3 +1,4 @@
+
 namespace Accounting.CashManagement.Application.BankAccounts.DTOs;
 
 public sealed record UpdateBankAccountRequest(
@@ -6,4 +7,5 @@ public sealed record UpdateBankAccountRequest(
     string? BankBranch,
     string? AccountNumber,
     string? Iban,
-    string? SwiftCode);
+    string? SwiftCode,
+    Guid? GeneralLedgerAccountId = null);

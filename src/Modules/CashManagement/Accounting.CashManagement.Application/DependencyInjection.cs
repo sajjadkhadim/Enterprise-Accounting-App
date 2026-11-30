@@ -1,5 +1,6 @@
 ﻿using Accounting.CashManagement.Application.BankAccounts.Services;
 using Accounting.CashManagement.Application.Transactions.Services;
+using Accounting.CashManagement.Application.Transfers.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Accounting.CashManagement.Application.DependencyInjection;
@@ -21,7 +22,14 @@ public static class DependencyInjection
         services.AddScoped<SubmitCashTransactionForApprovalService>();
         services.AddScoped<ApproveCashTransactionService>();
         services.AddScoped<PostCashTransactionService>();
-        
+
+        services.AddScoped<CreateBankTransferService>();
+        services.AddScoped<BankTransferInquiryService>();
+        services.AddScoped<BankTransferListService>();
+        services.AddScoped<SubmitBankTransferForApprovalService>();
+        services.AddScoped<ApproveBankTransferService>();
+        services.AddScoped<PostBankTransferService>();
+
         return services;
     }
 }
