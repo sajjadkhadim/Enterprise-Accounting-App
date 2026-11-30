@@ -1428,6 +1428,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_bank_accounts_tenant_id_company_id_accounting_book_id_accou");
 
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "GeneralLedgerAccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_accounts_tenant_id_company_id_accounting_book_id_gener");
+
                     b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status")
                         .HasDatabaseName("ix_bank_accounts_tenant_id_company_id_accounting_book_id_status");
 
@@ -1436,6 +1440,101 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_bank_accounts_currency_code", "char_length(currency_code) = 3");
 
                             t.HasCheckConstraint("ck_bank_accounts_opening_balance", "opening_balance >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Reconciliation.Entities.BankReconciliationAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("action");
+
+                    b.Property<bool>("BalanceDifferenceConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("balance_difference_confirmed");
+
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<decimal>("CalculatedClosingBalance")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("calculated_closing_balance");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal>("Difference")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("difference");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_status");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("opening_balance");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_status");
+
+                    b.Property<decimal>("StatementClosingBalance")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("statement_closing_balance");
+
+                    b.Property<string>("StatementNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("statement_number");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_reconciliation_audit_logs");
+
+                    b.HasIndex("TenantId", "BankStatementId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_bank_reconciliation_audit_logs_tenant_id_bank_statement_id_");
+
+                    b.HasIndex("TenantId", "CompanyId", "PerformedByUserId")
+                        .HasDatabaseName("ix_bank_reconciliation_audit_logs_tenant_id_company_id_perform");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankStatementId")
+                        .HasDatabaseName("ix_bank_reconciliation_audit_logs_tenant_id_company_id_account");
+
+                    b.ToTable("bank_reconciliation_audit_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_reconciliation_audit_logs_action", "char_length(action) > 0");
+
+                            t.HasCheckConstraint("ck_bank_reconciliation_audit_logs_status", "previous_status > 0 AND new_status > 0");
                         });
                 });
 
@@ -1520,7 +1619,7 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasName("ak_bank_statements_tenant_id_id");
 
                     b.HasAlternateKey("TenantId", "CompanyId", "AccountingBookId", "Id")
-                        .HasName("ak_bank_statements_tenant_id_company_id_accounting_book_id_id");
+                        .HasName("ak_bank_statement_tenant_id_company_id_accounting_book_id_id");
 
                     b.HasIndex("TenantId", "BankAccountId", "PeriodStartDate", "PeriodEndDate")
                         .HasDatabaseName("ix_bank_statements_tenant_id_bank_account_id_period_start_date");
@@ -2811,6 +2910,17 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_bank_accounts_accounting_books_tenant_id_company_id_account");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Reconciliation.Entities.BankReconciliationAuditLog", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_reconciliation_audit_logs_bank_statement_tenant_id_com");
                 });
 
             modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", b =>

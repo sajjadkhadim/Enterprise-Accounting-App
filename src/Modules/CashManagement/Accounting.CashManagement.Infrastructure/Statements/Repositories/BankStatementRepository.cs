@@ -1,6 +1,7 @@
 
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
 using Accounting.CashManagement.Domain.Statements.Entities;
+using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.CashManagement.Domain.Transactions.Entities;
 using Accounting.CashManagement.Domain.Transactions.Enums;
@@ -169,6 +170,73 @@ public sealed class BankStatementRepository : IBankStatementRepository
                 (x.SourceBankAccountId == bankAccountId ||
                  x.DestinationBankAccountId == bankAccountId) &&
                 x.Status == BankTransferStatus.Posted,
+                cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BankStatement>> GetForReconciliationReportAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            Guid? bankAccountId = null,
+            DateOnly? periodStartDate = null,
+            DateOnly? periodEndDate = null,
+            CancellationToken cancellationToken = default)
+    {
+        var query = _context.Set<BankStatement>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(x => x.Lines)
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId);
+
+        if (bankAccountId.HasValue)
+        {
+            query = query.Where(x =>
+                x.BankAccountId == bankAccountId.Value);
+        }
+
+        if (periodStartDate.HasValue)
+        {
+            query = query.Where(x =>
+                x.PeriodEndDate >= periodStartDate.Value);
+        }
+
+        if (periodEndDate.HasValue)
+        {
+            query = query.Where(x =>
+                x.PeriodStartDate <= periodEndDate.Value);
+        }
+
+        return await query
+            .OrderByDescending(x => x.StatementDate)
+            .ThenBy(x => x.StatementNumber)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOverlappingStatementPeriodAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate,
+        Guid? excludeStatementId = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<BankStatement>()
+            .IgnoreQueryFilters()
+            .AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.BankAccountId == bankAccountId &&
+                x.Status != BankStatementStatus.Cancelled &&
+                x.PeriodStartDate <= periodEndDate &&
+                x.PeriodEndDate >= periodStartDate &&
+                (!excludeStatementId.HasValue ||
+                 x.Id != excludeStatementId.Value),
                 cancellationToken);
     }
 

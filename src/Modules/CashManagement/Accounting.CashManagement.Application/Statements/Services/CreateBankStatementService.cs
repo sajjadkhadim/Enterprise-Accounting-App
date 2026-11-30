@@ -77,6 +77,22 @@ public sealed class CreateBankStatementService
                     throw new InvalidOperationException(
                         "A bank statement with this number already exists for the bank account.");
 
+                var hasOverlappingPeriod =
+                    await _statementRepository.HasOverlappingStatementPeriodAsync(
+                        tenantId!.Value,
+                        companyId!.Value,
+                        accountingBookId,
+                        request.BankAccountId,
+                        request.PeriodStartDate,
+                        request.PeriodEndDate,
+                        cancellationToken: ct);
+
+                if (hasOverlappingPeriod)
+                {
+                    throw new InvalidOperationException(
+                        "Another bank statement already exists for this bank account with an overlapping period.");
+                }
+
                 var statement = new BankStatement(
                     tenantId!.Value,
                     companyId!.Value,

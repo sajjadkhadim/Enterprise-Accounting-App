@@ -5,6 +5,8 @@
     <ProjectReference Include="..\Accounting.CashManagement.Application\Accounting.CashManagement.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
     <ProjectReference Include="..\..\GeneralLedger\Accounting.GeneralLedger.Domain\Accounting.GeneralLedger.Domain.csproj" />
+    <ProjectReference Include="..\..\AccountsReceivable\Accounting.AccountsReceivable.Domain\Accounting.AccountsReceivable.Domain.csproj" />
+    <ProjectReference Include="..\..\AccountsPayable\Accounting.AccountsPayable.Domain\Accounting.AccountsPayable.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

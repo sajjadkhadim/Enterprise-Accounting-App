@@ -33,7 +33,7 @@ public sealed class BankAccountConfiguration
             x.AccountingBookId,
             x.Id
         });
-        
+
         // Company relationship: same tenant.
         builder.HasOne<Company>()
             .WithMany()
@@ -141,6 +141,14 @@ public sealed class BankAccountConfiguration
             x.TenantId,
             x.GeneralLedgerAccountId
         });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.AccountingBookId,
+            x.GeneralLedgerAccountId
+        }).IsUnique();
 
         builder.HasIndex(x => new
         {

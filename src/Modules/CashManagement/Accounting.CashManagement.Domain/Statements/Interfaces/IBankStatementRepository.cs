@@ -60,6 +60,25 @@ public interface IBankStatementRepository
         Guid bankAccountId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<BankStatement>> GetForReconciliationReportAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid? bankAccountId = null,
+        DateOnly? periodStartDate = null,
+        DateOnly? periodEndDate = null,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> HasOverlappingStatementPeriodAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate,
+        Guid? excludeStatementId = null,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         BankStatement statement,
         CancellationToken cancellationToken = default);

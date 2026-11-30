@@ -1541,3 +1541,44 @@ curl -X 'GET' \
 
 ## Add Bank Statement Line
 
+curl is missed
+
+{
+  "id": "3e91e0dc-950d-42af-8cf9-6eadfe61f41f",
+  "bankStatementId": "2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1",
+  "lineNumber": 1,
+  "transactionDate": "2027-01-01",
+  "valueDate": "2027-01-01",
+  "description": "Bank transfer received",
+  "reference": "TRF-2027-001",
+  "debit": 500,
+  "credit": 0,
+  "currencyCode": "AED",
+  "status": 1,
+  "cashTransactionId": null,
+  "bankTransferId": null,
+  "createdAtUtc": "2026-11-30T08:46:29.0002662Z"
+}
+
+## Transactions Match
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/statements/2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1/lines/3e91e0dc-950d-42af-8cf9-6eadfe61f41f/match' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "cashTransactionId": null,
+  "bankTransferId": "97186a29-9279-4f17-ba58-18d0793d3738"
+}'
+
+{
+  "id": "3e91e0dc-950d-42af-8cf9-6eadfe61f41f",
+  "bankStatementId": "2fa37f6d-34ea-4db7-82e5-eb8cb841b5f1",
+  "lineNumber": 1,
+  "status": 2,
+  "cashTransactionId": null,
+  "bankTransferId": "97186a29-9279-4f17-ba58-18d0793d3738"
+}
+

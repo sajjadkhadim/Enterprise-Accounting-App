@@ -151,6 +151,37 @@ public sealed class BankStatement : TenantEntity
         Status = BankStatementStatus.Cancelled;
     }
 
+    public void Reconcile()
+    {
+        if (Status != BankStatementStatus.Imported &&
+            Status != BankStatementStatus.PartiallyReconciled)
+        {
+            throw new InvalidOperationException(
+                "Only imported or partially reconciled statements can be reconciled.");
+        }
+
+        if (_lines.Count == 0)
+            throw new InvalidOperationException(
+                "A bank statement must contain at least one line.");
+
+        if (_lines.Any(x => x.Status == BankStatementLineStatus.Unmatched))
+            throw new InvalidOperationException(
+                "All statement lines must be matched or ignored before reconciliation.");
+
+        foreach (var line in _lines.Where(
+            x => x.Status == BankStatementLineStatus.Matched))
+        {
+            line.MarkAsReconciled();
+        }
+
+        var partiallyReconciled = _lines.Any(
+            x => x.Status == BankStatementLineStatus.Ignored);
+
+        Status = partiallyReconciled
+            ? BankStatementStatus.PartiallyReconciled
+            : BankStatementStatus.Reconciled;
+    }
+
     private static string? NormalizeOptional(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value.Trim();

@@ -253,4 +253,32 @@ public sealed class JournalEntryRepository : IJournalEntryRepository
             .ThenBy(journal => journal.JournalNumber)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<JournalEntry>> GetCashFlowJournalsAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (fromDate > toDate)
+            throw new ArgumentException(
+                "From date cannot be after to date.");
+
+        return await _context.Set<JournalEntry>()
+            .AsNoTracking()
+            .Include(journal => journal.Lines)
+            .Where(journal =>
+                journal.TenantId == tenantId &&
+                journal.CompanyId == companyId &&
+                journal.AccountingBookId == accountingBookId &&
+                (journal.Status == JournalStatus.Posted ||
+                 journal.Status == JournalStatus.Reversed) &&
+                journal.JournalDate >= fromDate &&
+                journal.JournalDate <= toDate)
+            .OrderBy(journal => journal.JournalDate)
+            .ThenBy(journal => journal.JournalNumber)
+            .ToListAsync(cancellationToken);
+    }
 }
