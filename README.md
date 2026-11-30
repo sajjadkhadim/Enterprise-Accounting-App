@@ -1582,3 +1582,37 @@ curl -X 'POST' \
   "bankTransferId": "97186a29-9279-4f17-ba58-18d0793d3738"
 }
 
+## Forecast Adjustment
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/forecast-adjustments' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "reference": "FC-ADJ-001",
+  "description": "Expected additional customer receipt",
+  "adjustmentType": 1,
+  "expectedDate": "2027-03-15",
+  "amount": 500,
+  "currencyCode": "AED"
+}'
+{
+  "id": "c5ee9040-b7f8-417d-b1cf-46038144d593",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "reference": "FC-ADJ-001",
+  "description": "Expected additional customer receipt",
+  "adjustmentType": 1,
+  "status": 1,
+  "expectedDate": "2027-03-15",
+  "amount": 500,
+  "currencyCode": "AED",
+  "createdByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "approvedByUserId": null,
+  "createdAtUtc": "2026-11-30T16:39:10.1358908Z",
+  "approvedAtUtc": null
+}

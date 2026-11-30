@@ -1,6 +1,7 @@
-
 using Accounting.CashManagement.Application.Reconciliation.DTOs;
 using Accounting.CashManagement.Application.Reconciliation.Interfaces;
+using Accounting.CashManagement.Domain.Forecasting.Enums;
+using Accounting.CashManagement.Domain.Forecasting.Interfaces;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Reconciliation.Services;
@@ -9,17 +10,20 @@ public sealed class CashForecastReportService
 {
     private readonly CashPositionReportService _cashPositionReportService;
     private readonly ICashForecastDataProvider _forecastDataProvider;
+    private readonly IForecastAdjustmentRepository _forecastAdjustmentRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
     public CashForecastReportService(
         CashPositionReportService cashPositionReportService,
         ICashForecastDataProvider forecastDataProvider,
+        IForecastAdjustmentRepository forecastAdjustmentRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _cashPositionReportService = cashPositionReportService;
         _forecastDataProvider = forecastDataProvider;
+        _forecastAdjustmentRepository = forecastAdjustmentRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -32,7 +36,7 @@ public sealed class CashForecastReportService
         CashForecastGranularity granularity = CashForecastGranularity.Monthly)
     {
         if (accountingBookId == Guid.Empty)
-            throw new ArgumentException("Accounting book is required.");
+            throw new ArgumentException("Accounting book ID is required.");
 
         if (forecastEndDate <= asOfDate)
             throw new ArgumentException(
@@ -72,10 +76,19 @@ public sealed class CashForecastReportService
                 forecastEndDate,
                 cancellationToken);
 
+        var adjustments = await _forecastAdjustmentRepository.GetApprovedAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            asOfDate,
+            forecastEndDate,
+            cancellationToken);
+
         var currencyCodes = cashPosition.CurrencySummaries
             .Select(x => x.CurrencyCode)
-            .Union(receivables.Select(x => x.CurrencyCode))
-            .Union(payables.Select(x => x.CurrencyCode))
+            .Concat(receivables.Select(x => x.CurrencyCode))
+            .Concat(payables.Select(x => x.CurrencyCode))
+            .Concat(adjustments.Select(x => x.CurrencyCode))
             .Distinct()
             .OrderBy(x => x)
             .ToList();
@@ -85,8 +98,7 @@ public sealed class CashForecastReportService
             forecastEndDate,
             granularity);
 
-        var currencySummaries =
-            new List<CashForecastCurrencySummary>();
+        var currencySummaries = new List<CashForecastCurrencySummary>();
 
         foreach (var currencyCode in currencyCodes)
         {
@@ -94,15 +106,10 @@ public sealed class CashForecastReportService
                 .Where(x => x.CurrencyCode == currencyCode)
                 .Sum(x => x.TotalCashPosition);
 
-            var currencyReceivables = receivables
-                .Where(x => x.CurrencyCode == currencyCode)
-                .ToList();
+            var items = new List<CashForecastItem>();
 
-            var currencyPayables = payables
+            items.AddRange(receivables
                 .Where(x => x.CurrencyCode == currencyCode)
-                .ToList();
-
-            var items = currencyReceivables
                 .Select(x => new CashForecastItem(
                     x.DueDate < asOfDate ? asOfDate : x.DueDate,
                     "CustomerInvoice",
@@ -111,37 +118,52 @@ public sealed class CashForecastReportService
                     x.Description,
                     x.OutstandingAmount,
                     x.CurrencyCode,
-                    "Inflow"))
-                .Concat(currencyPayables.Select(x =>
-                    new CashForecastItem(
-                        x.DueDate < asOfDate ? asOfDate : x.DueDate,
-                        "SupplierBill",
-                        x.SourceId,
-                        x.Reference,
-                        x.Description,
-                        x.OutstandingAmount,
-                        x.CurrencyCode,
-                        "Outflow")))
-                .OrderBy(x => x.ExpectedDate)
-                .ThenBy(x => x.SourceType)
-                .ToList();
+                    "Inflow")));
+
+            items.AddRange(payables
+                .Where(x => x.CurrencyCode == currencyCode)
+                .Select(x => new CashForecastItem(
+                    x.DueDate < asOfDate ? asOfDate : x.DueDate,
+                    "SupplierBill",
+                    x.SourceId,
+                    x.Reference,
+                    x.Description,
+                    x.OutstandingAmount,
+                    x.CurrencyCode,
+                    "Outflow")));
+
+            items.AddRange(adjustments
+                .Where(x => x.CurrencyCode == currencyCode)
+                .Select(x => new CashForecastItem(
+                    x.ExpectedDate < asOfDate ? asOfDate : x.ExpectedDate,
+                    "ForecastAdjustment",
+                    x.Id,
+                    x.Reference,
+                    x.Description,
+                    x.Amount,
+                    x.CurrencyCode,
+                    x.AdjustmentType == ForecastAdjustmentType.ExpectedReceipt
+                        ? "Inflow"
+                        : "Outflow")));
 
             var buckets = new List<CashForecastBucket>();
             var runningBalance = openingBalance;
 
             foreach (var period in periods)
             {
-                var bucketItems = items
+                var periodItems = items
                     .Where(x =>
                         x.ExpectedDate >= period.StartDate &&
                         x.ExpectedDate <= period.EndDate)
+                    .OrderBy(x => x.ExpectedDate)
+                    .ThenBy(x => x.Reference)
                     .ToList();
 
-                var inflows = bucketItems
+                var inflows = periodItems
                     .Where(x => x.Direction == "Inflow")
                     .Sum(x => x.Amount);
 
-                var outflows = bucketItems
+                var outflows = periodItems
                     .Where(x => x.Direction == "Outflow")
                     .Sum(x => x.Amount);
 
@@ -157,26 +179,19 @@ public sealed class CashForecastReportService
                     outflows,
                     netMovement,
                     closingBalance,
-                    bucketItems));
+                    periodItems));
 
                 runningBalance = closingBalance;
             }
 
-            var totalInflows = currencyReceivables
-                .Sum(x => x.OutstandingAmount);
-
-            var totalOutflows = currencyPayables
-                .Sum(x => x.OutstandingAmount);
-
-            currencySummaries.Add(
-                new CashForecastCurrencySummary(
-                    currencyCode,
-                    openingBalance,
-                    totalInflows,
-                    totalOutflows,
-                    totalInflows - totalOutflows,
-                    runningBalance,
-                    buckets));
+            currencySummaries.Add(new CashForecastCurrencySummary(
+                currencyCode,
+                openingBalance,
+                buckets.Sum(x => x.ExpectedInflows),
+                buckets.Sum(x => x.ExpectedOutflows),
+                buckets.Sum(x => x.NetMovement),
+                runningBalance,
+                buckets));
         }
 
         return new CashForecastReportResponse(
@@ -186,7 +201,7 @@ public sealed class CashForecastReportService
             currencySummaries);
     }
 
-    private static List<ForecastPeriod> BuildForecastPeriods(
+    private static IReadOnlyList<ForecastPeriod> BuildForecastPeriods(
         DateOnly asOfDate,
         DateOnly forecastEndDate,
         CashForecastGranularity granularity)
@@ -197,11 +212,13 @@ public sealed class CashForecastReportService
         while (currentStart <= forecastEndDate)
         {
             DateOnly currentEnd;
+            string label;
 
             switch (granularity)
             {
                 case CashForecastGranularity.Daily:
                     currentEnd = currentStart;
+                    label = currentStart.ToString("yyyy-MM-dd");
                     break;
 
                 case CashForecastGranularity.Weekly:
@@ -209,39 +226,32 @@ public sealed class CashForecastReportService
                         7 - (int)currentStart.DayOfWeek;
 
                     currentEnd = currentStart.AddDays(daysUntilSunday);
+
+                    if (currentEnd > forecastEndDate)
+                        currentEnd = forecastEndDate;
+
+                    label =
+                        $"{currentStart:yyyy-MM-dd} - {currentEnd:yyyy-MM-dd}";
                     break;
 
                 case CashForecastGranularity.Monthly:
-                    var firstDayOfNextMonth = new DateOnly(
+                    currentEnd = new DateOnly(
                         currentStart.Year,
                         currentStart.Month,
-                        1).AddMonths(1);
+                        DateTime.DaysInMonth(
+                            currentStart.Year,
+                            currentStart.Month));
 
-                    currentEnd = firstDayOfNextMonth.AddDays(-1);
+                    if (currentEnd > forecastEndDate)
+                        currentEnd = forecastEndDate;
+
+                    label = currentStart.ToString("yyyy-MM");
                     break;
 
                 default:
-                    throw new ArgumentException(
-                        "Unsupported forecast granularity.");
+                    throw new ArgumentOutOfRangeException(
+                        nameof(granularity));
             }
-
-            if (currentEnd > forecastEndDate)
-                currentEnd = forecastEndDate;
-
-            var label = granularity switch
-            {
-                CashForecastGranularity.Daily =>
-                    currentStart.ToString("yyyy-MM-dd"),
-
-                CashForecastGranularity.Weekly =>
-                    $"{currentStart:yyyy-MM-dd} - {currentEnd:yyyy-MM-dd}",
-
-                CashForecastGranularity.Monthly =>
-                    currentStart.ToString("yyyy-MM"),
-
-                _ => throw new ArgumentException(
-                    "Unsupported forecast granularity.")
-            };
 
             periods.Add(new ForecastPeriod(
                 currentStart,

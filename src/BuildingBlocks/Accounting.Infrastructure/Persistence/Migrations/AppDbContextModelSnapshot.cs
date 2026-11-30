@@ -1443,6 +1443,107 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Forecasting.Entities.ForecastAdjustment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<int>("AdjustmentType")
+                        .HasColumnType("integer")
+                        .HasColumnName("adjustment_type");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("numeric(19,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid?>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character(3)")
+                        .HasColumnName("currency_code")
+                        .IsFixedLength();
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly>("ExpectedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expected_date");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_forecast_adjustments");
+
+                    b.HasIndex("TenantId", "AccountingBookId")
+                        .HasDatabaseName("ix_forecast_adjustments_tenant_id_accounting_book_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankAccountId")
+                        .HasDatabaseName("ix_forecast_adjustments_tenant_id_company_id_accounting_book_i");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Reference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_forecast_adjustments_tenant_id_company_id_accounting_book_i1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status", "ExpectedDate")
+                        .HasDatabaseName("ix_forecast_adjustments_tenant_id_company_id_accounting_book_i2");
+
+                    b.ToTable("forecast_adjustments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_forecast_adjustments_adjustment_type", "adjustment_type IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_forecast_adjustments_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_forecast_adjustments_status", "status IN (1, 2, 3, 4, 5)");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Reconciliation.Entities.BankReconciliationAuditLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2910,6 +3011,32 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_bank_accounts_accounting_books_tenant_id_company_id_account");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Forecasting.Entities.ForecastAdjustment", b =>
+                {
+                    b.HasOne("Accounting.Domain.GeneralLedger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_adjustments_accounting_books_tenant_id_accounting_");
+
+                    b.HasOne("Accounting.Domain.Organization.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_forecast_adjustments_companies_tenant_id_company_id");
+
+                    b.HasOne("Accounting.CashManagement.Domain.BankAccounts.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_forecast_adjustments_bank_accounts_tenant_id_company_id_acc");
                 });
 
             modelBuilder.Entity("Accounting.CashManagement.Domain.Reconciliation.Entities.BankReconciliationAuditLog", b =>

@@ -1,4 +1,5 @@
 ﻿using Accounting.CashManagement.Application.BankAccounts.Services;
+using Accounting.CashManagement.Application.Forecasting.Services;
 using Accounting.CashManagement.Application.Reconciliation.Services;
 using Accounting.CashManagement.Application.Statements.Services;
 using Accounting.CashManagement.Application.Transactions.Services;
@@ -49,6 +50,15 @@ public static class DependencyInjection
         services.AddScoped<CashFlowComparisonReportService>();
         services.AddScoped<CashPositionReportService>();
         services.AddScoped<CashForecastReportService>();
+        // Forecasting
+        services.AddScoped<CreateForecastAdjustmentService>();
+        services.AddScoped<SubmitForecastAdjustmentService>();
+        services.AddScoped<ApproveForecastAdjustmentService>();
+        services.AddScoped<RejectForecastAdjustmentService>();
+        services.AddScoped<CancelForecastAdjustmentService>();
+        services.AddScoped<ForecastAdjustmentInquiryService>();
+        services.AddScoped<ForecastAdjustmentListService>();
+        services.AddScoped<UpdateForecastAdjustmentService>();
         
         return services;
     }
