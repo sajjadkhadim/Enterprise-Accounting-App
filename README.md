@@ -1246,3 +1246,83 @@ curl -X 'GET' \
 
 # Cash and Bank Management
 
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/bank-accounts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "accountName": "Cash on Hand",
+  "bankName": null,
+  "bankBranch": null,
+  "accountNumber": null,
+  "iban": null,
+  "swiftCode": null,
+  "currencyCode": "AED",
+  "accountType": 2,
+  "openingDate": null,
+  "openingBalance": 0
+}'
+{
+  "id": "0a2b8761-205b-4c7a-860a-099c771d1688",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "6c910eab-b841-41b5-8b58-450a951ac94e",
+  "accountName": "Cash on Hand",
+  "bankName": null,
+  "bankBranch": null,
+  "accountNumber": null,
+  "iban": null,
+  "swiftCode": null,
+  "currencyCode": "AED",
+  "accountType": 2,
+  "status": 1,
+  "openingDate": null,
+  "openingBalance": 0,
+  "createdAtUtc": "2026-11-29T16:56:12.7987118Z"
+}
+
+## Cash Transaction - Deposit
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/transactions?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIwMWEyMGM5OC0wNmEyLTc1MjUtOTUxYy04ZTk5OTM4Y2Y3NjQiLCJlbWFpbCI6ImFkbWluQGRldmVsb3BtZW50LmxvY2FsIiwidGVuYW50X2lkIjoiMjI5MDUxYjgtZGZiZC00Mjg2LThkZTAtN2JiOTg0OWZmYzczIiwidGVuYW50X3JvbGUiOiJUZW5hbnRBZG1pbiIsImp0aSI6ImI4MmY1Y2IxLTc4OGQtNDYzZi04NWVlLTRiMmI0MTBmNmRjYiIsIm5iZiI6MTc5NjAxMTI1NiwiZXhwIjoxNzk2MDEyMTU2LCJpc3MiOiJFbnRlcnByaXNlQWNjb3VudGluZyIsImF1ZCI6IkVudGVycHJpc2VBY2NvdW50aW5nLkNsaWVudCJ9.DHMSKmaDczhUU8fU2fy1mqIbQDlp8CWmRyubJ3Bcpfk' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "bankAccountId": "0a2b8761-205b-4c7a-860a-099c771d1688",
+  "counterAccountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+  "transactionNumber": "CASH-DEP-001",
+  "reference": "TEST-DEPOSIT-001",
+  "description": "Cash deposit test",
+  "transactionDate": "2026-11-30",
+  "transactionType": 1,
+  "amount": 1000,
+  "currencyCode": "AED"
+}'
+{
+  "id": "ed86d994-3c2e-41db-afba-74ce11830a87",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "0a2b8761-205b-4c7a-860a-099c771d1688",
+  "counterAccountId": "241c8e09-f2fc-4375-a4fa-172364139bb9",
+  "transactionNumber": "CASH-DEP-001",
+  "reference": "TEST-DEPOSIT-001",
+  "description": "Cash deposit test",
+  "transactionDate": "2026-11-30",
+  "transactionType": 1,
+  "status": 1,
+  "amount": 1000,
+  "currencyCode": "AED",
+  "journalEntryId": null,
+  "reversalJournalEntryId": null,
+  "createdAtUtc": "2026-11-30T04:12:29.817724Z"
+}
+
+## Use ID to submit, approve, and post
+
+# Bank Transfers

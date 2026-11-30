@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddScoped<IJournalAccountValidator, JournalAccountValidator>();
 
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
+        
+        services.AddScoped<IJournalNumberGenerator, JournalNumberGenerator>();
 
         services.AddScoped<IAppDbContextModelConfiguration, GeneralLedgerModelConfiguration>();
 

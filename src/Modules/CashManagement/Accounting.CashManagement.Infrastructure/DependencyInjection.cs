@@ -1,0 +1,23 @@
+﻿using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
+using Accounting.CashManagement.Domain.Transactions.Interfaces;
+using Accounting.CashManagement.Infrastructure.BankAccounts.Repositories;
+using Accounting.CashManagement.Infrastructure.Configurations;
+using Accounting.CashManagement.Infrastructure.Transactions.Repositories;
+using Accounting.Infrastructure.Persistence.Configurations;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Accounting.CashManagement.Infrastructure.DependencyInjection;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddCashManagementInfrastructure(
+        this IServiceCollection services)
+    {
+        services.AddScoped<IAppDbContextModelConfiguration, CashManagementModelConfiguration>();
+
+        services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+        services.AddScoped<ICashTransactionRepository, CashTransactionRepository>();
+
+        return services;
+    }
+}

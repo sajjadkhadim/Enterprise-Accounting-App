@@ -12,6 +12,8 @@ using Accounting.API.Seeding;
 using Accounting.Identity.Authorization;
 using Accounting.AccountsReceivable.Application;
 using Accounting.AccountsReceivable.Infrastructure;
+using Accounting.CashManagement.Application.DependencyInjection;
+using Accounting.CashManagement.Infrastructure.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +55,9 @@ builder.Services.AddAccountsPayableInfrastructure();
 
 builder.Services.AddAccountsReceivableApplication();
 builder.Services.AddAccountsReceivableInfrastructure();
+
+builder.Services.AddCashManagementApplication();
+builder.Services.AddCashManagementInfrastructure();
 
 builder.Services.AddIdentityModule(builder.Configuration);
 

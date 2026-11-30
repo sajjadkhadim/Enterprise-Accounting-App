@@ -35,6 +35,20 @@ public sealed class JournalEntryConfiguration
 
         builder.HasKey(journal => journal.Id);
 
+        builder.HasAlternateKey(journal => new
+        {
+            journal.TenantId,
+            journal.Id
+        });
+
+        builder.HasAlternateKey(journal => new
+        {
+            journal.TenantId,
+            journal.CompanyId,
+            journal.AccountingBookId,
+            journal.Id
+        });
+
         builder.Property<uint>("xmin")
             .IsRowVersion();
 

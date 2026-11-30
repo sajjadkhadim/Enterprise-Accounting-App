@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Accounting.CashManagement.Domain\Accounting.CashManagement.Domain.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Application\Accounting.Application.csproj" />
+    <ProjectReference Include="..\..\GeneralLedger\Accounting.GeneralLedger.Domain\Accounting.GeneralLedger.Domain.csproj" />
+    <ProjectReference Include="..\..\GeneralLedger\Accounting.GeneralLedger.Application\Accounting.GeneralLedger.Application.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
