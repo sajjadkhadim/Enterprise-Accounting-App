@@ -1,4 +1,3 @@
-
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.Domain.Common.Entities;
 
@@ -23,6 +22,11 @@ public sealed class BankStatementLine : TenantEntity
 
     public Guid? CashTransactionId { get; private set; }
     public Guid? BankTransferId { get; private set; }
+
+    public string? IgnoreReason { get; private set; }
+    public Guid? ResolvedByUserId { get; private set; }
+    public DateTime? ResolvedAtUtc { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
 
     private BankStatementLine()
@@ -120,12 +124,33 @@ public sealed class BankStatementLine : TenantEntity
         Status = BankStatementLineStatus.Reconciled;
     }
 
-    public void Ignore()
+    public void Ignore(string reason, Guid userId)
     {
         if (Status != BankStatementLineStatus.Unmatched)
             throw new InvalidOperationException("Only unmatched statement lines can be ignored.");
 
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("An ignore reason is required.", nameof(reason));
+
+        if (reason.Trim().Length > 500)
+            throw new ArgumentException("Ignore reason cannot exceed 500 characters.", nameof(reason));
+
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID is required.", nameof(userId));
+
+        IgnoreReason = reason.Trim();
+        ResolvedByUserId = userId;
+        ResolvedAtUtc = DateTime.UtcNow;
         Status = BankStatementLineStatus.Ignored;
+    }
+
+    public void Reinstate()
+    {
+        if (Status != BankStatementLineStatus.Ignored)
+            throw new InvalidOperationException(
+                "Only ignored statement lines can be reinstated.");
+
+        Status = BankStatementLineStatus.Unmatched;
     }
 
     private static string? NormalizeOptional(string? value)

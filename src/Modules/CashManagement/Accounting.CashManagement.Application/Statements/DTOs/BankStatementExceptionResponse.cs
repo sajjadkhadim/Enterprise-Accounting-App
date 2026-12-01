@@ -1,0 +1,15 @@
+namespace Accounting.CashManagement.Application.Statements.DTOs;
+
+public sealed record BankStatementExceptionResponse(
+    Guid Id,
+    Guid BankStatementId,
+    int LineNumber,
+    DateOnly TransactionDate,
+    string Description,
+    string? Reference,
+    decimal Debit,
+    decimal Credit,
+    string CurrencyCode,
+    string IgnoreReason,
+    Guid ResolvedByUserId,
+    DateTime ResolvedAtUtc);

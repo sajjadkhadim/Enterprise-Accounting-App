@@ -1893,6 +1893,125 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementExceptionAgingSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("CriticalAfterDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("critical_after_days");
+
+                    b.Property<int>("OverdueAfterDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("overdue_after_days");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<int>("WarningAfterDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("warning_after_days");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statement_exception_aging_settings");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_bank_statement_exception_aging_settings_scope");
+
+                    b.ToTable("bank_statement_exception_aging_settings", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statement_exception_aging_settings_thresholds", "\"warning_after_days\" >= 1 AND \"critical_after_days\" > \"warning_after_days\" AND \"overdue_after_days\" > \"critical_after_days\"");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementExceptionHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid>("BankStatementLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_line_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statement_exception_history");
+
+                    b.HasIndex("TenantId", "BankStatementId")
+                        .HasDatabaseName("ix_bank_statement_exception_history_tenant_id_bank_statement_id");
+
+                    b.HasIndex("TenantId", "BankStatementLineId")
+                        .HasDatabaseName("ix_bank_statement_exception_history_tenant_id_bank_statement_l");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankStatementLineId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_bank_statement_exception_history_tenant_id_company_id_accou");
+
+                    b.ToTable("bank_statement_exception_history", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statement_exception_history_action", "action IN ('Ignored', 'Reinstated')");
+
+                            t.HasCheckConstraint("ck_bank_statement_exception_history_reason", "length(trim(reason)) > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1937,6 +2056,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<string>("IgnoreReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("ignore_reason");
+
                     b.Property<int>("LineNumber")
                         .HasColumnType("integer")
                         .HasColumnName("line_number");
@@ -1945,6 +2069,14 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("reference");
+
+                    b.Property<DateTime?>("ResolvedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at_utc");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer")
@@ -1964,6 +2096,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_bank_statement_lines");
+
+                    b.HasAlternateKey("TenantId", "Id")
+                        .HasName("ak_bank_statement_line_tenant_id_id");
 
                     b.HasIndex("TenantId", "BankTransferId")
                         .HasDatabaseName("ix_bank_statement_lines_tenant_id_bank_transfer_id");
@@ -1986,7 +2121,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_bank_statement_lines_currency_code", "char_length(currency_code) = 3");
 
+                            t.HasCheckConstraint("ck_bank_statement_lines_ignore_reason", "(status <> 4) OR (ignore_reason IS NOT NULL AND length(trim(ignore_reason)) > 0)");
+
                             t.HasCheckConstraint("ck_bank_statement_lines_line_number", "line_number > 0");
+
+                            t.HasCheckConstraint("ck_bank_statement_lines_resolution", "(status <> 4) OR (resolved_by_user_id IS NOT NULL AND resolved_at_utc IS NOT NULL)");
                         });
                 });
 
@@ -3232,6 +3371,17 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_bank_statements_bank_accounts_tenant_id_company_id_accounti");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementExceptionHistory", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.Statements.Entities.BankStatementLine", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "BankStatementLineId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_statement_exception_history_bank_statement_line_tenant");
                 });
 
             modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementLine", b =>

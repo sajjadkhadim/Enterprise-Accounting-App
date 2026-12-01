@@ -25,6 +25,14 @@ public sealed class BankStatementLineConfiguration
             table.HasCheckConstraint(
                 "ck_bank_statement_lines_line_number",
                 "line_number > 0");
+
+            table.HasCheckConstraint(
+                "ck_bank_statement_lines_ignore_reason",
+                "(status <> 4) OR (ignore_reason IS NOT NULL AND length(trim(ignore_reason)) > 0)");
+
+            table.HasCheckConstraint(
+                "ck_bank_statement_lines_resolution",
+                "(status <> 4) OR (resolved_by_user_id IS NOT NULL AND resolved_at_utc IS NOT NULL)");
         });
 
         builder.HasKey(x => x.Id);
@@ -60,13 +68,18 @@ public sealed class BankStatementLineConfiguration
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(x => x.IgnoreReason)
+            .HasMaxLength(500);
+
+        builder.Property(x => x.ResolvedByUserId);
+
+        builder.Property(x => x.ResolvedAtUtc);
+
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 
-        // builder.Ignore(x => x.DomainEvents);
         builder.Property(x => x.BankTransferId)
             .HasColumnName("bank_transfer_id");
-
 
         builder.HasOne<BankStatement>()
             .WithMany(x => x.Lines)

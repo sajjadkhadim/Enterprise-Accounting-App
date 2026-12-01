@@ -1,4 +1,3 @@
-
 using Accounting.CashManagement.Application.Reconciliation.DTOs;
 using Accounting.CashManagement.Application.Reconciliation.Services;
 using Accounting.CashManagement.Application.Statements.DTOs;
@@ -21,15 +20,20 @@ public sealed class BankStatementsController : ControllerBase
     private readonly MatchBankStatementLineService _matchBankStatementLineService;
     private readonly ImportBankStatementService _importBankStatementService;
     private readonly CancelBankStatementService _cancelBankStatementService;
+    private readonly IgnoreBankStatementLineService _ignoreBankStatementLineService;
+    private readonly ReinstateBankStatementLineService _reinstateBankStatementLineService;
+    private readonly BankStatementExceptionInquiryService _exceptionInquiryService;
     private readonly ReconcileBankStatementService _reconcileBankStatementService;
     private readonly BankReconciliationAuditHistoryService _auditHistoryService;
     private readonly BankReconciliationReportService _reconciliationReportService;
     private readonly BankReconciliationDashboardService _dashboardService;
+    private readonly BankStatementExceptionDashboardService _exceptionDashboardService;
     private readonly CashFlowReportService _cashFlowReportService;
     private readonly MonthlyCashFlowReportService _monthlyCashFlowReportService;
     private readonly CashFlowComparisonReportService _cashFlowComparisonReportService;
     private readonly CashPositionReportService _cashPositionReportService;
     private readonly CashForecastReportService _cashForecastReportService;
+    private readonly BankStatementExceptionAgingSettingsService _agingSettingsService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -41,15 +45,20 @@ public sealed class BankStatementsController : ControllerBase
         MatchBankStatementLineService matchBankStatementLineService,
         ImportBankStatementService importBankStatementService,
         CancelBankStatementService cancelBankStatementService,
+        IgnoreBankStatementLineService ignoreBankStatementLineService,
+        ReinstateBankStatementLineService reinstateBankStatementLineService,
+        BankStatementExceptionInquiryService exceptionInquiryService,
         ReconcileBankStatementService reconcileBankStatementService,
         BankReconciliationAuditHistoryService auditHistoryService,
         BankReconciliationReportService reconciliationReportService,
         BankReconciliationDashboardService dashboardService,
+        BankStatementExceptionDashboardService exceptionDashboardService,
         CashFlowReportService cashFlowReportService,
         MonthlyCashFlowReportService monthlyCashFlowReportService,
         CashFlowComparisonReportService cashFlowComparisonReportService,
         CashPositionReportService cashPositionReportService,
         CashForecastReportService cashForecastReportService,
+        BankStatementExceptionAgingSettingsService agingSettingsService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -60,15 +69,20 @@ public sealed class BankStatementsController : ControllerBase
         _matchBankStatementLineService = matchBankStatementLineService;
         _importBankStatementService = importBankStatementService;
         _cancelBankStatementService = cancelBankStatementService;
+        _ignoreBankStatementLineService = ignoreBankStatementLineService;
+        _reinstateBankStatementLineService = reinstateBankStatementLineService;
+        _exceptionInquiryService = exceptionInquiryService;
         _reconcileBankStatementService = reconcileBankStatementService;
         _auditHistoryService = auditHistoryService;
         _reconciliationReportService = reconciliationReportService;
         _dashboardService = dashboardService;
+        _exceptionDashboardService = exceptionDashboardService;
         _cashFlowReportService = cashFlowReportService;
         _monthlyCashFlowReportService = monthlyCashFlowReportService;
         _cashFlowComparisonReportService = cashFlowComparisonReportService;
         _cashPositionReportService = cashPositionReportService;
         _cashForecastReportService = cashForecastReportService;
+        _agingSettingsService = agingSettingsService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -80,9 +94,7 @@ public sealed class BankStatementsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await _createService.ExecuteAsync(
-            accountingBookId,
-            request,
-            cancellationToken);
+            accountingBookId, request, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -137,9 +149,7 @@ public sealed class BankStatementsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await _addLineService.ExecuteAsync(
-            statementId,
-            request,
-            cancellationToken);
+            statementId, request, cancellationToken);
 
         return Ok(result);
     }
@@ -155,10 +165,7 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _matchBankStatementLineService.ExecuteAsync(
-            statementId,
-            lineId,
-            request,
-            cancellationToken);
+            statementId, lineId, request, cancellationToken);
 
         return Ok(response);
     }
@@ -172,22 +179,66 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         await _importBankStatementService.ExecuteAsync(
-            statementId,
-            cancellationToken);
+            statementId, cancellationToken);
 
         return NoContent();
     }
 
     [HttpPost("{statementId:guid}/cancel")]
     public async Task<IActionResult> Cancel(
-    Guid statementId,
-    CancellationToken cancellationToken)
+        Guid statementId,
+        CancellationToken cancellationToken)
     {
         await _cancelBankStatementService.ExecuteAsync(
-            statementId,
-            cancellationToken);
+            statementId, cancellationToken);
 
         return NoContent();
+    }
+
+    [HttpPost("{statementId:guid}/lines/{lineId:guid}/ignore")]
+    public async Task<IActionResult> IgnoreLine(
+        Guid statementId,
+        Guid lineId,
+        [FromBody] IgnoreBankStatementLineRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var userIdValue =
+            User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? User.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Forbid();
+
+        var response = await _ignoreBankStatementLineService.ExecuteAsync(
+            statementId, lineId, request, userId, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPost("{statementId:guid}/lines/{lineId:guid}/reinstate")]
+    public async Task<IActionResult> ReinstateLine(
+        Guid statementId,
+        Guid lineId,
+        [FromBody] ReinstateBankStatementLineRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var userIdValue =
+            User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? User.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Forbid();
+
+        var response = await _reinstateBankStatementLineService.ExecuteAsync(
+            statementId, lineId, request, userId, cancellationToken);
+
+        return Ok(response);
     }
 
     [HttpPost("{statementId:guid}/reconcile")]
@@ -207,10 +258,7 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _reconcileBankStatementService.ExecuteAsync(
-            statementId,
-            request,
-            userId,
-            cancellationToken);
+            statementId, request, userId, cancellationToken);
 
         return Ok(response);
     }
@@ -224,7 +272,98 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _auditHistoryService.ExecuteAsync(
-            statementId,
+            statementId, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("exceptions")]
+    public async Task<IActionResult> GetExceptions(
+        [FromQuery] Guid accountingBookId,
+        [FromQuery] Guid? bankAccountId,
+        [FromQuery] DateOnly? periodStartDate,
+        [FromQuery] DateOnly? periodEndDate,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var result = await _exceptionInquiryService.ExecuteAsync(
+            accountingBookId,
+            bankAccountId,
+            periodStartDate,
+            periodEndDate,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("lines/{lineId:guid}/exception-history")]
+    public async Task<IActionResult> GetExceptionHistory(
+        Guid lineId,
+        [FromServices] BankStatementExceptionHistoryService historyService,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var result = await historyService.ExecuteAsync(
+            lineId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("exception-dashboard")]
+    public async Task<IActionResult> GetExceptionDashboard(
+        [FromQuery] Guid accountingBookId,
+        [FromQuery] Guid? bankAccountId,
+        [FromQuery] DateOnly? periodStartDate,
+        [FromQuery] DateOnly? periodEndDate,
+        [FromQuery] string? status,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _exceptionDashboardService.ExecuteAsync(
+            accountingBookId,
+            bankAccountId,
+            periodStartDate,
+            periodEndDate,
+            status,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("exception-aging-settings")]
+    public async Task<IActionResult> GetExceptionAgingSettings(
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _agingSettingsService.GetAsync(
+            accountingBookId,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPut("exception-aging-settings")]
+    public async Task<IActionResult> UpdateExceptionAgingSettings(
+        [FromQuery] Guid accountingBookId,
+        [FromBody] UpdateBankStatementExceptionAgingSettingsRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _agingSettingsService.UpdateAsync(
+            accountingBookId,
+            request,
             cancellationToken);
 
         return Ok(response);
@@ -242,11 +381,8 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _reconciliationReportService.ExecuteAsync(
-            accountingBookId,
-            bankAccountId,
-            periodStartDate,
-            periodEndDate,
-            cancellationToken);
+            accountingBookId, bankAccountId, periodStartDate,
+            periodEndDate, cancellationToken);
 
         return Ok(response);
     }
@@ -263,11 +399,8 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _dashboardService.ExecuteAsync(
-            accountingBookId,
-            bankAccountId,
-            periodStartDate,
-            periodEndDate,
-            cancellationToken);
+            accountingBookId, bankAccountId, periodStartDate,
+            periodEndDate, cancellationToken);
 
         return Ok(response);
     }
@@ -284,11 +417,8 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _cashFlowReportService.ExecuteAsync(
-            accountingBookId,
-            periodStartDate,
-            periodEndDate,
-            bankAccountId,
-            cancellationToken);
+            accountingBookId, periodStartDate, periodEndDate,
+            bankAccountId, cancellationToken);
 
         return Ok(response);
     }
@@ -305,11 +435,8 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _monthlyCashFlowReportService.ExecuteAsync(
-            accountingBookId,
-            periodStartDate,
-            periodEndDate,
-            bankAccountId,
-            cancellationToken);
+            accountingBookId, periodStartDate, periodEndDate,
+            bankAccountId, cancellationToken);
 
         return Ok(response);
     }
@@ -328,17 +455,12 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _cashFlowComparisonReportService.ExecuteAsync(
-            accountingBookId,
-            currentPeriodStartDate,
-            currentPeriodEndDate,
-            comparisonPeriodStartDate,
-            comparisonPeriodEndDate,
-            bankAccountId,
-            cancellationToken);
+            accountingBookId, currentPeriodStartDate, currentPeriodEndDate,
+            comparisonPeriodStartDate, comparisonPeriodEndDate,
+            bankAccountId, cancellationToken);
 
         return Ok(response);
     }
-
 
     [HttpGet("cash-position-report")]
     public async Task<IActionResult> GetCashPositionReport(
@@ -351,10 +473,7 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         var response = await _cashPositionReportService.ExecuteAsync(
-            accountingBookId,
-            asOfDate,
-            bankAccountId,
-            cancellationToken);
+            accountingBookId, asOfDate, bankAccountId, cancellationToken);
 
         return Ok(response);
     }
@@ -371,13 +490,9 @@ public sealed class BankStatementsController : ControllerBase
             return Unauthorized();
 
         var result = await _cashForecastReportService.ExecuteAsync(
-            accountingBookId,
-            asOfDate,
-            forecastEndDate,
-            cancellationToken,
-            granularity);
+            accountingBookId, asOfDate, forecastEndDate,
+            cancellationToken, granularity);
 
         return Ok(result);
     }
-
 }

@@ -1616,3 +1616,126 @@ curl -X 'POST' \
   "createdAtUtc": "2026-11-30T16:39:10.1358908Z",
   "approvedAtUtc": null
 }
+
+## Create Statement
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/statements?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  ### "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "statementNumber": "TEST-EXCEPTION-001",
+  "statementDate": "2026-12-01",
+  "periodStartDate": "2026-12-01",
+  "periodEndDate": "2026-12-01",
+  "openingBalance": 0,
+  "closingBalance": 100,
+  "currencyCode": "AED",
+  "sourceFileName": "test-exception.csv",
+  "notes": "Testing bank reconciliation exception management"
+}'
+
+{
+  "id": "79b2fa64-8ab7-4d40-92cf-0fece27b80ef",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "bankAccountId": "f0020838-8571-47bb-8de9-f16c55d83f40",
+  "statementNumber": "TEST-EXCEPTION-001",
+  "statementDate": "2026-12-01",
+  "periodStartDate": "2026-12-01",
+  "periodEndDate": "2026-12-01",
+  "openingBalance": 0,
+  "closingBalance": 100,
+  "currencyCode": "AED",
+  "status": 1,
+  "sourceFileName": "test-exception.csv",
+  "notes": "Testing bank reconciliation exception management",
+  "lineCount": 0,
+  "matchedLineCount": 0,
+  "unmatchedLineCount": 0,
+  "createdAtUtc": "2026-12-01T08:44:38.6270458Z"
+}
+
+### Add Statement Line
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/statements/79b2fa64-8ab7-4d40-92cf-0fece27b80ef/lines' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "lineNumber": 1,
+  "transactionDate": "2026-12-01",
+  "valueDate": "2026-12-01",
+  "description": "Unidentified bank deposit",
+  "reference": "TEST-EXCEPTION-001",
+  "debit": 0,
+  "credit": 100,
+  "currencyCode": "AED"
+}'
+
+{
+  "id": "c733013d-5328-403e-9eda-429985b49bc2",
+  "bankStatementId": "79b2fa64-8ab7-4d40-92cf-0fece27b80ef",
+  "lineNumber": 1,
+  "transactionDate": "2026-12-01",
+  "valueDate": "2026-12-01",
+  "description": "Unidentified bank deposit",
+  "reference": "TEST-EXCEPTION-001",
+  "debit": 0,
+  "credit": 100,
+  "currencyCode": "AED",
+  "status": 1,
+  "cashTransactionId": null,
+  "bankTransferId": null,
+  "createdAtUtc": "2026-12-01T08:50:10.0750237Z"
+}
+
+### Ignore Statement Line
+
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/statements/79b2fa64-8ab7-4d40-92cf-0fece27b80ef/lines/c733013d-5328-403e-9eda-429985b49bc2/ignore' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "reason": "Test exception: bank deposit could not be identified."
+}'
+
+{
+  "id": "c733013d-5328-403e-9eda-429985b49bc2",
+  "bankStatementId": "79b2fa64-8ab7-4d40-92cf-0fece27b80ef",
+  "lineNumber": 1,
+  "status": 4,
+  "ignoreReason": "Test exception: bank deposit could not be identified.",
+  "resolvedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "resolvedAtUtc": "2026-12-01T08:53:21.5144337Z"
+}
+
+### Aging Exception Settings
+
+curl -X 'PUT' \
+  'http://localhost:5030/api/cash-management/statements/exception-aging-settings?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "warningAfterDays": 3,
+  "criticalAfterDays": 7,
+  "overdueAfterDays": 14
+}'
+{
+  "id": "0ed17ed1-9eed-4c25-a712-bb6f2d20a97f",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "warningAfterDays": 3,
+  "criticalAfterDays": 7,
+  "overdueAfterDays": 14,
+  "createdAtUtc": "2026-12-01T11:27:56.1180414Z",
+  "updatedAtUtc": "2026-12-01T11:27:56.1180414Z"
+}

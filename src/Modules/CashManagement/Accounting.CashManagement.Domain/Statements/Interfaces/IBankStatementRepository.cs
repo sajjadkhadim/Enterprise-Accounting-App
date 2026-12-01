@@ -69,6 +69,15 @@ public interface IBankStatementRepository
         DateOnly? periodEndDate = null,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<BankStatementLine>> GetExceptionsAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid? bankAccountId = null,
+        DateOnly? periodStartDate = null,
+        DateOnly? periodEndDate = null,
+        CancellationToken cancellationToken = default);
+
     Task<bool> HasOverlappingStatementPeriodAsync(
         Guid tenantId,
         Guid companyId,

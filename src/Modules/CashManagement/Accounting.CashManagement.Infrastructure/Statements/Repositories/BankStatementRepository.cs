@@ -215,6 +215,76 @@ public sealed class BankStatementRepository : IBankStatementRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<BankStatementLine>> GetExceptionsAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid? bankAccountId = null,
+        DateOnly? periodStartDate = null,
+        DateOnly? periodEndDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _context.Set<BankStatementLine>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(line =>
+                line.TenantId == tenantId &&
+                line.Status == BankStatementLineStatus.Ignored &&
+                line.IgnoreReason != null &&
+                line.ResolvedByUserId != null &&
+                line.ResolvedAtUtc != null &&
+                _context.Set<BankStatement>()
+                    .IgnoreQueryFilters()
+                    .Any(statement =>
+                        statement.Id == line.BankStatementId &&
+                        statement.TenantId == tenantId &&
+                        statement.CompanyId == companyId &&
+                        statement.AccountingBookId == accountingBookId));
+
+        if (bankAccountId.HasValue)
+        {
+            query = query.Where(line =>
+                _context.Set<BankStatement>()
+                    .IgnoreQueryFilters()
+                    .Any(statement =>
+                        statement.Id == line.BankStatementId &&
+                        statement.TenantId == tenantId &&
+                        statement.CompanyId == companyId &&
+                        statement.AccountingBookId == accountingBookId &&
+                        statement.BankAccountId == bankAccountId.Value));
+        }
+
+        if (periodStartDate.HasValue)
+        {
+            query = query.Where(line =>
+                _context.Set<BankStatement>()
+                    .IgnoreQueryFilters()
+                    .Any(statement =>
+                        statement.Id == line.BankStatementId &&
+                        statement.TenantId == tenantId &&
+                        statement.CompanyId == companyId &&
+                        statement.AccountingBookId == accountingBookId &&
+                        statement.PeriodEndDate >= periodStartDate.Value));
+        }
+
+        if (periodEndDate.HasValue)
+        {
+            query = query.Where(line =>
+                _context.Set<BankStatement>()
+                    .IgnoreQueryFilters()
+                    .Any(statement =>
+                        statement.Id == line.BankStatementId &&
+                        statement.TenantId == tenantId &&
+                        statement.CompanyId == companyId &&
+                        statement.AccountingBookId == accountingBookId &&
+                        statement.PeriodStartDate <= periodEndDate.Value));
+        }
+
+        return await query
+            .OrderByDescending(line => line.ResolvedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> HasOverlappingStatementPeriodAsync(
         Guid tenantId,
         Guid companyId,

@@ -44,6 +44,12 @@ public static class DependencyInjection
         services.AddScoped<MatchBankStatementLineService>();
         services.AddScoped<ImportBankStatementService>();
         services.AddScoped<CancelBankStatementService>();
+        services.AddScoped<IgnoreBankStatementLineService>();
+        services.AddScoped<BankStatementExceptionInquiryService>();
+        services.AddScoped<ReinstateBankStatementLineService>();
+        services.AddScoped<BankStatementExceptionHistoryService>();
+        services.AddScoped<BankStatementExceptionDashboardService>();
+        services.AddScoped<BankStatementExceptionAgingSettingsService>();
         // Reconciliation
         services.AddScoped<ReconcileBankStatementService>();
         services.AddScoped<BankReconciliationAuditHistoryService>();
