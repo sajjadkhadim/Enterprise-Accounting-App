@@ -24,6 +24,10 @@ public sealed class BankStatementsController : ControllerBase
     private readonly ReinstateBankStatementLineService _reinstateBankStatementLineService;
     private readonly BankStatementExceptionInquiryService _exceptionInquiryService;
     private readonly ReconcileBankStatementService _reconcileBankStatementService;
+    private readonly AutomatedBankReconciliationService _automatedReconciliationService;
+    private readonly ConfirmAutomatedBankReconciliationService _confirmAutomatedReconciliationService;
+    private readonly AutomatedBankReconciliationAuditHistoryService _automatedAuditHistoryService;
+    private readonly RejectAutomatedBankReconciliationService _rejectAutomatedReconciliationService;
     private readonly BankReconciliationAuditHistoryService _auditHistoryService;
     private readonly BankReconciliationReportService _reconciliationReportService;
     private readonly BankReconciliationDashboardService _dashboardService;
@@ -49,6 +53,10 @@ public sealed class BankStatementsController : ControllerBase
         ReinstateBankStatementLineService reinstateBankStatementLineService,
         BankStatementExceptionInquiryService exceptionInquiryService,
         ReconcileBankStatementService reconcileBankStatementService,
+        AutomatedBankReconciliationService automatedReconciliationService,
+        ConfirmAutomatedBankReconciliationService confirmAutomatedReconciliationService,
+        AutomatedBankReconciliationAuditHistoryService automatedAuditHistoryService,
+        RejectAutomatedBankReconciliationService rejectAutomatedReconciliationService,
         BankReconciliationAuditHistoryService auditHistoryService,
         BankReconciliationReportService reconciliationReportService,
         BankReconciliationDashboardService dashboardService,
@@ -73,6 +81,10 @@ public sealed class BankStatementsController : ControllerBase
         _reinstateBankStatementLineService = reinstateBankStatementLineService;
         _exceptionInquiryService = exceptionInquiryService;
         _reconcileBankStatementService = reconcileBankStatementService;
+        _automatedReconciliationService = automatedReconciliationService;
+        _confirmAutomatedReconciliationService = confirmAutomatedReconciliationService;
+        _automatedAuditHistoryService = automatedAuditHistoryService;
+        _rejectAutomatedReconciliationService = rejectAutomatedReconciliationService;
         _auditHistoryService = auditHistoryService;
         _reconciliationReportService = reconciliationReportService;
         _dashboardService = dashboardService;
@@ -166,6 +178,91 @@ public sealed class BankStatementsController : ControllerBase
 
         var response = await _matchBankStatementLineService.ExecuteAsync(
             statementId, lineId, request, cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPost("{statementId:guid}/automated-matching")]
+    public async Task<IActionResult> GenerateAutomatedMatchingProposals(
+    Guid statementId,
+    [FromBody] AutomatedBankReconciliationRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _automatedReconciliationService.ExecuteAsync(
+            statementId,
+            request,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPost("{statementId:guid}/lines/{lineId:guid}/automated-matching/confirm")]
+    public async Task<IActionResult> ConfirmAutomatedMatching(
+    Guid statementId,
+    Guid lineId,
+    [FromBody] ConfirmAutomatedBankReconciliationRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var userId = User.FindFirst(
+            System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (!Guid.TryParse(userId, out var performedByUserId))
+            return Forbid();
+
+        var response = await _confirmAutomatedReconciliationService.ExecuteAsync(
+            statementId,
+            lineId,
+            request,
+            performedByUserId,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpPost("{statementId:guid}/lines/{lineId:guid}/automated-matching/reject")]
+    public async Task<IActionResult> RejectAutomatedMatching(
+    Guid statementId,
+    Guid lineId,
+    [FromBody] RejectAutomatedBankReconciliationRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var userIdValue =
+            User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? User.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(userIdValue, out var performedByUserId))
+            return Forbid();
+
+        var response = await _rejectAutomatedReconciliationService.ExecuteAsync(
+            statementId,
+            lineId,
+            request,
+            performedByUserId,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("lines/{lineId:guid}/automated-reconciliation-history")]
+    public async Task<IActionResult> GetAutomatedReconciliationHistory(
+    Guid lineId,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _automatedAuditHistoryService.ExecuteAsync(
+            lineId,
+            cancellationToken);
 
         return Ok(response);
     }

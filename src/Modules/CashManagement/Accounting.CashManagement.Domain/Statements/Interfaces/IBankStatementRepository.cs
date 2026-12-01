@@ -60,6 +60,26 @@ public interface IBankStatementRepository
         Guid bankAccountId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<CashTransaction>> GetCashTransactionCandidatesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        string currencyCode,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<BankTransfer>> GetBankTransferCandidatesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        string currencyCode,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken = default);
+        
     Task<IReadOnlyList<BankStatement>> GetForReconciliationReportAsync(
         Guid tenantId,
         Guid companyId,

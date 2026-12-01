@@ -34,8 +34,10 @@ public static class DependencyInjection
         services.AddScoped<IForecastAdjustmentAuditLogRepository, ForecastAdjustmentAuditLogRepository>();
         services.AddScoped<IBankAccountStatusAuditLogRepository, BankAccountStatusAuditLogRepository>();
         services.AddScoped<IBankStatementExceptionHistoryRepository, BankStatementExceptionHistoryRepository>();
-       services.AddScoped<IBankStatementExceptionAgingSettingsRepository, BankStatementExceptionAgingSettingsRepository>();
-       
+        services.AddScoped<IBankStatementExceptionAgingSettingsRepository, BankStatementExceptionAgingSettingsRepository>();
+        services.AddScoped<IAutomatedBankReconciliationAuditLogRepository, AutomatedBankReconciliationAuditLogRepository>();
+
+        
         return services;
     }
 }

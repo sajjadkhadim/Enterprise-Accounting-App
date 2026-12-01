@@ -1717,7 +1717,7 @@ curl -X 'POST' \
   "resolvedAtUtc": "2026-12-01T08:53:21.5144337Z"
 }
 
-### Aging Exception Settings
+### Bank Reconciliation Exception Aging Alerts Settings
 
 curl -X 'PUT' \
   'http://localhost:5030/api/cash-management/statements/exception-aging-settings?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
@@ -1739,3 +1739,6 @@ curl -X 'PUT' \
   "createdAtUtc": "2026-12-01T11:27:56.1180414Z",
   "updatedAtUtc": "2026-12-01T11:27:56.1180414Z"
 }
+
+### Automated Bank Reconciliation
+

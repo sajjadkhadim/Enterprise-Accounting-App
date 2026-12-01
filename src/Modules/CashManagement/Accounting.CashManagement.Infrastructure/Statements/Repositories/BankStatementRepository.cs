@@ -173,6 +173,58 @@ public sealed class BankStatementRepository : IBankStatementRepository
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CashTransaction>> GetCashTransactionCandidatesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        string currencyCode,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<CashTransaction>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.BankAccountId == bankAccountId &&
+                x.Status == CashTransactionStatus.Posted &&
+                x.CurrencyCode == currencyCode &&
+                x.TransactionDate >= startDate &&
+                x.TransactionDate <= endDate)
+            .OrderBy(x => x.TransactionDate)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<BankTransfer>> GetBankTransferCandidatesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        string currencyCode,
+        DateOnly startDate,
+        DateOnly endDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<BankTransfer>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                (x.SourceBankAccountId == bankAccountId ||
+                 x.DestinationBankAccountId == bankAccountId) &&
+                x.Status == BankTransferStatus.Posted &&
+                x.CurrencyCode == currencyCode &&
+                x.TransferDate >= startDate &&
+                x.TransferDate <= endDate)
+            .OrderBy(x => x.TransferDate)
+            .ToListAsync(cancellationToken);
+    }
     public async Task<IReadOnlyList<BankStatement>> GetForReconciliationReportAsync(
             Guid tenantId,
             Guid companyId,
