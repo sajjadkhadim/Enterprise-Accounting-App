@@ -20,6 +20,7 @@ public sealed class BankStatementsController : ControllerBase
     private readonly AddBankStatementLineService _addLineService;
     private readonly MatchBankStatementLineService _matchBankStatementLineService;
     private readonly ImportBankStatementService _importBankStatementService;
+    private readonly CancelBankStatementService _cancelBankStatementService;
     private readonly ReconcileBankStatementService _reconcileBankStatementService;
     private readonly BankReconciliationAuditHistoryService _auditHistoryService;
     private readonly BankReconciliationReportService _reconciliationReportService;
@@ -39,6 +40,7 @@ public sealed class BankStatementsController : ControllerBase
         AddBankStatementLineService addLineService,
         MatchBankStatementLineService matchBankStatementLineService,
         ImportBankStatementService importBankStatementService,
+        CancelBankStatementService cancelBankStatementService,
         ReconcileBankStatementService reconcileBankStatementService,
         BankReconciliationAuditHistoryService auditHistoryService,
         BankReconciliationReportService reconciliationReportService,
@@ -57,6 +59,7 @@ public sealed class BankStatementsController : ControllerBase
         _addLineService = addLineService;
         _matchBankStatementLineService = matchBankStatementLineService;
         _importBankStatementService = importBankStatementService;
+        _cancelBankStatementService = cancelBankStatementService;
         _reconcileBankStatementService = reconcileBankStatementService;
         _auditHistoryService = auditHistoryService;
         _reconciliationReportService = reconciliationReportService;
@@ -169,6 +172,18 @@ public sealed class BankStatementsController : ControllerBase
             return Forbid();
 
         await _importBankStatementService.ExecuteAsync(
+            statementId,
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpPost("{statementId:guid}/cancel")]
+    public async Task<IActionResult> Cancel(
+    Guid statementId,
+    CancellationToken cancellationToken)
+    {
+        await _cancelBankStatementService.ExecuteAsync(
             statementId,
             cancellationToken);
 

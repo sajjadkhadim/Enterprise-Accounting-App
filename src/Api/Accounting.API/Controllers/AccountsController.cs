@@ -54,6 +54,7 @@ public sealed class AccountsController : ControllerBase
         return account is null ? NotFound() : Ok(account);
     }
 
+
     [HttpPost]
     public async Task<IActionResult> Create(
         CreateAccountRequest request,
@@ -66,8 +67,10 @@ public sealed class AccountsController : ControllerBase
             request.Name,
             request.AccountType,
             request.AccountCategory,
+            request.CashFlowCategory,
             request.Level,
             request.IsPostingAllowed,
+            request.IsCashOrCashEquivalent,
             ct);
 
         var account = await _context.Accounts
@@ -99,6 +102,7 @@ public sealed class AccountsController : ControllerBase
             new { id = account.Id },
             account);
     }
+
 
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(

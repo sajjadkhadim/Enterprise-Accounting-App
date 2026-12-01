@@ -1443,6 +1443,76 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.BankAccounts.Entities.BankAccountStatusAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AccountName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("account_name");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("BankAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_account_id");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("comments");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<int>("NewStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_status");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<int>("PreviousStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_account_status_audit_logs");
+
+                    b.HasIndex("TenantId", "CompanyId", "PerformedByUserId")
+                        .HasDatabaseName("ix_bank_account_status_audit_logs_tenant_id_company_id_perform");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankAccountId")
+                        .HasDatabaseName("ix_bank_account_status_audit_logs_tenant_id_company_id_account");
+
+                    b.HasIndex("TenantId", "CompanyId", "BankAccountId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_bank_account_status_audit_logs_tenant_id_company_id_bank_ac");
+
+                    b.ToTable("bank_account_status_audit_logs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_account_status_audit_new_status", "new_status > 0");
+
+                            t.HasCheckConstraint("ck_bank_account_status_audit_previous_status", "previous_status > 0");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Forecasting.Entities.ForecastAdjustment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3092,6 +3162,17 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_bank_accounts_accounting_books_tenant_id_company_id_account");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.BankAccounts.Entities.BankAccountStatusAuditLog", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.BankAccounts.Entities.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankAccountId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_account_status_audit_logs_bank_accounts_tenant_id_comp");
                 });
 
             modelBuilder.Entity("Accounting.CashManagement.Domain.Forecasting.Entities.ForecastAdjustment", b =>

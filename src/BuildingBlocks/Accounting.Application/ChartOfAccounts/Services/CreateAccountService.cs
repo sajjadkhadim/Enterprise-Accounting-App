@@ -33,8 +33,10 @@ public sealed class CreateAccountService
         string name,
         AccountType accountType,
         AccountCategory accountCategory,
+        CashFlowCategory cashFlowCategory,
         int level,
         bool isPostingAllowed,
+        bool isCashOrCashEquivalent,
         CancellationToken cancellationToken = default)
     {
         if (!_tenantContext.TenantId.HasValue)
@@ -63,9 +65,12 @@ public sealed class CreateAccountService
                     name,
                     accountType,
                     accountCategory,
-                    CashFlowCategory.Excluded,
+                    cashFlowCategory,
                     level,
                     isPostingAllowed);
+
+                account.SetCashOrCashEquivalent(
+                    isCashOrCashEquivalent);
 
                 await _accountRepository.AddAsync(account, ct);
 

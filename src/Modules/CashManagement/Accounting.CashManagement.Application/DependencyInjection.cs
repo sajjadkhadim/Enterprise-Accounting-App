@@ -13,25 +13,29 @@ public static class DependencyInjection
     public static IServiceCollection AddCashManagementApplication(
         this IServiceCollection services)
     {
+        // Bank Account
         services.AddScoped<CreateBankAccountService>();
         services.AddScoped<BankAccountInquiryService>();
         services.AddScoped<UpdateBankAccountService>();
         services.AddScoped<ChangeBankAccountStatusService>();
+        services.AddScoped<BankAccountStatusAuditHistoryService>();
         services.AddScoped<BankAccountListService>();
-
+        // Cash Transaction
         services.AddScoped<CreateCashTransactionService>();
         services.AddScoped<CashTransactionInquiryService>();
         services.AddScoped<CashTransactionListService>();
         services.AddScoped<SubmitCashTransactionForApprovalService>();
         services.AddScoped<ApproveCashTransactionService>();
         services.AddScoped<PostCashTransactionService>();
-
+        services.AddScoped<VoidCashTransactionService>();
+        // Bank Transfer
         services.AddScoped<CreateBankTransferService>();
         services.AddScoped<BankTransferInquiryService>();
         services.AddScoped<BankTransferListService>();
         services.AddScoped<SubmitBankTransferForApprovalService>();
         services.AddScoped<ApproveBankTransferService>();
         services.AddScoped<PostBankTransferService>();
+        services.AddScoped<VoidBankTransferService>();
         // Bank Statement
         services.AddScoped<CreateBankStatementService>();
         services.AddScoped<BankStatementInquiryService>();
@@ -39,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<AddBankStatementLineService>();
         services.AddScoped<MatchBankStatementLineService>();
         services.AddScoped<ImportBankStatementService>();
+        services.AddScoped<CancelBankStatementService>();
         // Reconciliation
         services.AddScoped<ReconcileBankStatementService>();
         services.AddScoped<BankReconciliationAuditHistoryService>();
@@ -60,7 +65,7 @@ public static class DependencyInjection
         services.AddScoped<ForecastAdjustmentListService>();
         services.AddScoped<UpdateForecastAdjustmentService>();
         services.AddScoped<ForecastAdjustmentAuditHistoryService>();
-        
+
         return services;
     }
 }

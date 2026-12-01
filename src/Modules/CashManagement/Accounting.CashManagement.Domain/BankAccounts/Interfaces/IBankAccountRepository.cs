@@ -1,4 +1,6 @@
+
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
+using Accounting.CashManagement.Domain.BankAccounts.Enums;
 
 namespace Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 
@@ -40,8 +42,9 @@ public interface IBankAccountRepository
         Guid companyId,
         Guid accountingBookId,
         string? searchTerm = null,
-        CancellationToken cancellationToken = default);
-        
+        CancellationToken cancellationToken = default,
+        BankAccountStatus? status = null);
+
     Task AddAsync(
         BankAccount bankAccount,
         CancellationToken cancellationToken = default);

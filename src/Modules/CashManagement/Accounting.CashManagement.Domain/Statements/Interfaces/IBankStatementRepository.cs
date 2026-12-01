@@ -79,6 +79,12 @@ public interface IBankStatementRepository
         Guid? excludeStatementId = null,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasUnreconciledLinesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         BankStatement statement,
         CancellationToken cancellationToken = default);

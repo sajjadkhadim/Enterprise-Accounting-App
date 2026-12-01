@@ -41,6 +41,12 @@ public interface IBankTransferRepository
         Guid? destinationBankAccountId = null,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasOutstandingTransfersAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         BankTransfer transfer,
         CancellationToken cancellationToken = default);

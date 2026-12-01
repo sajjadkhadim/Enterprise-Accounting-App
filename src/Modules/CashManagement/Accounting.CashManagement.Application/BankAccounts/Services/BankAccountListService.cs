@@ -1,4 +1,6 @@
+
 using Accounting.CashManagement.Application.BankAccounts.DTOs;
+using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 using Accounting.Domain.Common.Interfaces;
 
@@ -23,7 +25,8 @@ public sealed class BankAccountListService
     public async Task<IReadOnlyList<BankAccountListResponse>> ExecuteAsync(
         Guid accountingBookId,
         string? searchTerm = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        BankAccountStatus? status = null)
     {
         if (accountingBookId == Guid.Empty)
             throw new ArgumentException("Accounting book ID is required.");
@@ -42,7 +45,8 @@ public sealed class BankAccountListService
             companyId.Value,
             accountingBookId,
             searchTerm,
-            cancellationToken);
+            cancellationToken,
+            status);
 
         return accounts.Select(x => new BankAccountListResponse(
             x.Id,

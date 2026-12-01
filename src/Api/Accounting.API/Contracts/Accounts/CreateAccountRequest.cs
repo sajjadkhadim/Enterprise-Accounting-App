@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using Accounting.Domain.ChartOfAccounts.Enums;
 
@@ -23,6 +24,11 @@ public sealed class CreateAccountRequest
 
     [Required]
     public AccountCategory AccountCategory { get; init; }
+
+    public CashFlowCategory CashFlowCategory { get; init; }
+        = CashFlowCategory.Excluded;
+
+    public bool IsCashOrCashEquivalent { get; init; }
 
     [Range(1, 100)]
     public int Level { get; init; } = 1;

@@ -45,6 +45,12 @@ public interface ICashTransactionRepository
         Guid? bankAccountId = null,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasOutstandingTransactionsAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         CashTransaction transaction,
         CancellationToken cancellationToken = default);

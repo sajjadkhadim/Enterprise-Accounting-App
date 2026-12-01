@@ -17,13 +17,16 @@ public sealed class BankTransfersController : ControllerBase
     private readonly SubmitBankTransferForApprovalService _submitService;
     private readonly ApproveBankTransferService _approveService;
     private readonly PostBankTransferService _postService;
+    private readonly VoidBankTransferService _voidService;
+
     public BankTransfersController(
         CreateBankTransferService createService,
         BankTransferInquiryService inquiryService,
         BankTransferListService listService,
         SubmitBankTransferForApprovalService submitService,
         ApproveBankTransferService approveService,
-        PostBankTransferService postService)
+        PostBankTransferService postService,
+        VoidBankTransferService voidService)
     {
         _createService = createService;
         _inquiryService = inquiryService;
@@ -31,8 +34,8 @@ public sealed class BankTransfersController : ControllerBase
         _submitService = submitService;
         _approveService = approveService;
         _postService = postService;
+        _voidService = voidService;
     }
-
 
     [HttpPost]
     public async Task<IActionResult> Create(
@@ -84,8 +87,8 @@ public sealed class BankTransfersController : ControllerBase
 
     [HttpPost("{transferId:guid}/submit")]
     public async Task<IActionResult> SubmitForApproval(
-    Guid transferId,
-    CancellationToken cancellationToken)
+        Guid transferId,
+        CancellationToken cancellationToken)
     {
         var userIdValue =
             User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -104,8 +107,8 @@ public sealed class BankTransfersController : ControllerBase
 
     [HttpPost("{transferId:guid}/approve")]
     public async Task<IActionResult> Approve(
-    Guid transferId,
-    CancellationToken cancellationToken)
+        Guid transferId,
+        CancellationToken cancellationToken)
     {
         var userIdValue =
             User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -124,8 +127,8 @@ public sealed class BankTransfersController : ControllerBase
 
     [HttpPost("{transferId:guid}/post")]
     public async Task<IActionResult> Post(
-    Guid transferId,
-    CancellationToken cancellationToken)
+        Guid transferId,
+        CancellationToken cancellationToken)
     {
         var userIdValue =
             User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
@@ -137,6 +140,18 @@ public sealed class BankTransfersController : ControllerBase
         var result = await _postService.ExecuteAsync(
             transferId,
             userId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpPost("{transferId:guid}/void")]
+    public async Task<IActionResult> Void(
+        Guid transferId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _voidService.ExecuteAsync(
+            transferId,
             cancellationToken);
 
         return Ok(result);

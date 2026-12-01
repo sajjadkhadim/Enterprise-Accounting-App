@@ -240,6 +240,29 @@ public sealed class BankStatementRepository : IBankStatementRepository
                 cancellationToken);
     }
 
+    public async Task<bool> HasUnreconciledLinesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<BankStatementLine>()
+            .IgnoreQueryFilters()
+            .AnyAsync(line =>
+                line.TenantId == tenantId &&
+                (line.Status == BankStatementLineStatus.Unmatched ||
+                 line.Status == BankStatementLineStatus.Matched) &&
+                _context.Set<BankStatement>()
+                    .IgnoreQueryFilters()
+                    .Any(statement =>
+                        statement.Id == line.BankStatementId &&
+                        statement.TenantId == tenantId &&
+                        statement.CompanyId == companyId &&
+                        statement.BankAccountId == bankAccountId &&
+                        statement.Status != BankStatementStatus.Cancelled),
+                cancellationToken);
+    }
+
     public async Task AddAsync(
         BankStatement statement,
         CancellationToken cancellationToken = default)

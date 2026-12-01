@@ -2,6 +2,7 @@
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.Transactions.Entities;
+using Accounting.CashManagement.Domain.Transactions.Enums;
 using Accounting.CashManagement.Domain.Transactions.Interfaces;
 using Accounting.Domain.ChartOfAccounts.Entities;
 using Accounting.Domain.GeneralLedger.Entities;
@@ -143,6 +144,23 @@ public sealed class CashTransactionRepository : ICashTransactionRepository
             .OrderByDescending(x => x.TransactionDate)
             .ThenByDescending(x => x.TransactionNumber)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOutstandingTransactionsAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<CashTransaction>()
+            .IgnoreQueryFilters()
+            .AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.BankAccountId == bankAccountId &&
+                (x.Status == CashTransactionStatus.Draft ||
+                 x.Status == CashTransactionStatus.PendingApproval),
+                cancellationToken);
     }
 
     public async Task AddAsync(

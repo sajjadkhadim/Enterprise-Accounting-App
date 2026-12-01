@@ -1,4 +1,5 @@
 
+using System.Security.Claims;
 using Accounting.CashManagement.Application.BankAccounts.DTOs;
 using Accounting.CashManagement.Application.BankAccounts.Services;
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
@@ -17,19 +18,22 @@ public sealed class BankAccountsController : ControllerBase
     private readonly UpdateBankAccountService _updateService;
     private readonly ChangeBankAccountStatusService _statusService;
     private readonly BankAccountListService _listService;
+    private readonly BankAccountStatusAuditHistoryService _historyService;
 
     public BankAccountsController(
         CreateBankAccountService createService,
         BankAccountInquiryService inquiryService,
         UpdateBankAccountService updateService,
         ChangeBankAccountStatusService statusService,
-        BankAccountListService listService)
+        BankAccountListService listService,
+        BankAccountStatusAuditHistoryService historyService)
     {
         _createService = createService;
         _inquiryService = inquiryService;
         _updateService = updateService;
         _statusService = statusService;
         _listService = listService;
+        _historyService = historyService;
     }
 
     [HttpPost]
@@ -45,12 +49,14 @@ public sealed class BankAccountsController : ControllerBase
     public async Task<IActionResult> Search(
         [FromQuery] Guid accountingBookId,
         [FromQuery] string? searchTerm,
+        [FromQuery] BankAccountStatus? status,
         CancellationToken cancellationToken)
     {
         var result = await _listService.ExecuteAsync(
             accountingBookId,
             searchTerm,
-            cancellationToken);
+            cancellationToken,
+            status);
 
         return Ok(result);
     }
@@ -61,6 +67,18 @@ public sealed class BankAccountsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var result = await _inquiryService.ExecuteAsync(
+            bankAccountId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{bankAccountId:guid}/status-history")]
+    public async Task<IActionResult> GetStatusHistory(
+        Guid bankAccountId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _historyService.ExecuteAsync(
             bankAccountId,
             cancellationToken);
 
@@ -87,11 +105,30 @@ public sealed class BankAccountsController : ControllerBase
         [FromQuery] BankAccountStatus status,
         CancellationToken cancellationToken)
     {
+        var userId = GetCurrentUserId();
+
         await _statusService.ExecuteAsync(
             bankAccountId,
             status,
+            userId,
             cancellationToken);
 
         return NoContent();
+    }
+
+    private Guid GetCurrentUserId()
+    {
+        var userIdValue =
+            User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+            User.FindFirstValue("sub");
+
+        if (!Guid.TryParse(userIdValue, out var userId) ||
+            userId == Guid.Empty)
+        {
+            throw new UnauthorizedAccessException(
+                "Authenticated user ID is missing or invalid.");
+        }
+
+        return userId;
     }
 }

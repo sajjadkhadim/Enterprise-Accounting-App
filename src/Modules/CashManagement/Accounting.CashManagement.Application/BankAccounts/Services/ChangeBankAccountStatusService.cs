@@ -1,24 +1,41 @@
+
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
+using Accounting.CashManagement.Domain.Transactions.Interfaces;
+using Accounting.CashManagement.Domain.Transfers.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.Application.Abstractions;
 using Accounting.Domain.Common.Interfaces;
+using Accounting.CashManagement.Domain.BankAccounts.Entities;
 
 namespace Accounting.CashManagement.Application.BankAccounts.Services;
 
 public sealed class ChangeBankAccountStatusService
 {
     private readonly IBankAccountRepository _repository;
+    private readonly IBankAccountStatusAuditLogRepository _auditRepository;
+    private readonly ICashTransactionRepository _transactionRepository;
+    private readonly IBankTransferRepository _transferRepository;
+    private readonly IBankStatementRepository _statementRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
     private readonly IUnitOfWork _unitOfWork;
 
     public ChangeBankAccountStatusService(
         IBankAccountRepository repository,
+        IBankAccountStatusAuditLogRepository auditRepository,
+        ICashTransactionRepository transactionRepository,
+        IBankTransferRepository transferRepository,
+        IBankStatementRepository statementRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _auditRepository = auditRepository;
+        _transactionRepository = transactionRepository;
+        _transferRepository = transferRepository;
+        _statementRepository = statementRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
         _unitOfWork = unitOfWork;
@@ -27,10 +44,14 @@ public sealed class ChangeBankAccountStatusService
     public async Task ExecuteAsync(
         Guid bankAccountId,
         BankAccountStatus status,
+        Guid performedByUserId,
         CancellationToken cancellationToken = default)
     {
         if (bankAccountId == Guid.Empty)
             throw new ArgumentException("Bank account ID is required.");
+
+        if (performedByUserId == Guid.Empty)
+            throw new ArgumentException("Performed by user ID is required.");
 
         if (!Enum.IsDefined(status))
             throw new ArgumentException("Invalid bank account status.");
@@ -56,9 +77,64 @@ public sealed class ChangeBankAccountStatusService
                 if (bankAccount is null)
                     throw new KeyNotFoundException("Bank account was not found.");
 
+                var previousStatus = bankAccount.Status;
+
+                if (previousStatus == status)
+                    return true;
+
+                if (status == BankAccountStatus.Closed)
+                {
+                    var hasOutstandingTransactions =
+                        await _transactionRepository.HasOutstandingTransactionsAsync(
+                            tenantId.Value,
+                            companyId.Value,
+                            bankAccountId,
+                            ct);
+
+                    if (hasOutstandingTransactions)
+                        throw new InvalidOperationException(
+                            "The bank account cannot be closed because outstanding cash transactions exist.");
+
+                    var hasOutstandingTransfers =
+                        await _transferRepository.HasOutstandingTransfersAsync(
+                            tenantId.Value,
+                            companyId.Value,
+                            bankAccountId,
+                            ct);
+
+                    if (hasOutstandingTransfers)
+                        throw new InvalidOperationException(
+                            "The bank account cannot be closed because outstanding bank transfers exist.");
+
+                    var hasUnreconciledLines =
+                        await _statementRepository.HasUnreconciledLinesAsync(
+                            tenantId.Value,
+                            companyId.Value,
+                            bankAccountId,
+                            ct);
+
+                    if (hasUnreconciledLines)
+                        throw new InvalidOperationException(
+                            "The bank account cannot be closed because unreconciled bank statement lines exist.");
+                }
+
                 bankAccount.ChangeStatus(status);
 
+                var auditLog = new BankAccountStatusAuditLog(
+                    tenantId.Value,
+                    companyId.Value,
+                    bankAccount.AccountingBookId,
+                    bankAccount.Id,
+                    bankAccount.AccountName,
+                    (int)previousStatus,
+                    (int)status,
+                    performedByUserId);
+
+                await _auditRepository.AddAsync(auditLog, ct);
+
                 await _repository.SaveChangesAsync(ct);
+                await _auditRepository.SaveChangesAsync(ct);
+
                 return true;
             },
             cancellationToken);

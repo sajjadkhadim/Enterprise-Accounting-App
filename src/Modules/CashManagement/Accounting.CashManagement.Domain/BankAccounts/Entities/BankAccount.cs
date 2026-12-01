@@ -1,3 +1,4 @@
+
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.Domain.Common.Entities;
 
@@ -124,29 +125,56 @@ public sealed class BankAccount : TenantEntity
     public void ChangeGeneralLedgerAccount(Guid generalLedgerAccountId)
     {
         if (Status == BankAccountStatus.Closed)
-            throw new InvalidOperationException(
-                "A closed bank account cannot be updated.");
+            throw new InvalidOperationException("A closed bank account cannot be updated.");
 
         if (generalLedgerAccountId == Guid.Empty)
-            throw new ArgumentException(
-                "General ledger account ID is required.");
+            throw new ArgumentException("General ledger account ID is required.");
 
         GeneralLedgerAccountId = generalLedgerAccountId;
     }
+
+    public void Activate()
+    {
+        ChangeStatus(BankAccountStatus.Active);
+    }
+
+    public void Deactivate()
+    {
+        ChangeStatus(BankAccountStatus.Inactive);
+    }
+
+    public void Close()
+    {
+        ChangeStatus(BankAccountStatus.Closed);
+    }
+
     public void ChangeStatus(BankAccountStatus status)
     {
         if (!Enum.IsDefined(status))
             throw new ArgumentException("Invalid bank account status.");
 
-        if (Status == BankAccountStatus.Closed && status != BankAccountStatus.Closed)
-            throw new InvalidOperationException("A closed bank account cannot be reactivated.");
+        if (Status == status)
+            return;
+
+        if (Status == BankAccountStatus.Closed)
+            throw new InvalidOperationException(
+                "A closed bank account cannot be reactivated or changed.");
+
+        if (status == BankAccountStatus.Inactive &&
+            Status != BankAccountStatus.Active)
+        {
+            throw new InvalidOperationException(
+                "Only an active bank account can be deactivated.");
+        }
+
+        if (status == BankAccountStatus.Active &&
+            Status != BankAccountStatus.Inactive)
+        {
+            throw new InvalidOperationException(
+                "Only an inactive bank account can be activated.");
+        }
 
         Status = status;
-    }
-
-    public void Close()
-    {
-        Status = BankAccountStatus.Closed;
     }
 
     private static string? NormalizeOptional(string? value)

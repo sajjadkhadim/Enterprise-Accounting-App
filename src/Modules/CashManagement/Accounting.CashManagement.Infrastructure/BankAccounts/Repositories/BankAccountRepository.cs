@@ -1,4 +1,6 @@
+
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
+using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 using Accounting.Domain.ChartOfAccounts.Entities;
 using Accounting.Domain.GeneralLedger.Entities;
@@ -109,7 +111,8 @@ public sealed class BankAccountRepository : IBankAccountRepository
         Guid companyId,
         Guid accountingBookId,
         string? searchTerm = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        BankAccountStatus? status = null)
     {
         var query = _context.Set<BankAccount>()
             .AsNoTracking()
@@ -117,6 +120,11 @@ public sealed class BankAccountRepository : IBankAccountRepository
                 x.TenantId == tenantId &&
                 x.CompanyId == companyId &&
                 x.AccountingBookId == accountingBookId);
+
+        if (status.HasValue)
+        {
+            query = query.Where(x => x.Status == status.Value);
+        }
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {

@@ -18,6 +18,7 @@ public sealed class CashTransactionsController : ControllerBase
     private readonly SubmitCashTransactionForApprovalService _submitService;
     private readonly ApproveCashTransactionService _approveService;
     private readonly PostCashTransactionService _postService;
+    private readonly VoidCashTransactionService _voidService;
 
     public CashTransactionsController(
         CreateCashTransactionService createService,
@@ -25,7 +26,8 @@ public sealed class CashTransactionsController : ControllerBase
         CashTransactionListService listService,
         SubmitCashTransactionForApprovalService submitService,
         ApproveCashTransactionService approveService,
-        PostCashTransactionService postService)
+        PostCashTransactionService postService,
+        VoidCashTransactionService voidService)
     {
         _createService = createService;
         _inquiryService = inquiryService;
@@ -33,6 +35,7 @@ public sealed class CashTransactionsController : ControllerBase
         _submitService = submitService;
         _approveService = approveService;
         _postService = postService;
+        _voidService = voidService;
     }
 
     [HttpPost]
@@ -83,17 +86,13 @@ public sealed class CashTransactionsController : ControllerBase
         Guid transactionId,
         CancellationToken cancellationToken)
     {
-        var tenantClaim = User.FindFirstValue("tenant_id");
-
         var userClaim =
             User.FindFirstValue(ClaimTypes.NameIdentifier) ??
             User.FindFirstValue("sub");
 
-        if (!Guid.TryParse(tenantClaim, out var tenantId) ||
-            !Guid.TryParse(userClaim, out var userId))
-        {
+        if (!Guid.TryParse(userClaim, out var userId) ||
+            userId == Guid.Empty)
             return Forbid();
-        }
 
         var result = await _submitService.ExecuteAsync(
             transactionId,
@@ -105,20 +104,16 @@ public sealed class CashTransactionsController : ControllerBase
 
     [HttpPost("{transactionId:guid}/approve")]
     public async Task<IActionResult> Approve(
-    Guid transactionId,
-    CancellationToken cancellationToken)
+        Guid transactionId,
+        CancellationToken cancellationToken)
     {
-        var tenantClaim = User.FindFirstValue("tenant_id");
-
         var userClaim =
             User.FindFirstValue(ClaimTypes.NameIdentifier) ??
             User.FindFirstValue("sub");
 
-        if (!Guid.TryParse(tenantClaim, out var tenantId) ||
-            !Guid.TryParse(userClaim, out var userId))
-        {
+        if (!Guid.TryParse(userClaim, out var userId) ||
+            userId == Guid.Empty)
             return Forbid();
-        }
 
         var result = await _approveService.ExecuteAsync(
             transactionId,
@@ -133,21 +128,29 @@ public sealed class CashTransactionsController : ControllerBase
         Guid transactionId,
         CancellationToken cancellationToken)
     {
-        var tenantClaim = User.FindFirstValue("tenant_id");
-
         var userClaim =
             User.FindFirstValue(ClaimTypes.NameIdentifier) ??
             User.FindFirstValue("sub");
 
-        if (!Guid.TryParse(tenantClaim, out var tenantId) ||
-            !Guid.TryParse(userClaim, out var userId))
-        {
+        if (!Guid.TryParse(userClaim, out var userId) ||
+            userId == Guid.Empty)
             return Forbid();
-        }
 
         var result = await _postService.ExecuteAsync(
             transactionId,
             userId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpPost("{transactionId:guid}/void")]
+    public async Task<IActionResult> Void(
+        Guid transactionId,
+        CancellationToken cancellationToken)
+    {
+        var result = await _voidService.ExecuteAsync(
+            transactionId,
             cancellationToken);
 
         return Ok(result);

@@ -2,6 +2,7 @@
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
 using Accounting.CashManagement.Domain.BankAccounts.Enums;
 using Accounting.CashManagement.Domain.Transfers.Entities;
+using Accounting.CashManagement.Domain.Transfers.Enums;
 using Accounting.CashManagement.Domain.Transfers.Interfaces;
 using Accounting.Domain.ChartOfAccounts.Entities;
 using Accounting.Infrastructure.Persistence.Context;
@@ -131,6 +132,24 @@ public sealed class BankTransferRepository : IBankTransferRepository
             .OrderByDescending(t => t.TransferDate)
             .ThenByDescending(t => t.TransferNumber)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<bool> HasOutstandingTransfersAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<BankTransfer>()
+            .IgnoreQueryFilters()
+            .AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                (x.SourceBankAccountId == bankAccountId ||
+                 x.DestinationBankAccountId == bankAccountId) &&
+                (x.Status == BankTransferStatus.Draft ||
+                 x.Status == BankTransferStatus.PendingApproval),
+                cancellationToken);
     }
 
     public async Task AddAsync(
