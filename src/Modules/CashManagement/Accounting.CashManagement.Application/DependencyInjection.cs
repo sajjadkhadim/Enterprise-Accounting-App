@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<ForecastAdjustmentInquiryService>();
         services.AddScoped<ForecastAdjustmentListService>();
         services.AddScoped<UpdateForecastAdjustmentService>();
+        services.AddScoped<ForecastAdjustmentAuditHistoryService>();
         
         return services;
     }

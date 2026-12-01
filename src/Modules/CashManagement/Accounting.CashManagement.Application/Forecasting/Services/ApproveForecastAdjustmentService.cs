@@ -1,3 +1,4 @@
+
 using Accounting.Application.Abstractions;
 using Accounting.CashManagement.Application.Forecasting.DTOs;
 using Accounting.CashManagement.Domain.Forecasting.Entities;
@@ -9,17 +10,20 @@ namespace Accounting.CashManagement.Application.Forecasting.Services;
 public sealed class ApproveForecastAdjustmentService
 {
     private readonly IForecastAdjustmentRepository _repository;
+    private readonly IForecastAdjustmentAuditLogRepository _auditLogRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
     private readonly IUnitOfWork _unitOfWork;
 
     public ApproveForecastAdjustmentService(
         IForecastAdjustmentRepository repository,
+        IForecastAdjustmentAuditLogRepository auditLogRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _auditLogRepository = auditLogRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
         _unitOfWork = unitOfWork;
@@ -31,28 +35,47 @@ public sealed class ApproveForecastAdjustmentService
         CancellationToken cancellationToken = default)
     {
         if (adjustmentId == Guid.Empty || approvedByUserId == Guid.Empty)
-            throw new ArgumentException("Adjustment ID and approver user ID are required.");
+            throw new ArgumentException(
+                "Adjustment ID and approver user ID are required.");
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             throw new UnauthorizedAccessException(
                 "Tenant and company contexts are required.");
+
+        var tenantId = _tenantContext.TenantId!.Value;
+        var companyId = _companyContext.CompanyId!.Value;
 
         return await _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
             {
                 var adjustment = await _repository.GetForUpdateAsync(
                     adjustmentId,
-                    _tenantContext.TenantId!.Value,
-                    _companyContext.CompanyId!.Value,
+                    tenantId,
+                    companyId,
                     ct);
 
                 if (adjustment is null)
                     throw new KeyNotFoundException(
                         "Forecast adjustment was not found.");
 
+                var previousStatus = (int)adjustment.Status;
+
                 adjustment.Approve(approvedByUserId);
 
+                var auditLog = new ForecastAdjustmentAuditLog(
+                    tenantId,
+                    companyId,
+                    adjustment.AccountingBookId,
+                    adjustment.Id,
+                    adjustment.Reference,
+                    "Approved",
+                    previousStatus,
+                    (int)adjustment.Status,
+                    approvedByUserId);
+
                 await _repository.SaveChangesAsync(ct);
+                await _auditLogRepository.AddAsync(auditLog, ct);
+                await _auditLogRepository.SaveChangesAsync(ct);
 
                 return Map(adjustment);
             },

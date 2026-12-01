@@ -21,6 +21,7 @@ public sealed class ForecastAdjustmentsController : ControllerBase
     private readonly CancelForecastAdjustmentService _cancelService;
     private readonly ForecastAdjustmentListService _listService;
     private readonly UpdateForecastAdjustmentService _updateService;
+    private readonly ForecastAdjustmentAuditHistoryService _auditHistoryService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -33,6 +34,7 @@ public sealed class ForecastAdjustmentsController : ControllerBase
         CancelForecastAdjustmentService cancelService,
         ForecastAdjustmentListService listService,
         UpdateForecastAdjustmentService updateService,
+        ForecastAdjustmentAuditHistoryService auditHistoryService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -44,6 +46,7 @@ public sealed class ForecastAdjustmentsController : ControllerBase
         _cancelService = cancelService;
         _listService = listService;
         _updateService = updateService;
+        _auditHistoryService = auditHistoryService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -57,12 +60,12 @@ public sealed class ForecastAdjustmentsController : ControllerBase
             return Unauthorized();
 
         var userId = GetCurrentUserId();
-        if (userId is null)
-            return Unauthorized();
+        // if (userId is null)
+        //     return Unauthorized();
 
         var result = await _createService.ExecuteAsync(
             request,
-            userId.Value,
+            userId,
             cancellationToken);
 
         return CreatedAtAction(
@@ -94,9 +97,14 @@ public sealed class ForecastAdjustmentsController : ControllerBase
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return Unauthorized();
 
+        // var result = await _submitService.ExecuteAsync(
+        //     adjustmentId,
+        //     cancellationToken);
+
         var result = await _submitService.ExecuteAsync(
-            adjustmentId,
-            cancellationToken);
+           adjustmentId,
+           GetCurrentUserId(),
+           cancellationToken);
 
         return Ok(result);
     }
@@ -110,12 +118,12 @@ public sealed class ForecastAdjustmentsController : ControllerBase
             return Unauthorized();
 
         var userId = GetCurrentUserId();
-        if (userId is null)
-            return Unauthorized();
+        // if (userId is null)
+        //     return Unauthorized();
 
         var result = await _approveService.ExecuteAsync(
             adjustmentId,
-            userId.Value,
+            userId,
             cancellationToken);
 
         return Ok(result);
@@ -131,6 +139,7 @@ public sealed class ForecastAdjustmentsController : ControllerBase
 
         var result = await _rejectService.ExecuteAsync(
             adjustmentId,
+            GetCurrentUserId(),
             cancellationToken);
 
         return Ok(result);
@@ -146,6 +155,7 @@ public sealed class ForecastAdjustmentsController : ControllerBase
 
         var result = await _cancelService.ExecuteAsync(
             adjustmentId,
+            GetCurrentUserId(),
             cancellationToken);
 
         return Ok(result);
@@ -187,19 +197,35 @@ public sealed class ForecastAdjustmentsController : ControllerBase
         var result = await _updateService.ExecuteAsync(
             adjustmentId,
             request,
+            GetCurrentUserId(),
             cancellationToken);
 
         return Ok(result);
     }
 
-    private Guid? GetCurrentUserId()
+    [HttpGet("{adjustmentId:guid}/audit-history")]
+    public async Task<ActionResult<IReadOnlyList<ForecastAdjustmentAuditLogResponse>>> GetAuditHistory(
+        Guid adjustmentId,
+        CancellationToken cancellationToken)
     {
-        var userIdValue =
-            User.FindFirstValue(ClaimTypes.NameIdentifier) ??
-            User.FindFirstValue("sub");
+        var result = await _auditHistoryService.ExecuteAsync(
+            adjustmentId,
+            cancellationToken);
 
-        return Guid.TryParse(userIdValue, out var userId)
-            ? userId
-            : null;
+        return Ok(result);
     }
+
+    private Guid GetCurrentUserId()
+    {
+        var userId =
+            User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+
+        if (!Guid.TryParse(userId, out var parsedUserId))
+            throw new UnauthorizedAccessException(
+                "The authenticated user ID is missing or invalid.");
+
+        return parsedUserId;
+    }
+
 }

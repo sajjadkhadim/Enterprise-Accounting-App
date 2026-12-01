@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IBankReconciliationAuditLogRepository, BankReconciliationAuditLogRepository>();
         services.AddScoped<ICashForecastDataProvider, CashForecastDataProvider>();
         services.AddScoped<IForecastAdjustmentRepository, ForecastAdjustmentRepository>();
+        services.AddScoped<IForecastAdjustmentAuditLogRepository, ForecastAdjustmentAuditLogRepository>();
         
         return services;
     }

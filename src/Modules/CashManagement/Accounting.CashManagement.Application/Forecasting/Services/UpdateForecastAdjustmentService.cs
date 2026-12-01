@@ -1,6 +1,7 @@
 
 using Accounting.Application.Abstractions;
 using Accounting.CashManagement.Application.Forecasting.DTOs;
+using Accounting.CashManagement.Domain.Forecasting.Entities;
 using Accounting.CashManagement.Domain.Forecasting.Interfaces;
 using Accounting.Domain.Common.Interfaces;
 
@@ -9,17 +10,20 @@ namespace Accounting.CashManagement.Application.Forecasting.Services;
 public sealed class UpdateForecastAdjustmentService
 {
     private readonly IForecastAdjustmentRepository _repository;
+    private readonly IForecastAdjustmentAuditLogRepository _auditLogRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
     private readonly IUnitOfWork _unitOfWork;
 
     public UpdateForecastAdjustmentService(
         IForecastAdjustmentRepository repository,
+        IForecastAdjustmentAuditLogRepository auditLogRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _auditLogRepository = auditLogRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
         _unitOfWork = unitOfWork;
@@ -28,12 +32,18 @@ public sealed class UpdateForecastAdjustmentService
     public async Task<ForecastAdjustmentResponse> ExecuteAsync(
         Guid adjustmentId,
         UpdateForecastAdjustmentRequest request,
+        Guid updatedByUserId,
         CancellationToken cancellationToken = default)
     {
         if (adjustmentId == Guid.Empty)
             throw new ArgumentException(
                 "Adjustment ID is required.",
                 nameof(adjustmentId));
+
+        if (updatedByUserId == Guid.Empty)
+            throw new ArgumentException(
+                "Updating user ID is required.",
+                nameof(updatedByUserId));
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             throw new InvalidOperationException(
@@ -81,14 +91,16 @@ public sealed class UpdateForecastAdjustmentService
                             "The bank account does not belong to the selected accounting book and company.");
                 }
 
+                var reference = request.Reference?.Trim() ?? "";
+
                 if (!string.Equals(
                     adjustment.Reference,
-                    request.Reference?.Trim(),
+                    reference,
                     StringComparison.Ordinal))
                 {
                     var referenceExists =
                         await _repository.ExistsByReferenceAsync(
-                            request.Reference,
+                            reference,
                             tenantId,
                             companyId,
                             adjustment.AccountingBookId,
@@ -99,16 +111,31 @@ public sealed class UpdateForecastAdjustmentService
                             "A forecast adjustment with this reference already exists.");
                 }
 
+                var previousStatus = (int)adjustment.Status;
+
                 adjustment.UpdateDetails(
                     request.BankAccountId,
-                    request.Reference,
+                    reference,
                     request.Description,
                     request.AdjustmentType,
                     request.ExpectedDate,
                     request.Amount,
                     request.CurrencyCode);
 
+                var auditLog = new ForecastAdjustmentAuditLog(
+                    tenantId,
+                    companyId,
+                    adjustment.AccountingBookId,
+                    adjustment.Id,
+                    adjustment.Reference,
+                    "Updated",
+                    previousStatus,
+                    (int)adjustment.Status,
+                    updatedByUserId);
+
                 await _repository.SaveChangesAsync(ct);
+                await _auditLogRepository.AddAsync(auditLog, ct);
+                await _auditLogRepository.SaveChangesAsync(ct);
 
                 return new ForecastAdjustmentResponse(
                     adjustment.Id,

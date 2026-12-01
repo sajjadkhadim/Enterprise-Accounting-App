@@ -2,6 +2,7 @@
 using Accounting.Application.Abstractions;
 using Accounting.CashManagement.Application.Forecasting.DTOs;
 using Accounting.CashManagement.Domain.Forecasting.Entities;
+using Accounting.CashManagement.Domain.Forecasting.Enums;
 using Accounting.CashManagement.Domain.Forecasting.Interfaces;
 using Accounting.Domain.Common.Interfaces;
 
@@ -10,17 +11,20 @@ namespace Accounting.CashManagement.Application.Forecasting.Services;
 public sealed class CreateForecastAdjustmentService
 {
     private readonly IForecastAdjustmentRepository _repository;
+    private readonly IForecastAdjustmentAuditLogRepository _auditLogRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateForecastAdjustmentService(
         IForecastAdjustmentRepository repository,
+        IForecastAdjustmentAuditLogRepository auditLogRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
+        _auditLogRepository = auditLogRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
         _unitOfWork = unitOfWork;
@@ -99,6 +103,20 @@ public sealed class CreateForecastAdjustmentService
 
                 await _repository.AddAsync(adjustment, ct);
                 await _repository.SaveChangesAsync(ct);
+
+                var auditLog = new ForecastAdjustmentAuditLog(
+                    tenantId,
+                    companyId,
+                    adjustment.AccountingBookId,
+                    adjustment.Id,
+                    adjustment.Reference,
+                    "Created",
+                    (int)ForecastAdjustmentStatus.Draft,
+                    (int)ForecastAdjustmentStatus.Draft,
+                    createdByUserId);
+
+                await _auditLogRepository.AddAsync(auditLog, ct);
+                await _auditLogRepository.SaveChangesAsync(ct);
 
                 return new ForecastAdjustmentResponse(
                     adjustment.Id,
