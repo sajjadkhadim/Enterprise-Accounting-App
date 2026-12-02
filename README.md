@@ -1816,3 +1816,7 @@ curl -X 'POST' \
   "openingBalance": 0,
   "createdAtUtc": "2026-12-02T02:58:15.5580992Z"
 }
+
+#### Bank Statements, Statement Lines, Transactions, Transfers, Reports etc
+
+# Fixed Assets
