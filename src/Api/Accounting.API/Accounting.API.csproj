@@ -29,6 +29,8 @@
     <ProjectReference Include="..\..\Modules\AccountsReceivable\Accounting.AccountsReceivable.Infrastructure\Accounting.AccountsReceivable.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\CashManagement\Accounting.CashManagement.Application\Accounting.CashManagement.Application.csproj" />
     <ProjectReference Include="..\..\Modules\CashManagement\Accounting.CashManagement.Infrastructure\Accounting.CashManagement.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\FixedAssets\Accounting.FixedAssets.Application\Accounting.FixedAssets.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\FixedAssets\Accounting.FixedAssets.Infrastructure\Accounting.FixedAssets.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

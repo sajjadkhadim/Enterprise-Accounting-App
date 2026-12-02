@@ -1,0 +1,240 @@
+
+using Accounting.FixedAssets.Domain.Assets.Enums;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
+
+namespace Accounting.FixedAssets.Domain.Assets.Entities;
+
+public sealed class FixedAsset
+{
+    public Guid Id { get; private set; }
+    public Guid TenantId { get; private set; }
+    public Guid CompanyId { get; private set; }
+    public Guid AccountingBookId { get; private set; }
+    public Guid CategoryId { get; private set; }
+
+    public string AssetCode { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
+    public string? Description { get; private set; }
+    public string? SerialNumber { get; private set; }
+
+    public AssetAcquisitionType AcquisitionType { get; private set; }
+    public DateOnly AcquisitionDate { get; private set; }
+    public DateOnly? CapitalizationDate { get; private set; }
+
+    public decimal AcquisitionCost { get; private set; }
+    public decimal ResidualValue { get; private set; }
+    public decimal AccumulatedDepreciation { get; private set; }
+
+    public string CurrencyCode { get; private set; } = string.Empty;
+
+    public DepreciationMethod DepreciationMethod { get; private set; }
+    public DepreciationFrequency DepreciationFrequency { get; private set; }
+    public int UsefulLifeMonths { get; private set; }
+
+    public FixedAssetStatus Status { get; private set; }
+
+    public DateTime CreatedAtUtc { get; private set; }
+    public DateTime? UpdatedAtUtc { get; private set; }
+
+    public decimal NetBookValue =>
+        AcquisitionCost - AccumulatedDepreciation;
+
+    public decimal DepreciableAmount =>
+        AcquisitionCost - ResidualValue;
+
+    private FixedAsset()
+    {
+    }
+
+    public FixedAsset(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid categoryId,
+        string assetCode,
+        string name,
+        AssetAcquisitionType acquisitionType,
+        DateOnly acquisitionDate,
+        decimal acquisitionCost,
+        decimal residualValue,
+        string currencyCode,
+        DepreciationMethod depreciationMethod,
+        DepreciationFrequency depreciationFrequency,
+        int usefulLifeMonths,
+        string? description = null,
+        string? serialNumber = null)
+    {
+        if (tenantId == Guid.Empty)
+            throw new ArgumentException("Tenant ID is required.");
+
+        if (companyId == Guid.Empty)
+            throw new ArgumentException("Company ID is required.");
+
+        if (accountingBookId == Guid.Empty)
+            throw new ArgumentException("Accounting book ID is required.");
+
+        if (categoryId == Guid.Empty)
+            throw new ArgumentException("Category ID is required.");
+
+        if (!Enum.IsDefined(acquisitionType))
+            throw new ArgumentOutOfRangeException(nameof(acquisitionType));
+
+        if (!Enum.IsDefined(depreciationMethod))
+            throw new ArgumentOutOfRangeException(nameof(depreciationMethod));
+
+        if (!Enum.IsDefined(depreciationFrequency))
+            throw new ArgumentOutOfRangeException(nameof(depreciationFrequency));
+
+        if (acquisitionDate == default)
+            throw new ArgumentException("Acquisition date is required.");
+
+        if (acquisitionCost <= 0)
+            throw new ArgumentOutOfRangeException(nameof(acquisitionCost));
+
+        if (residualValue < 0 || residualValue > acquisitionCost)
+            throw new ArgumentOutOfRangeException(nameof(residualValue));
+
+        if (usefulLifeMonths <= 0)
+            throw new ArgumentOutOfRangeException(nameof(usefulLifeMonths));
+
+        Id = Guid.NewGuid();
+        TenantId = tenantId;
+        CompanyId = companyId;
+        AccountingBookId = accountingBookId;
+        CategoryId = categoryId;
+
+        AssetCode = NormalizeRequired(assetCode, 50, nameof(assetCode))
+            .ToUpperInvariant();
+
+        Name = NormalizeRequired(name, 200, nameof(name));
+        Description = NormalizeOptional(description, 1000);
+        SerialNumber = NormalizeOptional(serialNumber, 100);
+
+        AcquisitionType = acquisitionType;
+        AcquisitionDate = acquisitionDate;
+
+        AcquisitionCost = decimal.Round(acquisitionCost, 2);
+        ResidualValue = decimal.Round(residualValue, 2);
+        AccumulatedDepreciation = 0;
+
+        CurrencyCode = NormalizeCurrency(currencyCode);
+
+        DepreciationMethod = depreciationMethod;
+        DepreciationFrequency = depreciationFrequency;
+        UsefulLifeMonths = usefulLifeMonths;
+
+        Status = FixedAssetStatus.Draft;
+        CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void Capitalize(DateOnly capitalizationDate)
+    {
+        if (Status != FixedAssetStatus.Draft)
+            throw new InvalidOperationException(
+                "Only draft assets can be capitalized.");
+
+        if (capitalizationDate == default ||
+            capitalizationDate < AcquisitionDate)
+            throw new ArgumentException(
+                "Capitalization date cannot precede acquisition date.");
+
+        CapitalizationDate = capitalizationDate;
+        Status = FixedAssetStatus.Active;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void RecordDepreciation(decimal amount)
+    {
+        if (Status != FixedAssetStatus.Active)
+            throw new InvalidOperationException(
+                "Depreciation can only be recorded for active assets.");
+
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+
+        var remainingDepreciableAmount =
+            DepreciableAmount - AccumulatedDepreciation;
+
+        if (amount > remainingDepreciableAmount)
+            throw new InvalidOperationException(
+                "Depreciation cannot exceed the remaining depreciable amount.");
+
+        AccumulatedDepreciation = decimal.Round(
+            AccumulatedDepreciation + amount, 2);
+
+        if (AccumulatedDepreciation >= DepreciableAmount)
+            Status = FixedAssetStatus.FullyDepreciated;
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void Dispose()
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+            throw new InvalidOperationException(
+                "Only capitalized assets can be disposed.");
+
+        Status = FixedAssetStatus.Disposed;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void WriteOff()
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+            throw new InvalidOperationException(
+                "Only capitalized assets can be written off.");
+
+        Status = FixedAssetStatus.WrittenOff;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    private static string NormalizeRequired(
+        string value,
+        int maxLength,
+        string parameterName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new ArgumentException(
+                $"{parameterName} is required.");
+
+        var normalized = value.Trim();
+
+        if (normalized.Length > maxLength)
+            throw new ArgumentException(
+                $"{parameterName} cannot exceed {maxLength} characters.");
+
+        return normalized;
+    }
+
+    private static string? NormalizeOptional(
+        string? value,
+        int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var normalized = value.Trim();
+
+        if (normalized.Length > maxLength)
+            throw new ArgumentException(
+                $"Value cannot exceed {maxLength} characters.");
+
+        return normalized;
+    }
+
+    private static string NormalizeCurrency(string currencyCode)
+    {
+        if (string.IsNullOrWhiteSpace(currencyCode))
+            throw new ArgumentException("Currency code is required.");
+
+        var normalized = currencyCode.Trim().ToUpperInvariant();
+
+        if (normalized.Length != 3)
+            throw new ArgumentException(
+                "Currency code must contain exactly three characters.");
+
+        return normalized;
+    }
+}

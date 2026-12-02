@@ -1,0 +1,21 @@
+using Accounting.FixedAssets.Domain.Depreciation.Entities;
+
+namespace Accounting.FixedAssets.Domain.Depreciation.Interfaces;
+
+public interface IFixedAssetDepreciationRepository
+{
+    Task<FixedAssetDepreciation?> GetByIdAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId, Guid depreciationId,
+        CancellationToken cancellationToken = default);
+
+    Task<FixedAssetDepreciation?> GetByAssetAndPeriodAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId,
+        Guid assetId, DateOnly periodStartDate, DateOnly periodEndDate,
+        CancellationToken cancellationToken = default);
+
+    Task AddAsync(
+        FixedAssetDepreciation depreciation,
+        CancellationToken cancellationToken = default);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
+}

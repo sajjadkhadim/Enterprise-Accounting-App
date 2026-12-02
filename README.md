@@ -1820,3 +1820,59 @@ curl -X 'POST' \
 #### Bank Statements, Statement Lines, Transactions, Transfers, Reports etc
 
 # Fixed Assets
+
+## Created Clean Arch. based Projects and created folders
+
+$projects = @(
+    "src/Modules/FixedAssets/Accounting.FixedAssets.Domain",
+    "src/Modules/FixedAssets/Accounting.FixedAssets.Application",
+    "src/Modules/FixedAssets/Accounting.FixedAssets.Infrastructure"
+)
+
+foreach ($project in $projects) {
+    switch -Wildcard ($project) {
+        "*Domain" {
+            $folders = @(
+                "Categories/Entities", "Categories/Enums", "Categories/Interfaces",
+                "Assets/Entities", "Assets/Enums", "Assets/Interfaces",
+                "Depreciation/Entities", "Depreciation/Enums", "Depreciation/Interfaces",
+                "Transfers/Entities", "Transfers/Enums", "Transfers/Interfaces",
+                "Disposal/Entities", "Disposal/Enums", "Disposal/Interfaces"
+            )
+        }
+        "*Application" {
+            $folders = @(
+                "Categories/DTOs", "Categories/Services",
+                "Assets/DTOs", "Assets/Services",
+                "Depreciation/DTOs", "Depreciation/Services",
+                "Transfers/DTOs", "Transfers/Services",
+                "Disposal/DTOs", "Disposal/Services"
+            )
+        }
+        "*Infrastructure" {
+            $folders = @(
+                "Configurations",
+                "Categories/Repositories",
+                "Assets/Repositories",
+                "Depreciation/Repositories",
+                "Transfers/Repositories",
+                "Disposal/Repositories"
+            )
+        }
+    }
+
+    foreach ($folder in $folders) {
+        New-Item -ItemType Directory -Force -Path "$project/$folder" | Out-Null
+    }
+}
+
+
+\[
+\text{Gain/Loss} = \text{Disposal Proceeds} - \text{Net Book Value}
+\]
+
+Positive result: gain.
+
+Negative result: loss.
+
+Zero: no gain or loss.

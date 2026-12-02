@@ -1,0 +1,32 @@
+﻿using Accounting.FixedAssets.Domain.Assets.Interfaces;
+using Accounting.FixedAssets.Domain.Categories.Interfaces;
+using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
+using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.Transfers.Interfaces;
+using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
+using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
+using Accounting.FixedAssets.Infrastructure.Configurations;
+using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
+using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
+using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
+using Accounting.Infrastructure.Persistence.Configurations;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Accounting.FixedAssets.Infrastructure.DependencyInjection;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddFixedAssetsInfrastructure(
+        this IServiceCollection services)
+    {
+        services.AddScoped<IAppDbContextModelConfiguration, FixedAssetsModelConfiguration>();
+
+        services.AddScoped<IFixedAssetCategoryRepository, FixedAssetCategoryRepository>();
+        services.AddScoped<IFixedAssetRepository, FixedAssetRepository>();
+        services.AddScoped<IFixedAssetDepreciationRepository, FixedAssetDepreciationRepository>();
+        services.AddScoped<IFixedAssetDisposalRepository, FixedAssetDisposalRepository>();
+        services.AddScoped<IFixedAssetTransferRepository, FixedAssetTransferRepository>();
+
+        return services;
+    }
+}

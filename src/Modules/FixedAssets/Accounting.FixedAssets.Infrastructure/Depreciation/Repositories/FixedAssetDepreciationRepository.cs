@@ -1,0 +1,57 @@
+using Accounting.FixedAssets.Domain.Depreciation.Entities;
+using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
+using Accounting.Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
+
+namespace Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
+
+public sealed class FixedAssetDepreciationRepository
+    : IFixedAssetDepreciationRepository
+{
+    private readonly AppDbContext _context;
+
+    public FixedAssetDepreciationRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public Task<FixedAssetDepreciation?> GetByIdAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId, Guid depreciationId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>().FirstOrDefaultAsync(
+            x => x.Id == depreciationId &&
+                 x.TenantId == tenantId &&
+                 x.CompanyId == companyId &&
+                 x.AccountingBookId == accountingBookId,
+            cancellationToken);
+    }
+
+    public Task<FixedAssetDepreciation?> GetByAssetAndPeriodAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId,
+        Guid assetId, DateOnly periodStartDate, DateOnly periodEndDate,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>().FirstOrDefaultAsync(
+            x => x.TenantId == tenantId &&
+                 x.CompanyId == companyId &&
+                 x.AccountingBookId == accountingBookId &&
+                 x.FixedAssetId == assetId &&
+                 x.PeriodStartDate == periodStartDate &&
+                 x.PeriodEndDate == periodEndDate,
+            cancellationToken);
+    }
+
+    public Task AddAsync(
+        FixedAssetDepreciation depreciation,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>()
+            .AddAsync(depreciation, cancellationToken).AsTask();
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.SaveChangesAsync(cancellationToken);
+    }
+}

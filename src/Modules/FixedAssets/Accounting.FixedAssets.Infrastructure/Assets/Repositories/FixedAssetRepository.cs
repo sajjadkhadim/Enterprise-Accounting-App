@@ -1,0 +1,54 @@
+using Accounting.FixedAssets.Domain.Assets.Entities;
+using Accounting.FixedAssets.Domain.Assets.Interfaces;
+using Accounting.Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
+
+namespace Accounting.FixedAssets.Infrastructure.Assets.Repositories;
+
+public sealed class FixedAssetRepository : IFixedAssetRepository
+{
+    private readonly AppDbContext _context;
+
+    public FixedAssetRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public Task<FixedAsset?> GetByIdAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId, Guid assetId,
+        CancellationToken cancellationToken = default)
+    {
+        return GetScopedQuery(tenantId, companyId, accountingBookId)
+            .FirstOrDefaultAsync(x => x.Id == assetId, cancellationToken);
+    }
+
+    public Task<FixedAsset?> GetForUpdateAsync(
+        Guid tenantId, Guid companyId, Guid accountingBookId, Guid assetId,
+        CancellationToken cancellationToken = default)
+    {
+        // Transaction-level locking will be added when posting workflows are implemented.
+        return GetByIdAsync(
+            tenantId, companyId, accountingBookId, assetId, cancellationToken);
+    }
+
+    public Task AddAsync(
+        FixedAsset asset,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAsset>().AddAsync(asset, cancellationToken).AsTask();
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        return _context.SaveChangesAsync(cancellationToken);
+    }
+
+    private IQueryable<FixedAsset> GetScopedQuery(
+        Guid tenantId, Guid companyId, Guid accountingBookId)
+    {
+        return _context.Set<FixedAsset>().Where(
+            x => x.TenantId == tenantId &&
+                 x.CompanyId == companyId &&
+                 x.AccountingBookId == accountingBookId);
+    }
+}
