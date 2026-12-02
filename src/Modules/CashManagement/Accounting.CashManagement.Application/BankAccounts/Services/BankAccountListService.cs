@@ -26,7 +26,8 @@ public sealed class BankAccountListService
         Guid accountingBookId,
         string? searchTerm = null,
         CancellationToken cancellationToken = default,
-        BankAccountStatus? status = null)
+        BankAccountStatus? status = null,
+        string? currencyCode = null)
     {
         if (accountingBookId == Guid.Empty)
             throw new ArgumentException("Accounting book ID is required.");
@@ -46,7 +47,8 @@ public sealed class BankAccountListService
             accountingBookId,
             searchTerm,
             cancellationToken,
-            status);
+            status,
+            currencyCode);
 
         return accounts.Select(x => new BankAccountListResponse(
             x.Id,

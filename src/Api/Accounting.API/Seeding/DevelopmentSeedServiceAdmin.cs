@@ -9,14 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Accounting.API.Seeding;
 
-public sealed class DevelopmentSeedService : IDevelopmentSeedService
+public sealed class DevelopmentSeedServiceAdmin : IDevelopmentSeedService
 {
     private readonly AppDbContext _appDbContext;
     private readonly IdentityDbContext _identityDbContext;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
 
-    public DevelopmentSeedService(
+    public DevelopmentSeedServiceAdmin(
         AppDbContext appDbContext,
         IdentityDbContext identityDbContext,
         UserManager<ApplicationUser> userManager,

@@ -63,9 +63,8 @@ builder.Services.AddIdentityModule(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
-builder.Services.AddScoped<
-    IDevelopmentSeedService,
-    DevelopmentSeedService>();
+// builder.Services.AddScoped<IDevelopmentSeedService, DevelopmentSeedServiceAdmin>();
+builder.Services.AddScoped<IDevelopmentSeedService, DevelopmentSeedServiceReviewer>();
 
 builder.Services.AddScoped<
     ITenantStatusService,

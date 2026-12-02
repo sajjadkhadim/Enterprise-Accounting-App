@@ -12,7 +12,9 @@ public sealed record BankReconciliationDashboardResponse(
     int ReconciledLines,
     int IgnoredLines,
     decimal ReconciliationCompletionPercentage,
-    IReadOnlyList<BankReconciliationCurrencySummary> CurrencySummaries);
+    IReadOnlyList<BankReconciliationCurrencySummary> CurrencySummaries,
+    int OutstandingExceptionCount,
+    IReadOnlyList<BankAccountReconciliationSummaryResponse> BankAccountSummaries);
 
 public sealed record BankReconciliationCurrencySummary(
     string CurrencyCode,

@@ -2207,6 +2207,147 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at_utc");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_by_user_id");
+
+                    b.Property<Guid>("AssignedReviewerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_reviewer_user_id");
+
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at_utc");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.Property<Guid?>("SubmittedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statement_reviews");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankStatementId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_statement_reviews_tenant_id_company_id_accounting_book");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status", "AssignedReviewerUserId")
+                        .HasDatabaseName("ix_bank_statement_reviews_tenant_id_company_id_accounting_book1");
+
+                    b.ToTable("bank_statement_reviews", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statement_reviews_rejection_reason", "(status <> 4 AND rejection_reason IS NULL)\r\nOR\r\n(status = 4 AND rejection_reason IS NOT NULL\r\n    AND length(trim(rejection_reason)) > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementReviewHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid?>("NewReviewerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("new_reviewer_user_id");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<Guid?>("PreviousReviewerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_reviewer_user_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_bank_statement_review_history");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Action", "PerformedAtUtc")
+                        .HasDatabaseName("ix_bank_statement_review_history_tenant_id_company_id_accounti");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "BankStatementId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_bank_statement_review_history_tenant_id_company_id_accounti1");
+
+                    b.ToTable("bank_statement_review_history", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_bank_statement_review_history_action", "action IN (1, 2, 3, 4)");
+
+                            t.HasCheckConstraint("ck_bank_statement_review_history_reason_length", "reason IS NULL OR length(reason) <= 500");
+                        });
+                });
+
             modelBuilder.Entity("Accounting.CashManagement.Domain.Transactions.Entities.CashTransaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3485,6 +3626,28 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_bank_statement_lines_cash_transaction_tenant_id_cash_transa");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementReview", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_statement_reviews_bank_statements_tenant_id_company_id");
+                });
+
+            modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatementReviewHistory", b =>
+                {
+                    b.HasOne("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId", "BankStatementId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "AccountingBookId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_bank_statement_review_history_bank_statements_tenant_id_com");
                 });
 
             modelBuilder.Entity("Accounting.CashManagement.Domain.Transactions.Entities.CashTransaction", b =>

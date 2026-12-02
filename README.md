@@ -1740,5 +1740,79 @@ curl -X 'PUT' \
   "updatedAtUtc": "2026-12-01T11:27:56.1180414Z"
 }
 
-### Automated Bank Reconciliation
+### Open New Bank Account Testing
 
+#### Step 1: Open dedicated GL account
+
+curl -X 'POST' \
+  'http://localhost:5030/api/accounts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": "9a8221c2-9abd-4f1e-b7ca-7a2f60bfdb34",
+  "code": "1050",
+  "name": "Zero Balance Closure Test",
+  "accountType": 1,
+  "accountCategory": 1,
+  "cashFlowCategory": 1,
+  "isCashOrCashEquivalent": true,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 2
+}'
+{
+  "id": "53593dcf-a93a-4ca1-a3cb-36bfcb272dd0",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": "9a8221c2-9abd-4f1e-b7ca-7a2f60bfdb34",
+  "code": "1050",
+  "name": "Zero Balance Closure Test",
+  "accountType": 1,
+  "accountCategory": 1,
+  "cashFlowCategory": 1,
+  "isCashOrCashEquivalent": true,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 2,
+  "createdAtUtc": "2026-12-02T02:53:51.571067Z"
+}
+#### Step 2: Create the test bank account
+curl -X 'POST' \
+  'http://localhost:5030/api/cash-management/bank-accounts' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "53593dcf-a93a-4ca1-a3cb-36bfcb272dd0",
+  "accountName": "Zero Balance Closure Test",
+  "bankName": "Test Bank",
+  "bankBranch": "Test Branch",
+  "accountNumber": "ZERO-CLOSURE-1050",
+  "currencyCode": "AED",
+  "accountType": 1,
+  "openingDate": "2026-12-02",
+  "openingBalance": 0,
+  "status": 1
+}'
+{
+  "id": "977446d2-ef98-4c62-ba55-a767f27f74f4",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "generalLedgerAccountId": "53593dcf-a93a-4ca1-a3cb-36bfcb272dd0",
+  "accountName": "Zero Balance Closure Test",
+  "bankName": "Test Bank",
+  "bankBranch": "Test Branch",
+  "accountNumber": "ZERO-CLOSURE-1050",
+  "iban": null,
+  "swiftCode": null,
+  "currencyCode": "AED",
+  "accountType": 1,
+  "status": 1,
+  "openingDate": "2026-12-02",
+  "openingBalance": 0,
+  "createdAtUtc": "2026-12-02T02:58:15.5580992Z"
+}

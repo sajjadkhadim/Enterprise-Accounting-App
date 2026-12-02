@@ -112,7 +112,8 @@ public sealed class BankAccountRepository : IBankAccountRepository
         Guid accountingBookId,
         string? searchTerm = null,
         CancellationToken cancellationToken = default,
-        BankAccountStatus? status = null)
+        BankAccountStatus? status = null,
+        string? currencyCode = null)
     {
         var query = _context.Set<BankAccount>()
             .AsNoTracking()
@@ -124,6 +125,13 @@ public sealed class BankAccountRepository : IBankAccountRepository
         if (status.HasValue)
         {
             query = query.Where(x => x.Status == status.Value);
+        }
+
+        if (!string.IsNullOrWhiteSpace(currencyCode))
+        {
+            var normalizedCurrency = currencyCode.Trim().ToUpperInvariant();
+
+            query = query.Where(x => x.CurrencyCode == normalizedCurrency);
         }
 
         if (!string.IsNullOrWhiteSpace(searchTerm))
@@ -138,9 +146,11 @@ public sealed class BankAccountRepository : IBankAccountRepository
         }
 
         return await query
-            .OrderBy(x => x.AccountName)
+            .OrderBy(x => x.CurrencyCode)
+            .ThenBy(x => x.AccountName)
             .ToListAsync(cancellationToken);
     }
+
 
     public async Task AddAsync(
         BankAccount bankAccount,

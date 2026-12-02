@@ -7,6 +7,7 @@ using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.Application.Abstractions;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
+using Accounting.GeneralLedger.Domain.Journals.Interfaces;
 
 namespace Accounting.CashManagement.Application.BankAccounts.Services;
 
@@ -17,6 +18,7 @@ public sealed class ChangeBankAccountStatusService
     private readonly ICashTransactionRepository _transactionRepository;
     private readonly IBankTransferRepository _transferRepository;
     private readonly IBankStatementRepository _statementRepository;
+    private readonly IJournalEntryRepository _journalEntryRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
     private readonly IUnitOfWork _unitOfWork;
@@ -27,6 +29,7 @@ public sealed class ChangeBankAccountStatusService
         ICashTransactionRepository transactionRepository,
         IBankTransferRepository transferRepository,
         IBankStatementRepository statementRepository,
+        IJournalEntryRepository journalEntryRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext,
         IUnitOfWork unitOfWork)
@@ -36,6 +39,7 @@ public sealed class ChangeBankAccountStatusService
         _transactionRepository = transactionRepository;
         _transferRepository = transferRepository;
         _statementRepository = statementRepository;
+        _journalEntryRepository = journalEntryRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
         _unitOfWork = unitOfWork;
@@ -70,8 +74,8 @@ public sealed class ChangeBankAccountStatusService
             {
                 var bankAccount = await _repository.GetForUpdateAsync(
                     bankAccountId,
-                    tenantId!.Value,
-                    companyId!.Value,
+                    tenantId.Value,
+                    companyId.Value,
                     ct);
 
                 if (bankAccount is null)
@@ -116,6 +120,64 @@ public sealed class ChangeBankAccountStatusService
                     if (hasUnreconciledLines)
                         throw new InvalidOperationException(
                             "The bank account cannot be closed because unreconciled bank statement lines exist.");
+
+                    // Calculate the current ledger balance.
+                    var asOfDate = DateOnly.FromDateTime(DateTime.UtcNow);
+
+                    var fromDate =
+                        bankAccount.OpeningDate.HasValue &&
+                        bankAccount.OpeningDate.Value <= asOfDate
+                            ? bankAccount.OpeningDate.Value
+                            : DateOnly.MinValue;
+
+                    var journals =
+                        await _journalEntryRepository.GetCashFlowJournalsAsync(
+                            tenantId.Value,
+                            companyId.Value,
+                            bankAccount.AccountingBookId,
+                            fromDate,
+                            asOfDate,
+                            ct);
+
+                    var accountMovements = journals
+                        .Where(j =>
+                            !bankAccount.OpeningDate.HasValue ||
+                            j.JournalDate >= bankAccount.OpeningDate.Value)
+                        .SelectMany(j => j.Lines)
+                        .Where(line =>
+                            line.AccountId == bankAccount.GeneralLedgerAccountId)
+                        .ToList();
+
+                    // Do not silently ignore movements posted in another currency.
+                    var mismatchedCurrency = accountMovements
+                        .FirstOrDefault(line =>
+                            !string.Equals(
+                                line.Debit.CurrencyCode,
+                                bankAccount.CurrencyCode,
+                                StringComparison.OrdinalIgnoreCase));
+
+                    if (mismatchedCurrency is not null)
+                        throw new InvalidOperationException(
+                            $"The bank account cannot be closed because its linked general ledger account contains journal movements in a different currency. Expected {bankAccount.CurrencyCode}, but found {mismatchedCurrency.Debit.CurrencyCode}.");
+
+                    var totalDebits = accountMovements.Sum(
+                        line => line.Debit.Amount);
+
+                    var totalCredits = accountMovements.Sum(
+                        line => line.Credit.Amount);
+
+                    var openingBalance =
+                        bankAccount.OpeningDate.HasValue &&
+                        bankAccount.OpeningDate.Value <= asOfDate
+                            ? bankAccount.OpeningBalance
+                            : 0m;
+
+                    var currentBalance =
+                        openingBalance + totalDebits - totalCredits;
+
+                    if (currentBalance != 0m)
+                        throw new InvalidOperationException(
+                            $"The bank account cannot be closed because its remaining balance is {currentBalance:N2} {bankAccount.CurrencyCode}. Transfer or otherwise settle the balance before closing it.");
                 }
 
                 bankAccount.ChangeStatus(status);

@@ -20,6 +20,10 @@ public static class DependencyInjection
         services.AddScoped<ChangeBankAccountStatusService>();
         services.AddScoped<BankAccountStatusAuditHistoryService>();
         services.AddScoped<BankAccountListService>();
+        services.AddScoped<BankAccountBalanceInquiryService>();
+        services.AddScoped<BankAccountTransactionHistoryService>();
+        services.AddScoped<BankAccountStatementSummaryService>();
+        services.AddScoped<BankAccountReconciliationOverviewService>();
         // Cash Transaction
         services.AddScoped<CreateCashTransactionService>();
         services.AddScoped<CashTransactionInquiryService>();
@@ -56,9 +60,19 @@ public static class DependencyInjection
         services.AddScoped<RejectAutomatedBankReconciliationService>();
         // Reconciliation
         services.AddScoped<ReconcileBankStatementService>();
+        services.AddScoped<AssignBankStatementReviewerService>();
+        services.AddScoped<SubmitBankStatementForApprovalService>();
+        services.AddScoped<ApproveBankStatementReviewService>();
+        services.AddScoped<RejectBankStatementReviewService>();
+        services.AddScoped<BankStatementReviewInquiryService>();
         services.AddScoped<BankReconciliationAuditHistoryService>();
         services.AddScoped<BankReconciliationReportService>();
         services.AddScoped<BankReconciliationDashboardService>();
+        services.AddScoped<BankAccountReconciliationSummaryService>();
+        services.AddScoped<BankReconciliationPeriodComparisonService>();
+        services.AddScoped<BankReconciliationMonthlyTrendService>();
+        services.AddScoped<BankAccountMonthlyReconciliationTrendService>();
+        services.AddScoped<BankReconciliationPerformanceDashboardService>();
         // Cash Flow
         services.AddScoped<CashFlowReportService>();
         services.AddScoped<MonthlyCashFlowReportService>();

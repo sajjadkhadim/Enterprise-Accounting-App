@@ -10,7 +10,7 @@ namespace Accounting.API.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/accounts")]
+[Route("api/general-ledger/accounts")]
 public sealed class AccountsController : ControllerBase
 {
     private readonly AppDbContext _context;

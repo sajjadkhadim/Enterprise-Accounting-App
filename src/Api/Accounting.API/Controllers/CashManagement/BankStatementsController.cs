@@ -29,14 +29,9 @@ public sealed class BankStatementsController : ControllerBase
     private readonly AutomatedBankReconciliationAuditHistoryService _automatedAuditHistoryService;
     private readonly RejectAutomatedBankReconciliationService _rejectAutomatedReconciliationService;
     private readonly BankReconciliationAuditHistoryService _auditHistoryService;
-    private readonly BankReconciliationReportService _reconciliationReportService;
+  
     private readonly BankReconciliationDashboardService _dashboardService;
     private readonly BankStatementExceptionDashboardService _exceptionDashboardService;
-    private readonly CashFlowReportService _cashFlowReportService;
-    private readonly MonthlyCashFlowReportService _monthlyCashFlowReportService;
-    private readonly CashFlowComparisonReportService _cashFlowComparisonReportService;
-    private readonly CashPositionReportService _cashPositionReportService;
-    private readonly CashForecastReportService _cashForecastReportService;
     private readonly BankStatementExceptionAgingSettingsService _agingSettingsService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
@@ -58,14 +53,9 @@ public sealed class BankStatementsController : ControllerBase
         AutomatedBankReconciliationAuditHistoryService automatedAuditHistoryService,
         RejectAutomatedBankReconciliationService rejectAutomatedReconciliationService,
         BankReconciliationAuditHistoryService auditHistoryService,
-        BankReconciliationReportService reconciliationReportService,
+   
         BankReconciliationDashboardService dashboardService,
         BankStatementExceptionDashboardService exceptionDashboardService,
-        CashFlowReportService cashFlowReportService,
-        MonthlyCashFlowReportService monthlyCashFlowReportService,
-        CashFlowComparisonReportService cashFlowComparisonReportService,
-        CashPositionReportService cashPositionReportService,
-        CashForecastReportService cashForecastReportService,
         BankStatementExceptionAgingSettingsService agingSettingsService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
@@ -86,14 +76,9 @@ public sealed class BankStatementsController : ControllerBase
         _automatedAuditHistoryService = automatedAuditHistoryService;
         _rejectAutomatedReconciliationService = rejectAutomatedReconciliationService;
         _auditHistoryService = auditHistoryService;
-        _reconciliationReportService = reconciliationReportService;
+
         _dashboardService = dashboardService;
         _exceptionDashboardService = exceptionDashboardService;
-        _cashFlowReportService = cashFlowReportService;
-        _monthlyCashFlowReportService = monthlyCashFlowReportService;
-        _cashFlowComparisonReportService = cashFlowComparisonReportService;
-        _cashPositionReportService = cashPositionReportService;
-        _cashForecastReportService = cashForecastReportService;
         _agingSettingsService = agingSettingsService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
@@ -466,23 +451,7 @@ public sealed class BankStatementsController : ControllerBase
         return Ok(response);
     }
 
-    [HttpGet("reconciliation-report")]
-    public async Task<IActionResult> GetReconciliationReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] Guid? bankAccountId,
-        [FromQuery] DateOnly? periodStartDate,
-        [FromQuery] DateOnly? periodEndDate,
-        CancellationToken cancellationToken)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Forbid();
 
-        var response = await _reconciliationReportService.ExecuteAsync(
-            accountingBookId, bankAccountId, periodStartDate,
-            periodEndDate, cancellationToken);
-
-        return Ok(response);
-    }
 
     [HttpGet("reconciliation-dashboard")]
     public async Task<IActionResult> GetReconciliationDashboard(
@@ -502,94 +471,4 @@ public sealed class BankStatementsController : ControllerBase
         return Ok(response);
     }
 
-    [HttpGet("cash-flow-report")]
-    public async Task<IActionResult> GetCashFlowReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] DateOnly periodStartDate,
-        [FromQuery] DateOnly periodEndDate,
-        [FromQuery] Guid? bankAccountId,
-        CancellationToken cancellationToken)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Forbid();
-
-        var response = await _cashFlowReportService.ExecuteAsync(
-            accountingBookId, periodStartDate, periodEndDate,
-            bankAccountId, cancellationToken);
-
-        return Ok(response);
-    }
-
-    [HttpGet("monthly-cash-flow-report")]
-    public async Task<IActionResult> GetMonthlyCashFlowReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] DateOnly periodStartDate,
-        [FromQuery] DateOnly periodEndDate,
-        [FromQuery] Guid? bankAccountId,
-        CancellationToken cancellationToken)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Forbid();
-
-        var response = await _monthlyCashFlowReportService.ExecuteAsync(
-            accountingBookId, periodStartDate, periodEndDate,
-            bankAccountId, cancellationToken);
-
-        return Ok(response);
-    }
-
-    [HttpGet("cash-flow-comparison-report")]
-    public async Task<IActionResult> GetCashFlowComparisonReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] DateOnly currentPeriodStartDate,
-        [FromQuery] DateOnly currentPeriodEndDate,
-        [FromQuery] DateOnly comparisonPeriodStartDate,
-        [FromQuery] DateOnly comparisonPeriodEndDate,
-        [FromQuery] Guid? bankAccountId,
-        CancellationToken cancellationToken)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Forbid();
-
-        var response = await _cashFlowComparisonReportService.ExecuteAsync(
-            accountingBookId, currentPeriodStartDate, currentPeriodEndDate,
-            comparisonPeriodStartDate, comparisonPeriodEndDate,
-            bankAccountId, cancellationToken);
-
-        return Ok(response);
-    }
-
-    [HttpGet("cash-position-report")]
-    public async Task<IActionResult> GetCashPositionReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] DateOnly asOfDate,
-        [FromQuery] Guid? bankAccountId,
-        CancellationToken cancellationToken)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Forbid();
-
-        var response = await _cashPositionReportService.ExecuteAsync(
-            accountingBookId, asOfDate, bankAccountId, cancellationToken);
-
-        return Ok(response);
-    }
-
-    [HttpGet("cash-forecast-report")]
-    public async Task<IActionResult> GetCashForecastReport(
-        [FromQuery] Guid accountingBookId,
-        [FromQuery] DateOnly asOfDate,
-        [FromQuery] DateOnly forecastEndDate,
-        [FromQuery] CashForecastGranularity granularity = CashForecastGranularity.Monthly,
-        CancellationToken cancellationToken = default)
-    {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return Unauthorized();
-
-        var result = await _cashForecastReportService.ExecuteAsync(
-            accountingBookId, asOfDate, forecastEndDate,
-            cancellationToken, granularity);
-
-        return Ok(result);
-    }
 }

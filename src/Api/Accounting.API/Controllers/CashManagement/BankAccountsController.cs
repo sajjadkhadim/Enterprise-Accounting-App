@@ -15,25 +15,37 @@ public sealed class BankAccountsController : ControllerBase
 {
     private readonly CreateBankAccountService _createService;
     private readonly BankAccountInquiryService _inquiryService;
+    private readonly BankAccountBalanceInquiryService _balanceService;
     private readonly UpdateBankAccountService _updateService;
     private readonly ChangeBankAccountStatusService _statusService;
     private readonly BankAccountListService _listService;
     private readonly BankAccountStatusAuditHistoryService _historyService;
+    private readonly BankAccountTransactionHistoryService _transactionHistoryService;
+    private readonly BankAccountStatementSummaryService _statementSummaryService;
+    private readonly BankAccountReconciliationOverviewService _reconciliationOverviewService;
 
     public BankAccountsController(
         CreateBankAccountService createService,
         BankAccountInquiryService inquiryService,
+        BankAccountBalanceInquiryService balanceService,
         UpdateBankAccountService updateService,
         ChangeBankAccountStatusService statusService,
         BankAccountListService listService,
-        BankAccountStatusAuditHistoryService historyService)
+        BankAccountStatusAuditHistoryService historyService,
+        BankAccountTransactionHistoryService transactionHistoryService,
+        BankAccountStatementSummaryService statementSummaryService,
+        BankAccountReconciliationOverviewService reconciliationOverviewService)
     {
         _createService = createService;
         _inquiryService = inquiryService;
+        _balanceService = balanceService;
         _updateService = updateService;
         _statusService = statusService;
         _listService = listService;
         _historyService = historyService;
+        _transactionHistoryService = transactionHistoryService;
+        _statementSummaryService = statementSummaryService;
+        _reconciliationOverviewService = reconciliationOverviewService;
     }
 
     [HttpPost]
@@ -50,13 +62,15 @@ public sealed class BankAccountsController : ControllerBase
         [FromQuery] Guid accountingBookId,
         [FromQuery] string? searchTerm,
         [FromQuery] BankAccountStatus? status,
+        [FromQuery] string? currencyCode,
         CancellationToken cancellationToken)
     {
         var result = await _listService.ExecuteAsync(
             accountingBookId,
             searchTerm,
             cancellationToken,
-            status);
+            status,
+            currencyCode);
 
         return Ok(result);
     }
@@ -73,6 +87,56 @@ public sealed class BankAccountsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("{bankAccountId:guid}/balance")]
+    public async Task<IActionResult> GetBalance(
+        Guid bankAccountId,
+        [FromQuery] DateOnly? asOfDate,
+        CancellationToken cancellationToken)
+    {
+        var result = await _balanceService.ExecuteAsync(
+            bankAccountId,
+            asOfDate,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{bankAccountId:guid}/transactions")]
+    public async Task<IActionResult> GetTransactions(
+        Guid bankAccountId,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] DateOnly? fromDate = null,
+        [FromQuery] DateOnly? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _transactionHistoryService.ExecuteAsync(
+            bankAccountId,
+            pageNumber,
+            pageSize,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{bankAccountId:guid}/statement-summary")]
+    public async Task<IActionResult> GetStatementSummary(
+        Guid bankAccountId,
+        [FromQuery] DateOnly fromDate,
+        [FromQuery] DateOnly toDate,
+        CancellationToken cancellationToken)
+    {
+        var result = await _statementSummaryService.ExecuteAsync(
+            bankAccountId,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
     [HttpGet("{bankAccountId:guid}/status-history")]
     public async Task<IActionResult> GetStatusHistory(
         Guid bankAccountId,
@@ -80,6 +144,22 @@ public sealed class BankAccountsController : ControllerBase
     {
         var result = await _historyService.ExecuteAsync(
             bankAccountId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{bankAccountId:guid}/reconciliation-overview")]
+    public async Task<IActionResult> GetReconciliationOverview(
+    Guid bankAccountId,
+    [FromQuery] DateOnly? fromDate,
+    [FromQuery] DateOnly? toDate,
+    CancellationToken cancellationToken)
+    {
+        var result = await _reconciliationOverviewService.ExecuteAsync(
+            bankAccountId,
+            fromDate,
+            toDate,
             cancellationToken);
 
         return Ok(result);

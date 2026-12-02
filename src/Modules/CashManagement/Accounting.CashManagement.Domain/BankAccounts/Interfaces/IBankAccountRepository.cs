@@ -43,7 +43,8 @@ public interface IBankAccountRepository
         Guid accountingBookId,
         string? searchTerm = null,
         CancellationToken cancellationToken = default,
-        BankAccountStatus? status = null);
+        BankAccountStatus? status = null,
+        string? currencyCode = null);
 
     Task AddAsync(
         BankAccount bankAccount,

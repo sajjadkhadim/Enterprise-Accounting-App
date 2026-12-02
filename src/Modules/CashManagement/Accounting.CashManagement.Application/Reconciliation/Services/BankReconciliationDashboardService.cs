@@ -1,4 +1,5 @@
 using Accounting.CashManagement.Application.Reconciliation.DTOs;
+using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.Domain.Common.Interfaces;
@@ -7,15 +8,18 @@ namespace Accounting.CashManagement.Application.Reconciliation.Services;
 
 public sealed class BankReconciliationDashboardService
 {
+    private readonly IBankAccountRepository _bankAccountRepository;
     private readonly IBankStatementRepository _statementRepository;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
     public BankReconciliationDashboardService(
+        IBankAccountRepository bankAccountRepository,
         IBankStatementRepository statementRepository,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
+        _bankAccountRepository = bankAccountRepository;
         _statementRepository = statementRepository;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
@@ -50,10 +54,13 @@ public sealed class BankReconciliationDashboardService
             throw new InvalidOperationException(
                 "Tenant and company contexts must be established.");
 
+        var tenantId = _tenantContext.TenantId!.Value;
+        var companyId = _companyContext.CompanyId!.Value;
+
         var statements =
             await _statementRepository.GetForReconciliationReportAsync(
-                _tenantContext.TenantId!.Value,
-                _companyContext.CompanyId!.Value,
+                tenantId,
+                companyId,
                 accountingBookId,
                 bankAccountId,
                 periodStartDate,
@@ -142,6 +149,67 @@ public sealed class BankReconciliationDashboardService
             .OrderBy(x => x.CurrencyCode)
             .ToList();
 
+        var bankAccounts = await _bankAccountRepository.SearchAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            null,
+            cancellationToken);
+
+        var selectedAccounts = bankAccountId.HasValue
+            ? bankAccounts.Where(x => x.Id == bankAccountId.Value).ToList()
+            : bankAccounts.ToList();
+
+        var bankAccountSummaries = selectedAccounts
+            .Select(account =>
+            {
+                var accountStatements = activeStatements
+                    .Where(x => x.BankAccountId == account.Id)
+                    .ToList();
+
+                var lines = accountStatements
+                    .SelectMany(x => x.Lines)
+                    .ToList();
+
+                var accountMatchedLines = lines.Count(x =>
+                    x.Status == BankStatementLineStatus.Matched ||
+                    x.Status == BankStatementLineStatus.Reconciled);
+
+                var accountUnmatchedLines = lines.Count(x =>
+                    x.Status == BankStatementLineStatus.Unmatched);
+
+                var accountIgnoredLines = lines.Count(x =>
+                    x.Status == BankStatementLineStatus.Ignored);
+
+                var eligibleLines = lines.Count - accountIgnoredLines;
+
+                var percentage = eligibleLines == 0
+                    ? 0m
+                    : decimal.Round(
+                        accountMatchedLines * 100m / eligibleLines,
+                        2);
+
+                var lastReconciledDate = accountStatements
+                    .Where(x => x.Status == BankStatementStatus.Reconciled)
+                    .Select(x => (DateOnly?)x.StatementDate)
+                    .Max();
+
+                return new BankAccountReconciliationSummaryResponse(
+                    account.Id,
+                    account.AccountName,
+                    account.CurrencyCode,
+                    lastReconciledDate,
+                    lines.Count,
+                    accountMatchedLines,
+                    accountUnmatchedLines,
+                    accountIgnoredLines,
+                    percentage,
+                    accountUnmatchedLines);
+            })
+            .OrderBy(x => x.AccountName)
+            .ThenBy(x => x.CurrencyCode)
+            .ToList();
+
         return new BankReconciliationDashboardResponse(
             totalStatements,
             reconciledStatements,
@@ -154,6 +222,8 @@ public sealed class BankReconciliationDashboardService
             reconciledLines,
             ignoredLines,
             reconciliationCompletionPercentage,
-            currencySummaries);
+            currencySummaries,
+            unmatchedLines,
+            bankAccountSummaries);
     }
 }
