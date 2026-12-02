@@ -74,7 +74,7 @@ public sealed class FixedAssetConfiguration
             .IsRequired();
 
         builder.Property(x => x.UpdatedAtUtc)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.HasOne<FixedAssetCategory>()
             .WithMany()

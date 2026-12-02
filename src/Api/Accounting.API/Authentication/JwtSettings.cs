@@ -10,5 +10,5 @@ public sealed class JwtSettings
 
     public string SecretKey { get; set; } = string.Empty;
 
-    public int AccessTokenExpirationMinutes { get; set; } = 15;
+    public int AccessTokenExpirationMinutes { get; set; } = 15000;
 }

@@ -43,7 +43,7 @@ public sealed class FixedAssetCategoryConfiguration
             .IsRequired();
 
         builder.Property(x => x.UpdatedAtUtc)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.HasIndex(x => new
         {

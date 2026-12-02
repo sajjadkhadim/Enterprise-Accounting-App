@@ -4,7 +4,7 @@
   "password": "DevAdmin2026!StrongPassword",
   "tenantId": "229051b8-dfbd-4286-8de0-7bb9849ffc73"
 }
-# Company Create
+# Source Company
 {
   "name": "Demo Trading LLC",
   "code": "DEMO",
@@ -21,7 +21,7 @@
   "baseCurrencyCode": "AED",
   "isActive": true
 }
-# Accounting Book
+# Source Accounting Book
 {
   "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
   "name": "Main Financial Book",
@@ -38,6 +38,41 @@
   "currencyCode": "AED",
   "isActive": true,
   "createdAtUtc": "2026-11-26T09:05:29.0257904Z"
+}
+#  Destination Company
+{
+  "name": "Test Subsidiary",
+  "code": "TEST-SUB",
+  "legalName": "Test Subsidiary LLC",
+  "countryCode": "AE",
+  "baseCurrencyCode": "AED"
+}
+{
+  "id": "1142aec1-0efb-4490-b10e-46254761f9b8",
+  "name": "Test Subsidiary",
+  "code": "TEST-SUB",
+  "legalName": "Test Subsidiary LLC",
+  "countryCode": "AE",
+  "baseCurrencyCode": "AED",
+  "isActive": true
+}
+#  Destination Accounting Book
+{
+  "companyId": "1142aec1-0efb-4490-b10e-46254761f9b8",
+  "name": "Main Financial Book",
+  "code": "MAIN",
+  "accountingBasis": "Accrual",
+  "currencyCode": "AED"
+}
+{
+  "id": "03b220c6-7e93-4bc7-a7eb-9d8c98063a47",
+  "companyId": "1142aec1-0efb-4490-b10e-46254761f9b8",
+  "name": "Main Financial Book",
+  "code": "MAIN",
+  "accountingBasis": "Accrual",
+  "currencyCode": "AED",
+  "isActive": true,
+  "createdAtUtc": "2026-12-02T10:42:36.4703793Z"
 }
 # COA Main
 {
@@ -1876,3 +1911,280 @@ Positive result: gain.
 Negative result: loss.
 
 Zero: no gain or loss.
+
+
+## Asset Categories
+Before creating Asset Categories, required 3 GL accounts
+
+Account code	Account name	                                Account type
+1500	        Office Equipment	                            Asset (1)
+1510	        Accumulated Depreciation – Office Equipment	  Asset (1)
+5200	        Depreciation Expense	                        Expense (5)
+
+### Post /api/general-ledger/accounts - 1500
+{
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "1500",
+  "name": "Office Equipment",
+  "accountType": 1,
+  "accountCategory": 2,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "level": 1,
+  "isPostingAllowed": true
+}
+{
+  "id": "122791e0-a95e-4986-8d66-b48adf426f8a",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "1500",
+  "name": "Office Equipment",
+  "accountType": 1,
+  "accountCategory": 2,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 1,
+  "createdAtUtc": "2026-12-02T09:55:31.173906Z"
+}
+
+### Post /api/general-ledger/accounts - 1510
+
+{
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "1510",
+  "name": "Accumulated Depreciation - Office Equipment",
+  "accountType": 1,
+  "accountCategory": 2,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "level": 1,
+  "isPostingAllowed": true
+}
+{
+  "id": "7bed0632-ceb4-4089-b425-24722a9f2894",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "1510",
+  "name": "Accumulated Depreciation - Office Equipment",
+  "accountType": 1,
+  "accountCategory": 2,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 1,
+  "createdAtUtc": "2026-12-02T09:56:08.845676Z"
+}
+### Post /api/general-ledger/accounts - 5200
+{
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "5200",
+  "name": "Depreciation Expense",
+  "accountType": 5,
+  "accountCategory": 9,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "level": 1,
+  "isPostingAllowed": true
+}
+{
+  "id": "6d7ee781-5055-4e48-bf28-76be0d03cc05",
+  "chartOfAccountsId": "e7f4aad4-4e32-44ba-9d79-25644a9084cc",
+  "parentAccountId": null,
+  "code": "5200",
+  "name": "Depreciation Expense",
+  "accountType": 5,
+  "accountCategory": 9,
+  "cashFlowCategory": 4,
+  "isCashOrCashEquivalent": false,
+  "isPostingAllowed": true,
+  "isActive": true,
+  "level": 1,
+  "createdAtUtc": "2026-12-02T09:56:38.794226Z"
+}
+
+### POST /api/fixed-assets/categories
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/categories?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "code": "OFFICE-EQUIP",
+  "name": "Office Equipment",
+  "description": "Office equipment and computer hardware",
+  "assetAccountId": "122791e0-a95e-4986-8d66-b48adf426f8a",
+  "accumulatedDepreciationAccountId": "7bed0632-ceb4-4089-b425-24722a9f2894",
+  "depreciationExpenseAccountId": "6d7ee781-5055-4e48-bf28-76be0d03cc05",
+  "defaultDepreciationMethod": 1,
+  "defaultUsefulLifeMonths": 36,
+  "defaultResidualValuePercentage": 10
+}'
+{
+  "id": "960d1191-c1ef-45b1-88f5-3af2136295bb",
+  "code": "OFFICE-EQUIP",
+  "name": "Office Equipment",
+  "description": "Office equipment and computer hardware",
+  "assetAccountId": "122791e0-a95e-4986-8d66-b48adf426f8a",
+  "accumulatedDepreciationAccountId": "7bed0632-ceb4-4089-b425-24722a9f2894",
+  "depreciationExpenseAccountId": "6d7ee781-5055-4e48-bf28-76be0d03cc05",
+  "defaultDepreciationMethod": 1,
+  "defaultUsefulLifeMonths": 36,
+  "defaultResidualValuePercentage": 10,
+  "isActive": true,
+  "createdAtUtc": "2026-12-02T10:05:19.2065426Z",
+  "updatedAtUtc": "2026-12-02T10:05:19.2065426Z"
+}
+
+### Create the Fixed Asset
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "categoryId": "960d1191-c1ef-45b1-88f5-3af2136295bb",
+  "assetCode": "FA-TEST-001",
+  "name": "Test Office Laptop",
+  "description": "Fixed asset management API test",
+  "serialNumber": "LAPTOP-TEST-001",
+  "acquisitionType": 1,
+  "acquisitionDate": "2026-12-02",
+  "capitalizationDate": "2026-12-02",
+  "acquisitionCost": 5000,
+  "residualValue": 500,
+  "currencyCode": "AED",
+  "depreciationMethod": 1,
+  "depreciationFrequency": 1,
+  "usefulLifeMonths": 36
+}'
+{
+  "id": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "categoryId": "960d1191-c1ef-45b1-88f5-3af2136295bb",
+  "assetCode": "FA-TEST-001",
+  "name": "Test Office Laptop",
+  "description": "Fixed asset management API test",
+  "serialNumber": "LAPTOP-TEST-001",
+  "acquisitionType": 1,
+  "acquisitionDate": "2026-12-02",
+  "capitalizationDate": "2026-12-02",
+  "acquisitionCost": 5000,
+  "residualValue": 500,
+  "accumulatedDepreciation": 0,
+  "netBookValue": 5000,
+  "currencyCode": "AED",
+  "depreciationMethod": 1,
+  "depreciationFrequency": 1,
+  "usefulLifeMonths": 36,
+  "status": 2,
+  "createdAtUtc": "2026-12-02T10:07:32.2711391Z",
+  "updatedAtUtc": "2026-12-02T10:07:32.2718889Z"
+}
+
+### Depreciation
+
+Expected monthly depreciation:
+\[
+\frac{5000-500}{36} = 125
+\]
+
+Expected monthly depreciation
+AED 125.00
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/depreciations?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "periodStartDate": "2026-12-01",
+  "periodEndDate": "2026-12-31",
+  "depreciationAmount": 125
+}'
+{
+  "id": "db6805a9-815b-4b4f-a975-ad7c167da26b",
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "periodStartDate": "2026-12-01",
+  "periodEndDate": "2026-12-31",
+  "depreciationAmount": 125,
+  "accumulatedDepreciationBefore": 0,
+  "accumulatedDepreciationAfter": 125,
+  "journalEntryId": null,
+  "status": 1,
+  "createdAtUtc": "2026-12-02T10:15:07.8696842Z",
+  "postedAtUtc": null,
+  "reversedAtUtc": null
+}
+
+### Disposals
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/disposals?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "disposalMethod": 1,
+  "disposalDate": "2026-12-15",
+  "disposalProceeds": 4000,
+  "description": "Test sale of office laptop"
+}'
+{
+  "id": "917be16b-f62d-48d3-ba46-a8f40048d22c",
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "disposalMethod": 1,
+  "disposalDate": "2026-12-15",
+  "originalCost": 5000,
+  "accumulatedDepreciation": 125,
+  "netBookValue": 4875,
+  "disposalProceeds": 4000,
+  "gainOrLoss": -875,
+  "currencyCode": "AED",
+  "description": "Test sale of office laptop",
+  "journalEntryId": null,
+  "createdAtUtc": "2026-12-02T10:27:52.392388Z",
+  "postedAtUtc": null
+}
+
+### Transfer
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/transfers?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "fromCompanyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "toCompanyId": "1142aec1-0efb-4490-b10e-46254761f9b8",
+  "transferDate": "2026-12-20",
+  "fromAccountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "toAccountingBookId": "03b220c6-7e93-4bc7-a7eb-9d8c98063a47",
+  "reason": "Test inter-company transfer of office laptop"
+}'
+{
+  "id": "fb9fbd96-faae-4b20-8716-81b86320cc38",
+  "fixedAssetId": "32079248-232d-4bb9-a17c-e06ae8512cc2",
+  "fromCompanyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "toCompanyId": "1142aec1-0efb-4490-b10e-46254761f9b8",
+  "fromAccountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "toAccountingBookId": "03b220c6-7e93-4bc7-a7eb-9d8c98063a47",
+  "transferDate": "2026-12-20",
+  "reason": "Test inter-company transfer of office laptop",
+  "status": 1,
+  "journalEntryId": null,
+  "createdAtUtc": "2026-12-02T10:49:15.0046648Z",
+  "postedAtUtc": null
+}

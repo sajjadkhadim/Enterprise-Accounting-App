@@ -80,6 +80,23 @@ public sealed class FixedAssetDepreciation
         CreatedAtUtc = DateTime.UtcNow;
     }
 
+    public void AssociateJournalEntry(Guid journalEntryId)
+    {
+        if (Status != DepreciationEntryStatus.Draft)
+            throw new InvalidOperationException(
+                "Only draft depreciation entries can be associated with a journal.");
+
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException(
+                "Journal entry ID is required.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry is already associated with this depreciation.");
+
+        JournalEntryId = journalEntryId;
+    }
+
     public void Post(Guid journalEntryId)
     {
         if (Status != DepreciationEntryStatus.Draft)
@@ -90,7 +107,10 @@ public sealed class FixedAssetDepreciation
             throw new ArgumentException(
                 "Journal entry ID is required.");
 
-        JournalEntryId = journalEntryId;
+        if (JournalEntryId != journalEntryId)
+            throw new InvalidOperationException(
+                "The journal entry does not match the associated journal.");
+
         Status = DepreciationEntryStatus.Posted;
         PostedAtUtc = DateTime.UtcNow;
     }

@@ -60,8 +60,14 @@ public sealed class CreateFixedAssetService
             request.Description,
             request.SerialNumber);
 
-        await _assetRepository.AddAsync(asset, cancellationToken);
-        await _assetRepository.SaveChangesAsync(cancellationToken);
+        asset.Capitalize(request.CapitalizationDate);
+
+        await _assetRepository.AddAsync(
+            asset,
+            cancellationToken);
+
+        await _assetRepository.SaveChangesAsync(
+            cancellationToken);
 
         return new FixedAssetResponse(
             asset.Id,
@@ -72,7 +78,7 @@ public sealed class CreateFixedAssetService
             asset.SerialNumber,
             asset.AcquisitionType,
             asset.AcquisitionDate,
-            asset.CapitalizationDate ?? asset.AcquisitionDate,
+            asset.CapitalizationDate!.Value,
             asset.AcquisitionCost,
             asset.ResidualValue,
             asset.AccumulatedDepreciation,

@@ -40,7 +40,7 @@ public sealed class JwtTokenService : IJwtTokenService
             _configuration["Jwt:AccessTokenExpirationMinutes"],
             out var minutes) && minutes is > 0 and <= 60
                 ? minutes
-                : 15;
+                : 15000;
 
         var now = DateTime.UtcNow;
 
@@ -82,7 +82,7 @@ public sealed class JwtTokenService : IJwtTokenService
             int.TryParse(configuredValue, out var minutes)
             && minutes is > 0 and <= 60
                 ? minutes
-                : 15;
+                : 15000;
 
         return DateTime.UtcNow.AddMinutes(expirationMinutes);
     }

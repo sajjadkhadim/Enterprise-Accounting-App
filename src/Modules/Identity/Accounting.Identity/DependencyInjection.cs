@@ -46,7 +46,7 @@ public static class DependencyInjection
 
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan =
-                    TimeSpan.FromMinutes(150);
+                    TimeSpan.FromMinutes(15000);
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityDbContext>();

@@ -2927,6 +2927,492 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("tenants", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("AccumulatedDepreciation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("accumulated_depreciation");
+
+                    b.Property<decimal>("AcquisitionCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("acquisition_cost");
+
+                    b.Property<DateOnly>("AcquisitionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("acquisition_date");
+
+                    b.Property<int>("AcquisitionType")
+                        .HasColumnType("integer")
+                        .HasColumnName("acquisition_type");
+
+                    b.Property<string>("AssetCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("asset_code");
+
+                    b.Property<DateOnly?>("CapitalizationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("capitalization_date");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<int>("DepreciationFrequency")
+                        .HasColumnType("integer")
+                        .HasColumnName("depreciation_frequency");
+
+                    b.Property<int>("DepreciationMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("depreciation_method");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<decimal>("ResidualValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("residual_value");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("serial_number");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<int>("UsefulLifeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("useful_life_months");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_assets");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_fixed_assets_category_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "AssetCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_assets_tenant_id_company_id_accounting_book_id_asset_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "CategoryId")
+                        .HasDatabaseName("ix_fixed_assets_tenant_id_company_id_accounting_book_id_catego");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status")
+                        .HasDatabaseName("ix_fixed_assets_tenant_id_company_id_accounting_book_id_status");
+
+                    b.ToTable("fixed_assets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_assets_accumulated_depreciation", "accumulated_depreciation >= 0 AND accumulated_depreciation <= acquisition_cost - residual_value");
+
+                            t.HasCheckConstraint("ck_fixed_assets_acquisition_cost", "acquisition_cost > 0");
+
+                            t.HasCheckConstraint("ck_fixed_assets_residual_value", "residual_value >= 0 AND residual_value <= acquisition_cost");
+
+                            t.HasCheckConstraint("ck_fixed_assets_useful_life", "useful_life_months > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Categories.Entities.FixedAssetCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("AccumulatedDepreciationAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accumulated_depreciation_account_id");
+
+                    b.Property<Guid>("AssetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_account_id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DefaultDepreciationMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_depreciation_method");
+
+                    b.Property<decimal>("DefaultResidualValuePercentage")
+                        .HasPrecision(7, 4)
+                        .HasColumnType("numeric(7,4)")
+                        .HasColumnName("default_residual_value_percentage");
+
+                    b.Property<int>("DefaultUsefulLifeMonths")
+                        .HasColumnType("integer")
+                        .HasColumnName("default_useful_life_months");
+
+                    b.Property<Guid>("DepreciationExpenseAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("depreciation_expense_account_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_categories");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_categories_tenant_id_company_id_accounting_book");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "IsActive")
+                        .HasDatabaseName("ix_fixed_asset_categories_tenant_id_company_id_accounting_book1");
+
+                    b.ToTable("fixed_asset_categories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_asset_categories_residual_percentage", "default_residual_value_percentage >= 0 AND default_residual_value_percentage <= 100");
+
+                            t.HasCheckConstraint("ck_fixed_asset_categories_useful_life", "default_useful_life_months > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Depreciation.Entities.FixedAssetDepreciation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("AccumulatedDepreciationAfter")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("accumulated_depreciation_after");
+
+                    b.Property<decimal>("AccumulatedDepreciationBefore")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("accumulated_depreciation_before");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<decimal>("DepreciationAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("depreciation_amount");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<DateOnly>("PeriodEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("period_end_date");
+
+                    b.Property<DateOnly>("PeriodStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start_date");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_depreciations");
+
+                    b.HasIndex("FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_depreciations_fixed_asset_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_depreciations_tenant_id_company_id_accounting_b");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId", "PeriodStartDate", "PeriodEndDate")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_depreciations_tenant_id_company_id_accounting_b1");
+
+                    b.ToTable("fixed_asset_depreciations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_asset_depreciations_accumulated", "accumulated_depreciation_before >= 0 AND accumulated_depreciation_after >= accumulated_depreciation_before");
+
+                            t.HasCheckConstraint("ck_fixed_asset_depreciations_amount", "depreciation_amount > 0");
+
+                            t.HasCheckConstraint("ck_fixed_asset_depreciations_period", "period_end_date >= period_start_date");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Disposal.Entities.FixedAssetDisposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("AccumulatedDepreciation")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("accumulated_depreciation");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly>("DisposalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("disposal_date");
+
+                    b.Property<int>("DisposalMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("disposal_method");
+
+                    b.Property<decimal>("DisposalProceeds")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("disposal_proceeds");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<decimal>("NetBookValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("net_book_value");
+
+                    b.Property<decimal>("OriginalCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("original_cost");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_disposals");
+
+                    b.HasIndex("FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_disposals_fixed_asset_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "DisposalDate")
+                        .HasDatabaseName("ix_fixed_asset_disposals_tenant_id_company_id_accounting_book_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_disposals_tenant_id_company_id_accounting_book_1");
+
+                    b.ToTable("fixed_asset_disposals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_asset_disposals_accumulated_depreciation", "accumulated_depreciation >= 0 AND accumulated_depreciation <= original_cost");
+
+                            t.HasCheckConstraint("ck_fixed_asset_disposals_original_cost", "original_cost > 0");
+
+                            t.HasCheckConstraint("ck_fixed_asset_disposals_proceeds", "disposal_proceeds >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid?>("FromAccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_accounting_book_id");
+
+                    b.Property<Guid>("FromCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_company_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid?>("ToAccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_accounting_book_id");
+
+                    b.Property<Guid>("ToCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_company_id");
+
+                    b.Property<DateOnly>("TransferDate")
+                        .HasColumnType("date")
+                        .HasColumnName("transfer_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_transfers");
+
+                    b.HasIndex("FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_transfers_fixed_asset_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_transfers_tenant_id_company_id_accounting_book_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "TransferDate")
+                        .HasDatabaseName("ix_fixed_asset_transfers_tenant_id_company_id_accounting_book_1");
+
+                    b.ToTable("fixed_asset_transfers", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.FiscalPeriods.Entities.FiscalPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3770,6 +4256,46 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_accounting_books_companies_tenant_id_company_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Categories.Entities.FixedAssetCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_assets_fixed_asset_categories_category_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Depreciation.Entities.FixedAssetDepreciation", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FixedAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_depreciations_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Disposal.Entities.FixedAssetDisposal", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FixedAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_disposals_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransfer", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FixedAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_transfers_fixed_assets_fixed_asset_id");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.FiscalPeriods.Entities.FiscalPeriod", b =>

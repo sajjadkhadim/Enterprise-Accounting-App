@@ -14,6 +14,8 @@ using Accounting.AccountsReceivable.Application;
 using Accounting.AccountsReceivable.Infrastructure;
 using Accounting.CashManagement.Application.DependencyInjection;
 using Accounting.CashManagement.Infrastructure.DependencyInjection;
+using Accounting.FixedAssets.Application.DependencyInjection;
+using Accounting.FixedAssets.Infrastructure.DependencyInjection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -58,6 +60,9 @@ builder.Services.AddAccountsReceivableInfrastructure();
 
 builder.Services.AddCashManagementApplication();
 builder.Services.AddCashManagementInfrastructure();
+
+builder.Services.AddFixedAssetsApplication();
+builder.Services.AddFixedAssetsInfrastructure();
 
 builder.Services.AddIdentityModule(builder.Configuration);
 

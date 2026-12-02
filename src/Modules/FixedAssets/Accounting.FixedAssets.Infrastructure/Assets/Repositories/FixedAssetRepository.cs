@@ -23,12 +23,23 @@ public sealed class FixedAssetRepository : IFixedAssetRepository
     }
 
     public Task<FixedAsset?> GetForUpdateAsync(
-        Guid tenantId, Guid companyId, Guid accountingBookId, Guid assetId,
-        CancellationToken cancellationToken = default)
+    Guid tenantId,
+    Guid companyId,
+    Guid accountingBookId,
+    Guid assetId,
+    CancellationToken cancellationToken = default)
     {
-        // Transaction-level locking will be added when posting workflows are implemented.
-        return GetByIdAsync(
-            tenantId, companyId, accountingBookId, assetId, cancellationToken);
+        return _context.Set<FixedAsset>()
+            .FromSqlInterpolated($"""
+            SELECT *
+            FROM fixed_assets
+            WHERE id = {assetId}
+              AND tenant_id = {tenantId}
+              AND company_id = {companyId}
+              AND accounting_book_id = {accountingBookId}
+            FOR UPDATE
+            """)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public Task AddAsync(

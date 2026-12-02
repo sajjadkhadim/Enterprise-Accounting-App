@@ -24,6 +24,7 @@ public static class DependencyInjection
         // Depreciation
         services.AddScoped<CreateFixedAssetDepreciationService>();
         services.AddScoped<GetFixedAssetDepreciationService>();
+        services.AddScoped<PostFixedAssetDepreciationService>();
 
         // Disposal
         services.AddScoped<CreateFixedAssetDisposalService>();
