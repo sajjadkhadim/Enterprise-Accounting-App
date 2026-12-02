@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Depreciation.DTOs;
@@ -15,6 +16,8 @@ public sealed class FixedAssetDepreciationsController : ControllerBase
     private readonly CreateFixedAssetDepreciationService _createService;
     private readonly GetFixedAssetDepreciationService _getService;
     private readonly PostFixedAssetDepreciationService _postService;
+    private readonly ReverseFixedAssetDepreciationService _reverseService;
+    private readonly CalculateFixedAssetDepreciationService _calculateService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -22,12 +25,16 @@ public sealed class FixedAssetDepreciationsController : ControllerBase
         CreateFixedAssetDepreciationService createService,
         GetFixedAssetDepreciationService getService,
         PostFixedAssetDepreciationService postService,
+        ReverseFixedAssetDepreciationService reverseService,
+        CalculateFixedAssetDepreciationService calculateService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _createService = createService;
         _getService = getService;
         _postService = postService;
+        _reverseService = reverseService;
+        _calculateService = calculateService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -98,6 +105,46 @@ public sealed class FixedAssetDepreciationsController : ControllerBase
         }
     }
 
+    [HttpGet("{accountingBookId:guid}/calculate/{assetId:guid}")]
+    public async Task<IActionResult> Calculate(
+        Guid accountingBookId,
+        Guid assetId,
+        [FromQuery] DateOnly periodStartDate,
+        [FromQuery] DateOnly periodEndDate,
+        [FromQuery] decimal? unitsProduced,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        try
+        {
+            var result = await _calculateService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                assetId,
+                periodStartDate,
+                periodEndDate,
+                cancellationToken,
+                unitsProduced);
+
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpPost("{accountingBookId:guid}/{depreciationId:guid}/post")]
     public async Task<IActionResult> Post(
         Guid accountingBookId,
@@ -129,6 +176,46 @@ public sealed class FixedAssetDepreciationsController : ControllerBase
         catch (KeyNotFoundException)
         {
             return NotFound();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{accountingBookId:guid}/{depreciationId:guid}/reverse")]
+    public async Task<IActionResult> Reverse(
+        Guid accountingBookId,
+        Guid depreciationId,
+        [FromBody] DateOnly reversalDate,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Unauthorized();
+
+        var userIdValue =
+            User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? User.FindFirstValue("sub");
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized();
+
+        try
+        {
+            var result = await _reverseService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                depreciationId,
+                userId,
+                reversalDate,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {

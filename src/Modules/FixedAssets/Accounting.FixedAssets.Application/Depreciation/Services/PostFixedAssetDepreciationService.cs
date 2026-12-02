@@ -130,6 +130,7 @@ public sealed class PostFixedAssetDepreciationService
                     depreciation.DepreciationAmount,
                     depreciation.AccumulatedDepreciationBefore,
                     depreciation.AccumulatedDepreciationAfter,
+                    depreciation.UnitsProduced,
                     depreciation.JournalEntryId,
                     depreciation.Status,
                     depreciation.CreatedAtUtc,

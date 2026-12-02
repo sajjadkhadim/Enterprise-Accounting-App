@@ -18,6 +18,8 @@ public sealed class FixedAssetDepreciation
     public decimal AccumulatedDepreciationBefore { get; private set; }
     public decimal AccumulatedDepreciationAfter { get; private set; }
 
+    public decimal? UnitsProduced { get; private set; }
+
     public Guid? JournalEntryId { get; private set; }
 
     public DepreciationEntryStatus Status { get; private set; }
@@ -38,7 +40,8 @@ public sealed class FixedAssetDepreciation
         DateOnly periodStartDate,
         DateOnly periodEndDate,
         decimal depreciationAmount,
-        decimal accumulatedDepreciationBefore)
+        decimal accumulatedDepreciationBefore,
+        decimal? unitsProduced = null)
     {
         if (tenantId == Guid.Empty ||
             companyId == Guid.Empty ||
@@ -60,6 +63,11 @@ public sealed class FixedAssetDepreciation
             throw new ArgumentOutOfRangeException(
                 nameof(accumulatedDepreciationBefore));
 
+        if (unitsProduced.HasValue && unitsProduced.Value <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(unitsProduced),
+                "Units produced must be greater than zero.");
+
         Id = Guid.NewGuid();
         TenantId = tenantId;
         CompanyId = companyId;
@@ -75,6 +83,10 @@ public sealed class FixedAssetDepreciation
 
         AccumulatedDepreciationAfter = decimal.Round(
             AccumulatedDepreciationBefore + DepreciationAmount, 2);
+
+        UnitsProduced = unitsProduced.HasValue
+            ? decimal.Round(unitsProduced.Value, 4)
+            : null;
 
         Status = DepreciationEntryStatus.Draft;
         CreatedAtUtc = DateTime.UtcNow;

@@ -2188,3 +2188,11 @@ curl -X 'POST' \
   "createdAtUtc": "2026-12-02T10:49:15.0046648Z",
   "postedAtUtc": null
 }
+
+\[
+\text{Period Rate}=\frac{2\times\text{Months in Period}}{\text{Useful Life in Months}}
+\]
+
+\[
+\text{Depreciation}=\text{Opening Net Book Value}\times\text{Period Rate}
+\]

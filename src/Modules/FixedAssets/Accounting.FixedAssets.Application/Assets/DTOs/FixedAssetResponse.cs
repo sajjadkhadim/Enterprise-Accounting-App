@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
@@ -21,6 +22,8 @@ public sealed record FixedAssetResponse(
     DepreciationMethod DepreciationMethod,
     DepreciationFrequency DepreciationFrequency,
     int UsefulLifeMonths,
+    decimal? EstimatedTotalUnits,
+    string? ProductionUnitOfMeasure,
     FixedAssetStatus Status,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc);

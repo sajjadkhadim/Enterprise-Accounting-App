@@ -31,6 +31,9 @@ public sealed class FixedAsset
     public DepreciationFrequency DepreciationFrequency { get; private set; }
     public int UsefulLifeMonths { get; private set; }
 
+    public decimal? EstimatedTotalUnits { get; private set; }
+    public string? ProductionUnitOfMeasure { get; private set; }
+
     public FixedAssetStatus Status { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
@@ -127,6 +130,35 @@ public sealed class FixedAsset
         CreatedAtUtc = DateTime.UtcNow;
     }
 
+    public void ConfigureProductionCapacity(
+        decimal estimatedTotalUnits,
+        string productionUnitOfMeasure)
+    {
+        if (DepreciationMethod != DepreciationMethod.UnitsOfProduction)
+        {
+            throw new InvalidOperationException(
+                "Production capacity can only be configured for Units of Production assets.");
+        }
+
+        if (Status != FixedAssetStatus.Draft)
+        {
+            throw new InvalidOperationException(
+                "Production capacity can only be configured for draft assets.");
+        }
+
+        if (estimatedTotalUnits <= 0)
+            throw new ArgumentOutOfRangeException(nameof(estimatedTotalUnits));
+
+        EstimatedTotalUnits = decimal.Round(estimatedTotalUnits, 4);
+
+        ProductionUnitOfMeasure = NormalizeRequired(
+            productionUnitOfMeasure,
+            30,
+            nameof(productionUnitOfMeasure));
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void Capitalize(DateOnly capitalizationDate)
     {
         if (Status != FixedAssetStatus.Draft)
@@ -137,6 +169,14 @@ public sealed class FixedAsset
             capitalizationDate < AcquisitionDate)
             throw new ArgumentException(
                 "Capitalization date cannot precede acquisition date.");
+
+        if (DepreciationMethod == DepreciationMethod.UnitsOfProduction &&
+            (!EstimatedTotalUnits.HasValue ||
+             string.IsNullOrWhiteSpace(ProductionUnitOfMeasure)))
+        {
+            throw new InvalidOperationException(
+                "Production capacity and unit of measure must be configured before capitalization.");
+        }
 
         CapitalizationDate = capitalizationDate;
         Status = FixedAssetStatus.Active;
@@ -152,6 +192,8 @@ public sealed class FixedAsset
         if (amount <= 0)
             throw new ArgumentOutOfRangeException(nameof(amount));
 
+        amount = decimal.Round(amount, 2);
+
         var remainingDepreciableAmount =
             DepreciableAmount - AccumulatedDepreciation;
 
@@ -164,6 +206,34 @@ public sealed class FixedAsset
 
         if (AccumulatedDepreciation >= DepreciableAmount)
             Status = FixedAssetStatus.FullyDepreciated;
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void ReverseDepreciation(decimal amount)
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+            throw new InvalidOperationException(
+                "Depreciation can only be reversed for active or fully depreciated assets.");
+
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+
+        amount = decimal.Round(amount, 2);
+
+        if (amount > AccumulatedDepreciation)
+            throw new InvalidOperationException(
+                "Reversal cannot exceed accumulated depreciation.");
+
+        AccumulatedDepreciation = decimal.Round(
+            AccumulatedDepreciation - amount, 2);
+
+        if (Status == FixedAssetStatus.FullyDepreciated &&
+            AccumulatedDepreciation < DepreciableAmount)
+        {
+            Status = FixedAssetStatus.Active;
+        }
 
         UpdatedAtUtc = DateTime.UtcNow;
     }

@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Application.Assets.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 
@@ -21,7 +22,10 @@ public sealed class CapitalizeFixedAssetService
         CancellationToken cancellationToken = default)
     {
         var asset = await _repository.GetForUpdateAsync(
-            tenantId, companyId, accountingBookId, assetId,
+            tenantId,
+            companyId,
+            accountingBookId,
+            assetId,
             cancellationToken);
 
         if (asset is null)
@@ -50,6 +54,8 @@ public sealed class CapitalizeFixedAssetService
             asset.DepreciationMethod,
             asset.DepreciationFrequency,
             asset.UsefulLifeMonths,
+            asset.EstimatedTotalUnits,
+            asset.ProductionUnitOfMeasure,
             asset.Status,
             asset.CreatedAtUtc,
             asset.UpdatedAtUtc ?? asset.CreatedAtUtc);

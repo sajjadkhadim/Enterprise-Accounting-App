@@ -4,6 +4,7 @@ using Accounting.FixedAssets.Application.Depreciation.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Entities;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.GeneralLedger.Application.Journals.Services;
 using Accounting.GeneralLedger.Domain.Journals.Entities;
@@ -55,7 +56,8 @@ public sealed class CreateFixedAssetDepreciationService
             companyId == Guid.Empty ||
             accountingBookId == Guid.Empty ||
             userId == Guid.Empty)
-            throw new ArgumentException("Tenant, company, book, and user IDs are required.");
+            throw new ArgumentException(
+                "Tenant, company, book, and user IDs are required.");
 
         if (request.PeriodStartDate == default ||
             request.PeriodEndDate < request.PeriodStartDate)
@@ -72,11 +74,48 @@ public sealed class CreateFixedAssetDepreciationService
                     ct);
 
                 if (asset is null)
-                    throw new InvalidOperationException("Fixed asset was not found.");
+                    throw new InvalidOperationException(
+                        "Fixed asset was not found.");
 
                 if (asset.Status != Domain.Assets.Enums.FixedAssetStatus.Active)
                     throw new InvalidOperationException(
                         "Only active assets can receive depreciation.");
+
+                if (asset.DepreciationMethod == DepreciationMethod.UnitsOfProduction)
+                {
+                    if (!asset.EstimatedTotalUnits.HasValue ||
+                        asset.EstimatedTotalUnits.Value <= 0)
+                        throw new InvalidOperationException(
+                            "The asset's estimated production capacity is not configured.");
+
+                    if (!request.UnitsProduced.HasValue ||
+                        request.UnitsProduced.Value <= 0)
+                        throw new ArgumentException(
+                            "Units produced are required and must be greater than zero for Units of Production depreciation.");
+
+                    if (request.UnitsProduced.Value >
+                        asset.EstimatedTotalUnits.Value)
+                        throw new ArgumentException(
+                            "Units produced cannot exceed the asset's estimated total production capacity.");
+
+                    var previouslyRecordedUnits =
+                        await _depreciationRepository.GetTotalUnitsProducedAsync(
+                            tenantId,
+                            companyId,
+                            accountingBookId,
+                            asset.Id,
+                            ct);
+
+                    if (previouslyRecordedUnits + request.UnitsProduced.Value >
+                        asset.EstimatedTotalUnits.Value)
+                        throw new InvalidOperationException(
+                            "Cumulative production units would exceed the asset's estimated total production capacity.");
+                }
+                else if (request.UnitsProduced.HasValue)
+                {
+                    throw new ArgumentException(
+                        "Units produced can only be supplied for Units of Production depreciation.");
+                }
 
                 if (request.DepreciationAmount <= 0 ||
                     request.DepreciationAmount >
@@ -123,7 +162,8 @@ public sealed class CreateFixedAssetDepreciationService
                     request.PeriodStartDate,
                     request.PeriodEndDate,
                     request.DepreciationAmount,
-                    accumulatedBefore);
+                    accumulatedBefore,
+                    request.UnitsProduced);
 
                 var journalNumber = await _journalNumberGenerator.GenerateNextAsync(
                     tenantId,
@@ -176,7 +216,7 @@ public sealed class CreateFixedAssetDepreciationService
                     ct);
 
                 depreciation.AssociateJournalEntry(journal.Id);
-                
+
                 await _depreciationRepository.AddAsync(depreciation, ct);
                 await _depreciationRepository.SaveChangesAsync(ct);
 
@@ -188,6 +228,7 @@ public sealed class CreateFixedAssetDepreciationService
                     depreciation.DepreciationAmount,
                     depreciation.AccumulatedDepreciationBefore,
                     depreciation.AccumulatedDepreciationAfter,
+                    depreciation.UnitsProduced,
                     journal.Id,
                     depreciation.Status,
                     depreciation.CreatedAtUtc,

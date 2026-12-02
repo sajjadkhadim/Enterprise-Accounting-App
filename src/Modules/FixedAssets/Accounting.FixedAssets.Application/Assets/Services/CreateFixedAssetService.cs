@@ -1,7 +1,9 @@
+
 using Accounting.FixedAssets.Application.Assets.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
 namespace Accounting.FixedAssets.Application.Assets.Services;
 
@@ -60,6 +62,26 @@ public sealed class CreateFixedAssetService
             request.Description,
             request.SerialNumber);
 
+        if (request.DepreciationMethod == DepreciationMethod.UnitsOfProduction)
+        {
+            if (!request.EstimatedTotalUnits.HasValue ||
+                string.IsNullOrWhiteSpace(request.ProductionUnitOfMeasure))
+            {
+                throw new ArgumentException(
+                    "Estimated total units and production unit of measure are required for Units of Production depreciation.");
+            }
+
+            asset.ConfigureProductionCapacity(
+                request.EstimatedTotalUnits.Value,
+                request.ProductionUnitOfMeasure);
+        }
+        else if (request.EstimatedTotalUnits.HasValue ||
+                 !string.IsNullOrWhiteSpace(request.ProductionUnitOfMeasure))
+        {
+            throw new ArgumentException(
+                "Production capacity can only be supplied for Units of Production depreciation.");
+        }
+
         asset.Capitalize(request.CapitalizationDate);
 
         await _assetRepository.AddAsync(
@@ -87,6 +109,8 @@ public sealed class CreateFixedAssetService
             asset.DepreciationMethod,
             asset.DepreciationFrequency,
             asset.UsefulLifeMonths,
+            asset.EstimatedTotalUnits,
+            asset.ProductionUnitOfMeasure,
             asset.Status,
             asset.CreatedAtUtc,
             asset.UpdatedAtUtc ?? asset.CreatedAtUtc);

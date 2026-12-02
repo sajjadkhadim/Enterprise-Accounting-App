@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Application.Assets.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 
@@ -47,6 +48,8 @@ public sealed class GetFixedAssetService
             asset.DepreciationMethod,
             asset.DepreciationFrequency,
             asset.UsefulLifeMonths,
+            asset.EstimatedTotalUnits,
+            asset.ProductionUnitOfMeasure,
             asset.Status,
             asset.CreatedAtUtc,
             asset.UpdatedAtUtc ?? asset.CreatedAtUtc);

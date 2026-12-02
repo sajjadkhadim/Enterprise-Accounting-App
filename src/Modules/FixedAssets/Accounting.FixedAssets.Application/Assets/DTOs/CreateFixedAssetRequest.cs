@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
@@ -17,4 +18,6 @@ public sealed record CreateFixedAssetRequest(
     string CurrencyCode,
     DepreciationMethod DepreciationMethod,
     DepreciationFrequency DepreciationFrequency,
-    int UsefulLifeMonths);
+    int UsefulLifeMonths,
+    decimal? EstimatedTotalUnits = null,
+    string? ProductionUnitOfMeasure = null);

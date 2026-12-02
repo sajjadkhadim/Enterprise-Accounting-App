@@ -1,4 +1,6 @@
+
 using Accounting.FixedAssets.Domain.Depreciation.Entities;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -16,7 +18,10 @@ public sealed class FixedAssetDepreciationRepository
     }
 
     public Task<FixedAssetDepreciation?> GetByIdAsync(
-        Guid tenantId, Guid companyId, Guid accountingBookId, Guid depreciationId,
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid depreciationId,
         CancellationToken cancellationToken = default)
     {
         return _context.Set<FixedAssetDepreciation>().FirstOrDefaultAsync(
@@ -28,8 +33,12 @@ public sealed class FixedAssetDepreciationRepository
     }
 
     public Task<FixedAssetDepreciation?> GetByAssetAndPeriodAsync(
-        Guid tenantId, Guid companyId, Guid accountingBookId,
-        Guid assetId, DateOnly periodStartDate, DateOnly periodEndDate,
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid assetId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate,
         CancellationToken cancellationToken = default)
     {
         return _context.Set<FixedAssetDepreciation>().FirstOrDefaultAsync(
@@ -42,6 +51,25 @@ public sealed class FixedAssetDepreciationRepository
             cancellationToken);
     }
 
+    public Task<decimal> GetTotalUnitsProducedAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid assetId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == assetId &&
+                x.Status != DepreciationEntryStatus.Reversed &&
+                x.UnitsProduced.HasValue)
+            .Select(x => x.UnitsProduced!.Value)
+            .SumAsync(cancellationToken);
+    }
+
     public Task AddAsync(
         FixedAssetDepreciation depreciation,
         CancellationToken cancellationToken = default)
@@ -50,7 +78,8 @@ public sealed class FixedAssetDepreciationRepository
             .AddAsync(depreciation, cancellationToken).AsTask();
     }
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    public Task SaveChangesAsync(
+        CancellationToken cancellationToken = default)
     {
         return _context.SaveChangesAsync(cancellationToken);
     }

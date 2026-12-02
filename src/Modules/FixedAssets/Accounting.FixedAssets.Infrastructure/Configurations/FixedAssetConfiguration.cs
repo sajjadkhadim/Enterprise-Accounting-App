@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Categories.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -27,6 +28,15 @@ public sealed class FixedAssetConfiguration
             table.HasCheckConstraint(
                 "ck_fixed_assets_useful_life",
                 "useful_life_months > 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_assets_estimated_total_units",
+                "estimated_total_units IS NULL OR estimated_total_units > 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_assets_production_unit_of_measure",
+                "(estimated_total_units IS NULL AND production_unit_of_measure IS NULL) OR " +
+                "(estimated_total_units IS NOT NULL AND production_unit_of_measure IS NOT NULL)");
         });
 
         builder.HasKey(x => x.Id);
@@ -57,6 +67,12 @@ public sealed class FixedAssetConfiguration
         builder.Property(x => x.CurrencyCode)
             .HasMaxLength(3)
             .IsRequired();
+
+        builder.Property(x => x.EstimatedTotalUnits)
+            .HasPrecision(18, 4);
+
+        builder.Property(x => x.ProductionUnitOfMeasure)
+            .HasMaxLength(30);
 
         builder.Property(x => x.AcquisitionType)
             .IsRequired();

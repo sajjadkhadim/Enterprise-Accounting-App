@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Application.Depreciation.DTOs;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 
@@ -39,6 +40,7 @@ public sealed class GetFixedAssetDepreciationService
             depreciation.DepreciationAmount,
             depreciation.AccumulatedDepreciationBefore,
             depreciation.AccumulatedDepreciationAfter,
+            depreciation.UnitsProduced,
             depreciation.JournalEntryId,
             depreciation.Status,
             depreciation.CreatedAtUtc,

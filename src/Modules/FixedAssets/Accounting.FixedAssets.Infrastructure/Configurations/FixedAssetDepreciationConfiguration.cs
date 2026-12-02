@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Depreciation.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,10 @@ public sealed class FixedAssetDepreciationConfiguration
             table.HasCheckConstraint(
                 "ck_fixed_asset_depreciations_period",
                 "period_end_date >= period_start_date");
+
+            table.HasCheckConstraint(
+                "ck_fixed_asset_depreciations_units_produced",
+                "units_produced IS NULL OR units_produced > 0");
         });
 
         builder.HasKey(x => x.Id);
@@ -38,6 +43,9 @@ public sealed class FixedAssetDepreciationConfiguration
         builder.Property(x => x.AccumulatedDepreciationAfter)
             .HasPrecision(18, 2)
             .IsRequired();
+
+        builder.Property(x => x.UnitsProduced)
+            .HasPrecision(18, 4);
 
         builder.Property(x => x.Status)
             .IsRequired();

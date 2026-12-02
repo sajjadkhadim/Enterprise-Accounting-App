@@ -2997,11 +2997,21 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("description");
 
+                    b.Property<decimal?>("EstimatedTotalUnits")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("estimated_total_units");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
                         .HasColumnName("name");
+
+                    b.Property<string>("ProductionUnitOfMeasure")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("production_unit_of_measure");
 
                     b.Property<decimal>("ResidualValue")
                         .HasPrecision(18, 2)
@@ -3050,6 +3060,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_fixed_assets_accumulated_depreciation", "accumulated_depreciation >= 0 AND accumulated_depreciation <= acquisition_cost - residual_value");
 
                             t.HasCheckConstraint("ck_fixed_assets_acquisition_cost", "acquisition_cost > 0");
+
+                            t.HasCheckConstraint("ck_fixed_assets_estimated_total_units", "estimated_total_units IS NULL OR estimated_total_units > 0");
+
+                            t.HasCheckConstraint("ck_fixed_assets_production_unit_of_measure", "(estimated_total_units IS NULL AND production_unit_of_measure IS NULL) OR (estimated_total_units IS NOT NULL AND production_unit_of_measure IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_fixed_assets_residual_value", "residual_value >= 0 AND residual_value <= acquisition_cost");
 
@@ -3214,6 +3228,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
 
+                    b.Property<decimal?>("UnitsProduced")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("units_produced");
+
                     b.HasKey("Id")
                         .HasName("pk_fixed_asset_depreciations");
 
@@ -3234,6 +3253,8 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_fixed_asset_depreciations_amount", "depreciation_amount > 0");
 
                             t.HasCheckConstraint("ck_fixed_asset_depreciations_period", "period_end_date >= period_start_date");
+
+                            t.HasCheckConstraint("ck_fixed_asset_depreciations_units_produced", "units_produced IS NULL OR units_produced > 0");
                         });
                 });
 
