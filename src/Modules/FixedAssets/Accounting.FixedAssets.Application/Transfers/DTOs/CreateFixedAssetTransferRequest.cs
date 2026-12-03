@@ -1,3 +1,4 @@
+
 namespace Accounting.FixedAssets.Application.Transfers.DTOs;
 
 public sealed record CreateFixedAssetTransferRequest(
@@ -7,4 +8,5 @@ public sealed record CreateFixedAssetTransferRequest(
     DateOnly TransferDate,
     Guid? FromAccountingBookId,
     Guid? ToAccountingBookId,
+    Guid? ToCategoryId,
     string? Reason);

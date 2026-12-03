@@ -35,6 +35,11 @@ public static class DependencyInjection
         // Transfers
         services.AddScoped<CreateFixedAssetTransferService>();
         services.AddScoped<GetFixedAssetTransferService>();
+        services.AddScoped<SaveFixedAssetIntercompanySettingsService>();
+        services.AddScoped<GetFixedAssetIntercompanySettingsService>();
+        services.AddScoped<PostFixedAssetTransferService>();
+        services.AddScoped<CancelFixedAssetTransferService>();
+        services.AddScoped<UpdateFixedAssetTransferService>();
 
         return services;
     }

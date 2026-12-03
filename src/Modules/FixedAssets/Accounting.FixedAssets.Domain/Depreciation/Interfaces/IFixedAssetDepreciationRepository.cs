@@ -21,6 +21,12 @@ public interface IFixedAssetDepreciationRepository
         DateOnly periodEndDate,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasRecordsAfterDateAsync(
+        Guid tenantId,
+        Guid assetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default);
+
     Task<decimal> GetTotalUnitsProducedAsync(
         Guid tenantId,
         Guid companyId,

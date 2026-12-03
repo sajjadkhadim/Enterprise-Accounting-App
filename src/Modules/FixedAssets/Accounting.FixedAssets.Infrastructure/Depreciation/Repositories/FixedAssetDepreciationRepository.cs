@@ -51,6 +51,20 @@ public sealed class FixedAssetDepreciationRepository
             cancellationToken);
     }
 
+    public Task<bool> HasRecordsAfterDateAsync(
+        Guid tenantId,
+        Guid assetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>()
+            .AnyAsync(
+                x => x.TenantId == tenantId &&
+                     x.FixedAssetId == assetId &&
+                     x.PeriodEndDate > date,
+                cancellationToken);
+    }
+
     public Task<decimal> GetTotalUnitsProducedAsync(
         Guid tenantId,
         Guid companyId,

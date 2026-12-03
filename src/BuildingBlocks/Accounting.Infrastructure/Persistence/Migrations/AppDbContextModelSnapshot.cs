@@ -3355,7 +3355,7 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransfer", b =>
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetIntercompanySettings", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -3373,6 +3373,73 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("DueFromAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("due_from_account_id");
+
+                    b.Property<Guid>("DueToAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("due_to_account_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_intercompany_settings");
+
+                    b.HasIndex("TenantId", "DueFromAccountId")
+                        .HasDatabaseName("ix_fixed_asset_intercompany_settings_tenant_id_due_from_accoun");
+
+                    b.HasIndex("TenantId", "DueToAccountId")
+                        .HasDatabaseName("ix_fixed_asset_intercompany_settings_tenant_id_due_to_account_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_intercompany_settings_tenant_id_company_id_acco");
+
+                    b.ToTable("fixed_asset_intercompany_settings", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransfer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("DestinationJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_journal_entry_id");
+
+                    b.Property<Guid?>("DestinationReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_reversal_journal_entry_id");
 
                     b.Property<Guid>("FixedAssetId")
                         .HasColumnType("uuid")
@@ -3399,6 +3466,18 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("reason");
 
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at_utc");
+
+                    b.Property<Guid?>("SourceJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_journal_entry_id");
+
+                    b.Property<Guid?>("SourceReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_reversal_journal_entry_id");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -3410,6 +3489,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("ToAccountingBookId")
                         .HasColumnType("uuid")
                         .HasColumnName("to_accounting_book_id");
+
+                    b.Property<Guid?>("ToCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_category_id");
 
                     b.Property<Guid>("ToCompanyId")
                         .HasColumnType("uuid")
@@ -3424,6 +3507,12 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("FixedAssetId")
                         .HasDatabaseName("ix_fixed_asset_transfers_fixed_asset_id");
+
+                    b.HasIndex("ToCategoryId")
+                        .HasDatabaseName("ix_fixed_asset_transfers_to_category_id");
+
+                    b.HasIndex("TenantId", "FixedAssetId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_transfers_tenant_id_fixed_asset_id_status");
 
                     b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
                         .HasDatabaseName("ix_fixed_asset_transfers_tenant_id_company_id_accounting_book_");
@@ -4317,6 +4406,12 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_transfers_fixed_assets_fixed_asset_id");
+
+                    b.HasOne("Accounting.FixedAssets.Domain.Categories.Entities.FixedAssetCategory", null)
+                        .WithMany()
+                        .HasForeignKey("ToCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_fixed_asset_transfers_fixed_asset_categories_to_category_id");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.FiscalPeriods.Entities.FiscalPeriod", b =>

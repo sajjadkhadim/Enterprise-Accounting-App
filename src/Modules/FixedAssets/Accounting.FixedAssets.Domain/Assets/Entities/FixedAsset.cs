@@ -135,16 +135,12 @@ public sealed class FixedAsset
         string productionUnitOfMeasure)
     {
         if (DepreciationMethod != DepreciationMethod.UnitsOfProduction)
-        {
             throw new InvalidOperationException(
                 "Production capacity can only be configured for Units of Production assets.");
-        }
 
         if (Status != FixedAssetStatus.Draft)
-        {
             throw new InvalidOperationException(
                 "Production capacity can only be configured for draft assets.");
-        }
 
         if (estimatedTotalUnits <= 0)
             throw new ArgumentOutOfRangeException(nameof(estimatedTotalUnits));
@@ -180,6 +176,50 @@ public sealed class FixedAsset
 
         CapitalizationDate = capitalizationDate;
         Status = FixedAssetStatus.Active;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void TransferOwnership(
+        Guid newCompanyId,
+        Guid newAccountingBookId,
+        Guid newCategoryId,
+        DateOnly transferDate)
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+        {
+            throw new InvalidOperationException(
+                "Only active or fully depreciated assets can be transferred.");
+        }
+
+        if (newCompanyId == Guid.Empty ||
+            newAccountingBookId == Guid.Empty ||
+            newCategoryId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Destination company, accounting book, and category are required.");
+        }
+
+        if (newCompanyId == CompanyId &&
+            newAccountingBookId == AccountingBookId)
+        {
+            throw new InvalidOperationException(
+                "The destination must differ from the current company or accounting book.");
+        }
+
+        if (transferDate == default ||
+            transferDate < AcquisitionDate ||
+            (CapitalizationDate.HasValue &&
+             transferDate < CapitalizationDate.Value))
+        {
+            throw new ArgumentException(
+                "Transfer date cannot precede acquisition or capitalization date.");
+        }
+
+        CompanyId = newCompanyId;
+        AccountingBookId = newAccountingBookId;
+        CategoryId = newCategoryId;
+
         UpdatedAtUtc = DateTime.UtcNow;
     }
 

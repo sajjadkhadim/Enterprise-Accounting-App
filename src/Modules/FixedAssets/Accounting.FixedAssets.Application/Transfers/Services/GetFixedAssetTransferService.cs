@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Application.Transfers.DTOs;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 
@@ -32,17 +33,24 @@ public sealed class GetFixedAssetTransferService
                 "Fixed asset transfer was not found.");
 
         return new FixedAssetTransferResponse(
-            transfer.Id,
-            transfer.FixedAssetId,
-            transfer.FromCompanyId,
-            transfer.ToCompanyId,
-            transfer.FromAccountingBookId,
-            transfer.ToAccountingBookId,
-            transfer.TransferDate,
-            transfer.Reason,
-            transfer.Status,
-            transfer.JournalEntryId,
-            transfer.CreatedAtUtc,
-            transfer.PostedAtUtc);
+      transfer.Id,
+      transfer.FixedAssetId,
+      transfer.FromCompanyId,
+      transfer.ToCompanyId,
+      transfer.FromAccountingBookId,
+      transfer.ToAccountingBookId,
+      transfer.ToCategoryId,
+      transfer.TransferDate,
+      transfer.Reason,
+      transfer.Status,
+      transfer.JournalEntryId,
+      transfer.SourceJournalEntryId,
+      transfer.DestinationJournalEntryId,
+      transfer.SourceReversalJournalEntryId,
+      transfer.DestinationReversalJournalEntryId,
+      transfer.CreatedAtUtc,
+      transfer.PostedAtUtc,
+      transfer.ReversedAtUtc,
+      transfer.CancelledAtUtc);
     }
 }

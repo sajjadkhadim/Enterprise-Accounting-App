@@ -26,7 +26,10 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetDepreciationRepository, FixedAssetDepreciationRepository>();
         services.AddScoped<IFixedAssetDisposalRepository, FixedAssetDisposalRepository>();
         services.AddScoped<IFixedAssetTransferRepository, FixedAssetTransferRepository>();
-
+        services.AddScoped<IFixedAssetTransferAccountingBookRepository, FixedAssetTransferAccountingBookRepository>();
+        services.AddScoped<IFixedAssetIntercompanySettingsRepository, FixedAssetIntercompanySettingsRepository>();
+        services.AddScoped<IFixedAssetTransferAccountRepository, FixedAssetTransferAccountRepository>();
+        
         return services;
     }
 }

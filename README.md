@@ -74,7 +74,7 @@
   "isActive": true,
   "createdAtUtc": "2026-12-02T10:42:36.4703793Z"
 }
-# COA Main
+# COA Main for Source Company 
 {
   "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
   "name": "Main Chart of Accounts",
@@ -89,6 +89,22 @@
   "description": "Primary chart of accounts for Demo Trading LLC",
   "isActive": true,
   "createdAtUtc": "2026-11-26T09:06:52.3122197Z"
+}
+# COA Main for Destination Company
+{
+  "accountingBookId": "03b220c6-7e93-4bc7-a7eb-9d8c98063a47",
+  "name": "Main Chart of Accounts",
+  "code": "COA-MAIN",
+  "description": "Primary chart of accounts for Test Subsidiary LLC"
+}
+{
+  "id": "0a7dee39-e04e-45c6-beaf-ba3d46c2f6ad",
+  "accountingBookId": "03b220c6-7e93-4bc7-a7eb-9d8c98063a47",
+  "name": "Main Chart of Accounts",
+  "code": "COA-MAIN",
+  "description": "Primary chart of accounts for Test Subsidiary LLC",
+  "isActive": true,
+  "createdAtUtc": "2026-12-03T06:03:05.4306628Z"
 }
 # Account
 {
@@ -2196,3 +2212,31 @@ curl -X 'POST' \
 \[
 \text{Depreciation}=\text{Opening Net Book Value}\times\text{Period Rate}
 \]
+
+#### Inter Company Settings
+
+Due From: 1300 – Accounts Receivable Control
+
+Due To: 2100 – Accounts Payable
+
+curl -X 'PUT' \
+  'http://localhost:5030/api/fixed-assets/intercompany-settings/a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "dueFromAccountId": "07b2c9dc-2180-4bae-91cb-6ef00cfc7fec",
+  "dueToAccountId": "a51c6c04-0d6e-402b-a971-e70158505449"
+}'
+{
+  "id": "ca5da79a-8c43-42cb-bef1-912e6956b903",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "dueFromAccountId": "07b2c9dc-2180-4bae-91cb-6ef00cfc7fec",
+  "dueToAccountId": "a51c6c04-0d6e-402b-a971-e70158505449",
+  "isActive": true,
+  "createdAtUtc": "2026-12-03T06:45:37.204185Z",
+  "updatedAtUtc": null
+}
+
