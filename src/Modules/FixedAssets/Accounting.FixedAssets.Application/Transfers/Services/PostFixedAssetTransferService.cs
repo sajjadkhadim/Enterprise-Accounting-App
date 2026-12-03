@@ -92,9 +92,9 @@ public sealed class PostFixedAssetTransferService
                     throw new InvalidOperationException(
                         "Fixed asset transfer was not found.");
 
-                if (transfer.Status != FixedAssetTransferStatus.Draft)
+                if (transfer.Status != FixedAssetTransferStatus.Approved)
                     throw new InvalidOperationException(
-                        "Only draft transfers can be posted.");
+                        "Only approved transfers can be posted.");
 
                 if (postingDate != transfer.TransferDate)
                     throw new InvalidOperationException(

@@ -1,4 +1,3 @@
-
 namespace Accounting.FixedAssets.Domain.Transfers.Enums;
 
 public enum FixedAssetTransferAuditAction
@@ -7,5 +6,8 @@ public enum FixedAssetTransferAuditAction
     DestinationCategoryUpdated = 2,
     Cancelled = 3,
     Posted = 4,
-    Reversed = 5
+    Reversed = 5,
+    SubmittedForApproval = 6,
+    Approved = 7,
+    Rejected = 8
 }

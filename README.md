@@ -2242,11 +2242,11 @@ curl -X 'PUT' \
 
 #### Transfer approval workflow.
 
-
+Done, tested
 
 ## Approval configuration and authorization limits.
 
-
+Done, tested with different users
 
 ## Asset revaluation and impairment.
 

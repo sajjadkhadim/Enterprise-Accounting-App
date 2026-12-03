@@ -22,6 +22,11 @@ public sealed class FixedAssetTransfersController : ControllerBase
     private readonly ReverseFixedAssetTransferService _reverseService;
     private readonly GetFixedAssetTransferAuditHistoryService _auditHistoryService;
     private readonly ExportFixedAssetTransferAuditHistoryService _exportAuditHistoryService;
+
+    private readonly SubmitFixedAssetTransferForApprovalService _submitApprovalService;
+    private readonly ApproveFixedAssetTransferService _approveService;
+    private readonly RejectFixedAssetTransferService _rejectService;
+
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -34,6 +39,9 @@ public sealed class FixedAssetTransfersController : ControllerBase
         ReverseFixedAssetTransferService reverseService,
         GetFixedAssetTransferAuditHistoryService auditHistoryService,
         ExportFixedAssetTransferAuditHistoryService exportAuditHistoryService,
+        SubmitFixedAssetTransferForApprovalService submitApprovalService,
+        ApproveFixedAssetTransferService approveService,
+        RejectFixedAssetTransferService rejectService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -45,8 +53,23 @@ public sealed class FixedAssetTransfersController : ControllerBase
         _reverseService = reverseService;
         _auditHistoryService = auditHistoryService;
         _exportAuditHistoryService = exportAuditHistoryService;
+
+        _submitApprovalService = submitApprovalService;
+        _approveService = approveService;
+        _rejectService = rejectService;
+
         _tenantContext = tenantContext;
         _companyContext = companyContext;
+    }
+
+    private bool HasSelectedContext =>
+        _tenantContext.HasTenant && _companyContext.HasCompany;
+
+    private bool TryGetUserId(out Guid userId)
+    {
+        return Guid.TryParse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier),
+            out userId);
     }
 
     [HttpPost]
@@ -55,12 +78,10 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromBody] CreateFixedAssetTransferRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetUserId(out var userId))
             return Unauthorized("The authenticated user ID is missing or invalid.");
 
         try
@@ -94,7 +115,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
         Guid transferId,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
         try
@@ -121,12 +142,10 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromBody] UpdateFixedAssetTransferRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetUserId(out var userId))
             return Unauthorized("The authenticated user ID is missing or invalid.");
 
         try
@@ -152,18 +171,135 @@ public sealed class FixedAssetTransfersController : ControllerBase
         }
     }
 
+    [HttpPost("{accountingBookId:guid}/{transferId:guid}/submit-for-approval")]
+    public async Task<IActionResult> SubmitForApproval(
+        Guid accountingBookId,
+        Guid transferId,
+        CancellationToken cancellationToken)
+    {
+        if (!HasSelectedContext)
+            return BadRequest("A tenant and company must be selected.");
+
+        if (!TryGetUserId(out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
+        try
+        {
+            await _submitApprovalService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                userId,
+                cancellationToken);
+
+            return Ok(new
+            {
+                TransferId = transferId,
+                Status = FixedAssetTransferStatus.PendingApproval,
+                Message = "Fixed asset transfer submitted for approval."
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{accountingBookId:guid}/{transferId:guid}/approve")]
+    public async Task<IActionResult> Approve(
+        Guid accountingBookId,
+        Guid transferId,
+        CancellationToken cancellationToken)
+    {
+        if (!HasSelectedContext)
+            return BadRequest("A tenant and company must be selected.");
+
+        if (!TryGetUserId(out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
+        try
+        {
+            await _approveService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                userId,
+                cancellationToken);
+
+            return Ok(new
+            {
+                TransferId = transferId,
+                Status = FixedAssetTransferStatus.Approved,
+                Message = "Fixed asset transfer approved successfully."
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{accountingBookId:guid}/{transferId:guid}/reject")]
+    public async Task<IActionResult> Reject(
+        Guid accountingBookId,
+        Guid transferId,
+        [FromBody] RejectFixedAssetTransferRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!HasSelectedContext)
+            return BadRequest("A tenant and company must be selected.");
+
+        if (!TryGetUserId(out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
+        try
+        {
+            await _rejectService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                userId,
+                request.RejectionReason,
+                cancellationToken);
+
+            return Ok(new
+            {
+                TransferId = transferId,
+                Status = FixedAssetTransferStatus.Rejected,
+                Message = "Fixed asset transfer rejected."
+            });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpPost("{accountingBookId:guid}/{transferId:guid}/cancel")]
     public async Task<IActionResult> Cancel(
         Guid accountingBookId,
         Guid transferId,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetUserId(out var userId))
             return Unauthorized("The authenticated user ID is missing or invalid.");
 
         try
@@ -191,12 +327,10 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromBody] PostFixedAssetTransferRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetUserId(out var userId))
             return Unauthorized("The authenticated user ID is missing or invalid.");
 
         try
@@ -229,12 +363,10 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromBody] ReverseFixedAssetTransferRequest request,
         CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetUserId(out var userId))
             return Unauthorized("The authenticated user ID is missing or invalid.");
 
         try
@@ -268,8 +400,6 @@ public sealed class FixedAssetTransfersController : ControllerBase
         }
     }
 
-
-
     [HttpGet("{accountingBookId:guid}/{transferId:guid}/audit-history")]
     public async Task<IActionResult> GetAuditHistory(
         Guid accountingBookId,
@@ -281,7 +411,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromQuery] DateTime? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
         try
@@ -310,7 +440,6 @@ public sealed class FixedAssetTransfersController : ControllerBase
         }
     }
 
-
     [HttpGet("{accountingBookId:guid}/{transferId:guid}/audit-history/export")]
     public async Task<IActionResult> ExportAuditHistory(
         Guid accountingBookId,
@@ -320,7 +449,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
         [FromQuery] DateTime? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        if (!HasSelectedContext)
             return BadRequest("A tenant and company must be selected.");
 
         try
@@ -352,5 +481,4 @@ public sealed class FixedAssetTransfersController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
-
 }

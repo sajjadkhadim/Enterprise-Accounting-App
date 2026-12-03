@@ -4,7 +4,7 @@ using Accounting.FixedAssets.Domain.Transfers.Enums;
 
 namespace Accounting.FixedAssets.Domain.Transfers.Entities;
 
-public sealed class FixedAssetTransfer: TenantEntity
+public sealed class FixedAssetTransfer : TenantEntity
 {
     public Guid CompanyId { get; private set; }
     public Guid AccountingBookId { get; private set; }
@@ -51,10 +51,9 @@ public sealed class FixedAssetTransfer: TenantEntity
         Guid? toAccountingBookId = null,
         Guid? toCategoryId = null,
         string? reason = null,
-        Guid? fromCategoryId = null) 
+        Guid? fromCategoryId = null)
         : base(tenantId)
     {
-
         if (companyId == Guid.Empty)
             throw new ArgumentException("Company ID is required.");
 
@@ -120,13 +119,48 @@ public sealed class FixedAssetTransfer: TenantEntity
         CreatedAtUtc = DateTime.UtcNow;
     }
 
+    public void SubmitForApproval()
+    {
+        if (Status != FixedAssetTransferStatus.Draft)
+            throw new InvalidOperationException(
+                "Only draft transfers can be submitted for approval.");
+
+        Status = FixedAssetTransferStatus.PendingApproval;
+    }
+
+    public void Approve()
+    {
+        if (Status != FixedAssetTransferStatus.PendingApproval)
+            throw new InvalidOperationException(
+                "Only transfers pending approval can be approved.");
+
+        Status = FixedAssetTransferStatus.Approved;
+    }
+
+    public void Reject(string reason)
+    {
+        if (Status != FixedAssetTransferStatus.PendingApproval)
+            throw new InvalidOperationException(
+                "Only transfers pending approval can be rejected.");
+
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException(
+                "A rejection reason is required.");
+
+        if (reason.Trim().Length > 1000)
+            throw new ArgumentException(
+                "Rejection reason cannot exceed 1000 characters.");
+
+        Status = FixedAssetTransferStatus.Rejected;
+    }
+
     public void Post(
         Guid sourceJournalEntryId,
         Guid destinationJournalEntryId)
     {
-        if (Status != FixedAssetTransferStatus.Draft)
+        if (Status != FixedAssetTransferStatus.Approved)
             throw new InvalidOperationException(
-                "Only draft transfers can be posted.");
+                "Only approved transfers can be posted.");
 
         if (sourceJournalEntryId == Guid.Empty ||
             destinationJournalEntryId == Guid.Empty)
@@ -173,24 +207,33 @@ public sealed class FixedAssetTransfer: TenantEntity
 
     public void Cancel()
     {
-        if (Status != FixedAssetTransferStatus.Draft)
+        if (Status != FixedAssetTransferStatus.Draft &&
+            Status != FixedAssetTransferStatus.PendingApproval)
             throw new InvalidOperationException(
-                "Only draft transfers can be cancelled.");
+                "Only draft or pending approval transfers can be cancelled.");
 
         Status = FixedAssetTransferStatus.Cancelled;
         CancelledAtUtc = DateTime.UtcNow;
     }
-
+    // Draft → PendingApproval → Rejected → Draft → PendingApproval → Approved → Posted
     public void UpdateDestinationCategory(Guid toCategoryId)
     {
-        if (Status != FixedAssetTransferStatus.Draft)
+        if (Status != FixedAssetTransferStatus.Draft &&
+            Status != FixedAssetTransferStatus.Rejected)
+        {
             throw new InvalidOperationException(
-                "Only draft transfers can be updated.");
+                "Only draft or rejected transfers can be modified.");
+        }
 
         if (toCategoryId == Guid.Empty)
             throw new ArgumentException(
-                "Destination asset category is required.");
+                "Destination category is required.");
 
         ToCategoryId = toCategoryId;
+
+        // A revised rejected transfer returns to Draft
+        // and can be submitted for approval again.
+        if (Status == FixedAssetTransferStatus.Rejected)
+            Status = FixedAssetTransferStatus.Draft;
     }
 }
