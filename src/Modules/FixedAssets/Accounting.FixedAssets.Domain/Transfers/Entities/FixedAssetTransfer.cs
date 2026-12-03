@@ -1,12 +1,11 @@
 
+using Accounting.Domain.Common.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 
 namespace Accounting.FixedAssets.Domain.Transfers.Entities;
 
-public sealed class FixedAssetTransfer
+public sealed class FixedAssetTransfer: TenantEntity
 {
-    public Guid Id { get; private set; }
-    public Guid TenantId { get; private set; }
     public Guid CompanyId { get; private set; }
     public Guid AccountingBookId { get; private set; }
     public Guid FixedAssetId { get; private set; }
@@ -16,6 +15,8 @@ public sealed class FixedAssetTransfer
 
     public Guid? FromAccountingBookId { get; private set; }
     public Guid? ToAccountingBookId { get; private set; }
+
+    public Guid? FromCategoryId { get; private set; }
     public Guid? ToCategoryId { get; private set; }
 
     public DateOnly TransferDate { get; private set; }
@@ -23,14 +24,11 @@ public sealed class FixedAssetTransfer
 
     public FixedAssetTransferStatus Status { get; private set; }
 
-    // Legacy reference retained for backward compatibility.
     public Guid? JournalEntryId { get; private set; }
 
-    // Original transfer journals.
     public Guid? SourceJournalEntryId { get; private set; }
     public Guid? DestinationJournalEntryId { get; private set; }
 
-    // Reversal journals.
     public Guid? SourceReversalJournalEntryId { get; private set; }
     public Guid? DestinationReversalJournalEntryId { get; private set; }
 
@@ -52,10 +50,10 @@ public sealed class FixedAssetTransfer
         Guid? fromAccountingBookId = null,
         Guid? toAccountingBookId = null,
         Guid? toCategoryId = null,
-        string? reason = null)
+        string? reason = null,
+        Guid? fromCategoryId = null) 
+        : base(tenantId)
     {
-        if (tenantId == Guid.Empty)
-            throw new ArgumentException("Tenant ID is required.");
 
         if (companyId == Guid.Empty)
             throw new ArgumentException("Company ID is required.");
@@ -88,6 +86,10 @@ public sealed class FixedAssetTransfer
             throw new ArgumentException(
                 "Destination fixed asset category is required.");
 
+        if (fromCategoryId == Guid.Empty)
+            throw new ArgumentException(
+                "Source fixed asset category cannot be empty.");
+
         if (transferDate == default)
             throw new ArgumentException("Transfer date is required.");
 
@@ -96,8 +98,6 @@ public sealed class FixedAssetTransfer
             throw new ArgumentException(
                 "Transfer reason cannot exceed 500 characters.");
 
-        Id = Guid.NewGuid();
-        TenantId = tenantId;
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
         FixedAssetId = fixedAssetId;
@@ -107,6 +107,8 @@ public sealed class FixedAssetTransfer
 
         FromAccountingBookId = fromAccountingBookId;
         ToAccountingBookId = toAccountingBookId;
+
+        FromCategoryId = fromCategoryId;
         ToCategoryId = toCategoryId;
 
         TransferDate = transferDate;
@@ -137,8 +139,6 @@ public sealed class FixedAssetTransfer
 
         SourceJournalEntryId = sourceJournalEntryId;
         DestinationJournalEntryId = destinationJournalEntryId;
-
-        // Preserve the legacy reference as the source journal.
         JournalEntryId = sourceJournalEntryId;
 
         Status = FixedAssetTransferStatus.Posted;
@@ -159,7 +159,7 @@ public sealed class FixedAssetTransfer
                 "Both reversal journal entry IDs are required.");
 
         if (sourceReversalJournalEntryId ==
-                destinationReversalJournalEntryId)
+            destinationReversalJournalEntryId)
             throw new ArgumentException(
                 "Source and destination reversal journals must be different.");
 

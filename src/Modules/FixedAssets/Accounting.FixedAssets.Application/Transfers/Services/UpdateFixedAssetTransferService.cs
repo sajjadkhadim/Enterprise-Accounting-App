@@ -1,5 +1,8 @@
+
 using Accounting.Application.Abstractions;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
+using Accounting.FixedAssets.Domain.Transfers.Entities;
+using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 
@@ -9,15 +12,18 @@ public sealed class UpdateFixedAssetTransferService
 {
     private readonly IFixedAssetTransferRepository _transferRepository;
     private readonly IFixedAssetCategoryRepository _categoryRepository;
+    private readonly IFixedAssetTransferAuditLogRepository _auditLogRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public UpdateFixedAssetTransferService(
         IFixedAssetTransferRepository transferRepository,
         IFixedAssetCategoryRepository categoryRepository,
+        IFixedAssetTransferAuditLogRepository auditLogRepository,
         IUnitOfWork unitOfWork)
     {
         _transferRepository = transferRepository;
         _categoryRepository = categoryRepository;
+        _auditLogRepository = auditLogRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -26,10 +32,14 @@ public sealed class UpdateFixedAssetTransferService
         Guid companyId,
         Guid accountingBookId,
         Guid transferId,
+        Guid userId,
         UpdateFixedAssetTransferRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID is required.");
 
         if (request.ToCategoryId == Guid.Empty)
             throw new ArgumentException(
@@ -68,7 +78,24 @@ public sealed class UpdateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "Destination asset category is inactive.");
 
+                var previousCategoryId = transfer.ToCategoryId;
+
                 transfer.UpdateDestinationCategory(category.Id);
+
+                var auditLog = new FixedAssetTransferAuditLog(
+                    tenantId: tenantId,
+                    transferId: transfer.Id,
+                    action: FixedAssetTransferAuditAction.DestinationCategoryUpdated,
+                    performedByUserId: userId,
+                    reason: transfer.Reason,
+                    previousCompanyId: transfer.FromCompanyId,
+                    newCompanyId: transfer.ToCompanyId,
+                    previousAccountingBookId: transfer.FromAccountingBookId,
+                    newAccountingBookId: transfer.ToAccountingBookId,
+                    previousCategoryId: previousCategoryId,
+                    newCategoryId: category.Id);
+
+                await _auditLogRepository.AddAsync(auditLog, ct);
 
                 await _transferRepository.SaveChangesAsync(ct);
 

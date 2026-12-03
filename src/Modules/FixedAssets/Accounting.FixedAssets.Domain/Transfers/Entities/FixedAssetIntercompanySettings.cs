@@ -1,10 +1,10 @@
 
+using Accounting.Domain.Common.Entities;
+
 namespace Accounting.FixedAssets.Domain.Transfers.Entities;
 
-public sealed class FixedAssetIntercompanySettings
+public sealed class FixedAssetIntercompanySettings : TenantEntity
 {
-    public Guid Id { get; private set; }
-    public Guid TenantId { get; private set; }
     public Guid CompanyId { get; private set; }
     public Guid AccountingBookId { get; private set; }
 
@@ -25,10 +25,9 @@ public sealed class FixedAssetIntercompanySettings
         Guid companyId,
         Guid accountingBookId,
         Guid dueFromAccountId,
-        Guid dueToAccountId)
+        Guid dueToAccountId) 
+        : base(tenantId)
     {
-        if (tenantId == Guid.Empty)
-            throw new ArgumentException("Tenant is required.");
 
         if (companyId == Guid.Empty)
             throw new ArgumentException("Company is required.");
@@ -44,8 +43,6 @@ public sealed class FixedAssetIntercompanySettings
             throw new ArgumentException(
                 "Due-from and due-to accounts must be different.");
 
-        Id = Guid.NewGuid();
-        TenantId = tenantId;
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
         DueFromAccountId = dueFromAccountId;

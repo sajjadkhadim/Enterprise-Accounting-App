@@ -6,6 +6,7 @@ using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Entities;
+using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 
 namespace Accounting.FixedAssets.Application.Transfers.Services;
@@ -19,6 +20,7 @@ public sealed class CreateFixedAssetTransferService
     private readonly IFixedAssetDepreciationRepository _depreciationRepository;
     private readonly IFixedAssetIntercompanySettingsRepository _intercompanySettingsRepository;
     private readonly IFixedAssetTransferAccountRepository _accountRepository;
+    private readonly IFixedAssetTransferAuditLogRepository _auditLogRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public CreateFixedAssetTransferService(
@@ -29,6 +31,7 @@ public sealed class CreateFixedAssetTransferService
         IFixedAssetDepreciationRepository depreciationRepository,
         IFixedAssetIntercompanySettingsRepository intercompanySettingsRepository,
         IFixedAssetTransferAccountRepository accountRepository,
+        IFixedAssetTransferAuditLogRepository auditLogRepository,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
@@ -38,6 +41,7 @@ public sealed class CreateFixedAssetTransferService
         _depreciationRepository = depreciationRepository;
         _intercompanySettingsRepository = intercompanySettingsRepository;
         _accountRepository = accountRepository;
+        _auditLogRepository = auditLogRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -45,9 +49,13 @@ public sealed class CreateFixedAssetTransferService
         Guid tenantId,
         Guid companyId,
         Guid accountingBookId,
+        Guid userId,
         CreateFixedAssetTransferRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID is required.");
+
         return _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -90,7 +98,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "The destination accounting book was not found, is inactive, or does not belong to the destination company.");
 
-                // Validate source intercompany settings.
                 var sourceSettings =
                     await _intercompanySettingsRepository.GetByCompanyAndBookAsync(
                         tenantId,
@@ -102,7 +109,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "Active intercompany settings must be configured for the source company and accounting book.");
 
-                // Validate destination intercompany settings.
                 var destinationSettings =
                     await _intercompanySettingsRepository.GetByCompanyAndBookAsync(
                         tenantId,
@@ -114,7 +120,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "Active intercompany settings must be configured for the destination company and accounting book.");
 
-                // Revalidate both source accounts.
                 var sourceDueFromValid =
                     await _accountRepository.IsValidPostingAccountAsync(
                         tenantId,
@@ -139,7 +144,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "The source company's due-to account is inactive, invalid, or not a posting account.");
 
-                // Revalidate both destination accounts.
                 var destinationDueFromValid =
                     await _accountRepository.IsValidPostingAccountAsync(
                         tenantId,
@@ -164,7 +168,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "The destination company's due-to account is inactive, invalid, or not a posting account.");
 
-                // Validate destination category.
                 var destinationCategory =
                     await _categoryRepository.GetByIdAsync(
                         tenantId,
@@ -181,7 +184,6 @@ public sealed class CreateFixedAssetTransferService
                     throw new InvalidOperationException(
                         "The destination fixed asset category is inactive.");
 
-                // Lock and validate the asset.
                 var asset = await _assetRepository.GetForUpdateAsync(
                     tenantId,
                     companyId,
@@ -250,9 +252,26 @@ public sealed class CreateFixedAssetTransferService
                     request.FromAccountingBookId,
                     request.ToAccountingBookId,
                     request.ToCategoryId,
-                    request.Reason);
+                    request.Reason,
+                    asset.CategoryId);
 
                 await _transferRepository.AddAsync(transfer, ct);
+
+                var auditLog = new FixedAssetTransferAuditLog(
+                    tenantId: tenantId,
+                    transferId: transfer.Id,
+                    action: FixedAssetTransferAuditAction.Created,
+                    performedByUserId: userId,
+                    reason: transfer.Reason,
+                    previousCompanyId: companyId,
+                    newCompanyId: request.ToCompanyId,
+                    previousAccountingBookId: accountingBookId,
+                    newAccountingBookId: destinationBookId,
+                    previousCategoryId: asset.CategoryId,
+                    newCategoryId: destinationCategoryId);
+
+                await _auditLogRepository.AddAsync(auditLog, ct);
+
                 await _transferRepository.SaveChangesAsync(ct);
 
                 return new FixedAssetTransferResponse(

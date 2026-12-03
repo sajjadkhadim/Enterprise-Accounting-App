@@ -8,6 +8,7 @@ using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
 using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
+using Accounting.FixedAssets.Infrastructure.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,7 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetTransferAccountingBookRepository, FixedAssetTransferAccountingBookRepository>();
         services.AddScoped<IFixedAssetIntercompanySettingsRepository, FixedAssetIntercompanySettingsRepository>();
         services.AddScoped<IFixedAssetTransferAccountRepository, FixedAssetTransferAccountRepository>();
-        
+        services.AddScoped<IFixedAssetTransferAuditLogRepository, FixedAssetTransferAuditLogRepository>();
         return services;
     }
 }

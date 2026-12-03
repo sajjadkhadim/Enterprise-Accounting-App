@@ -2240,3 +2240,40 @@ curl -X 'PUT' \
   "updatedAtUtc": null
 }
 
+#### Transfer approval workflow.
+
+
+
+## Approval configuration and authorization limits.
+
+
+
+## Asset revaluation and impairment.
+
+
+
+## Physical verification.
+
+
+
+## Tax depreciation.
+
+
+
+## Asset reporting and analytics.
+
+
+
+## Lease management.
+
+
+
+## Maintenance management.
+
+
+
+## Insurance management.
+
+
+
+## Bulk import/export and integrations.

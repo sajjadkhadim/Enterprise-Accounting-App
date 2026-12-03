@@ -21,6 +21,11 @@ public interface IFixedAssetDepreciationRepository
         DateOnly periodEndDate,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<FixedAssetDepreciation>> GetDraftsForUpdateAsync(
+        Guid tenantId,
+        Guid fixedAssetId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> HasRecordsAfterDateAsync(
         Guid tenantId,
         Guid assetId,

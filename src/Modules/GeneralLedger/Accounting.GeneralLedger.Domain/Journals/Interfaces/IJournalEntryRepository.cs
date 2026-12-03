@@ -17,6 +17,11 @@ public interface IJournalEntryRepository
         string journalNumber,
         CancellationToken cancellationToken = default);
 
+    Task<JournalEntry?> GetForUpdateAsync(
+        Guid journalEntryId,
+        Guid tenantId,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         JournalEntry journal,
         CancellationToken cancellationToken = default);

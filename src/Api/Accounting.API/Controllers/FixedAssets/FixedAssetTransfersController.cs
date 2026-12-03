@@ -3,6 +3,7 @@ using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
 using Accounting.FixedAssets.Application.Transfers.Services;
+using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +19,9 @@ public sealed class FixedAssetTransfersController : ControllerBase
     private readonly CancelFixedAssetTransferService _cancelService;
     private readonly PostFixedAssetTransferService _postService;
     private readonly UpdateFixedAssetTransferService _updateService;
+    private readonly ReverseFixedAssetTransferService _reverseService;
+    private readonly GetFixedAssetTransferAuditHistoryService _auditHistoryService;
+    private readonly ExportFixedAssetTransferAuditHistoryService _exportAuditHistoryService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -27,6 +31,9 @@ public sealed class FixedAssetTransfersController : ControllerBase
         CancelFixedAssetTransferService cancelService,
         PostFixedAssetTransferService postService,
         UpdateFixedAssetTransferService updateService,
+        ReverseFixedAssetTransferService reverseService,
+        GetFixedAssetTransferAuditHistoryService auditHistoryService,
+        ExportFixedAssetTransferAuditHistoryService exportAuditHistoryService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -35,6 +42,9 @@ public sealed class FixedAssetTransfersController : ControllerBase
         _cancelService = cancelService;
         _postService = postService;
         _updateService = updateService;
+        _reverseService = reverseService;
+        _auditHistoryService = auditHistoryService;
+        _exportAuditHistoryService = exportAuditHistoryService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -48,12 +58,18 @@ public sealed class FixedAssetTransfersController : ControllerBase
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return BadRequest("A tenant and company must be selected.");
 
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
         try
         {
             var result = await _createService.ExecuteAsync(
                 _tenantContext.TenantId!.Value,
                 _companyContext.CompanyId!.Value,
                 accountingBookId,
+                userId,
                 request,
                 cancellationToken);
 
@@ -108,6 +124,11 @@ public sealed class FixedAssetTransfersController : ControllerBase
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return BadRequest("A tenant and company must be selected.");
 
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
         try
         {
             await _updateService.ExecuteAsync(
@@ -115,6 +136,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
                 _companyContext.CompanyId!.Value,
                 accountingBookId,
                 transferId,
+                userId,
                 request,
                 cancellationToken);
 
@@ -139,6 +161,11 @@ public sealed class FixedAssetTransfersController : ControllerBase
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return BadRequest("A tenant and company must be selected.");
 
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
         try
         {
             await _cancelService.ExecuteAsync(
@@ -146,6 +173,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
                 _companyContext.CompanyId!.Value,
                 accountingBookId,
                 transferId,
+                userId,
                 cancellationToken);
 
             return NoContent();
@@ -193,4 +221,136 @@ public sealed class FixedAssetTransfersController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    [HttpPost("{accountingBookId:guid}/{transferId:guid}/reverse")]
+    public async Task<IActionResult> Reverse(
+        Guid accountingBookId,
+        Guid transferId,
+        [FromBody] ReverseFixedAssetTransferRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userIdValue, out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
+        try
+        {
+            var result = await _reverseService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                userId,
+                request,
+                cancellationToken);
+
+            return Ok(new
+            {
+                TransferId = result,
+                Message = "Fixed asset transfer reversed successfully."
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { ex.Message });
+        }
+    }
+
+
+
+    [HttpGet("{accountingBookId:guid}/{transferId:guid}/audit-history")]
+    public async Task<IActionResult> GetAuditHistory(
+        Guid accountingBookId,
+        Guid transferId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] FixedAssetTransferAuditAction? action = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        try
+        {
+            var result = await _auditHistoryService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                page,
+                pageSize,
+                action,
+                fromDate,
+                toDate,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+
+    [HttpGet("{accountingBookId:guid}/{transferId:guid}/audit-history/export")]
+    public async Task<IActionResult> ExportAuditHistory(
+        Guid accountingBookId,
+        Guid transferId,
+        [FromQuery] FixedAssetTransferAuditAction? action = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        try
+        {
+            var fileBytes = await _exportAuditHistoryService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                action,
+                fromDate,
+                toDate,
+                cancellationToken);
+
+            var fileName =
+                $"fixed-asset-transfer-{transferId}-audit-history.xlsx";
+
+            return File(
+                fileBytes,
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                fileName);
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
 }

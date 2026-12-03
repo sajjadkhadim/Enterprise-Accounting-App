@@ -118,10 +118,10 @@ public sealed class PostJournalEntryService
 
         if (journal.ReversesJournalEntryId.HasValue)
         {
-            var original = await _journalRepository.GetByIdAsync(
-                journal.ReversesJournalEntryId.Value,
-                tenantId,
-                cancellationToken);
+            var original = await _journalRepository.GetForUpdateAsync(
+                    journal.ReversesJournalEntryId.Value,
+                    tenantId,
+                    cancellationToken);
 
             if (original is null)
                 throw new InvalidOperationException(

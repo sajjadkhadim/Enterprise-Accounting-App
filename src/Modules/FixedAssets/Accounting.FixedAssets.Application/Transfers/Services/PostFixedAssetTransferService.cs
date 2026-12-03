@@ -20,6 +20,7 @@ public sealed class PostFixedAssetTransferService
     private readonly IFixedAssetTransferRepository _transferRepository;
     private readonly IFixedAssetCategoryRepository _categoryRepository;
     private readonly IFixedAssetIntercompanySettingsRepository _settingsRepository;
+    private readonly IFixedAssetTransferAuditLogRepository _auditLogRepository;
     private readonly IJournalNumberGenerator _journalNumberGenerator;
     private readonly CreateJournalEntryService _createJournalEntryService;
     private readonly SubmitJournalForApprovalService _submitJournalService;
@@ -32,6 +33,7 @@ public sealed class PostFixedAssetTransferService
         IFixedAssetTransferRepository transferRepository,
         IFixedAssetCategoryRepository categoryRepository,
         IFixedAssetIntercompanySettingsRepository settingsRepository,
+        IFixedAssetTransferAuditLogRepository auditLogRepository,
         IJournalNumberGenerator journalNumberGenerator,
         CreateJournalEntryService createJournalEntryService,
         SubmitJournalForApprovalService submitJournalService,
@@ -43,6 +45,7 @@ public sealed class PostFixedAssetTransferService
         _transferRepository = transferRepository;
         _categoryRepository = categoryRepository;
         _settingsRepository = settingsRepository;
+        _auditLogRepository = auditLogRepository;
         _journalNumberGenerator = journalNumberGenerator;
         _createJournalEntryService = createJournalEntryService;
         _submitJournalService = submitJournalService;
@@ -76,14 +79,14 @@ public sealed class PostFixedAssetTransferService
             throw new ArgumentException("User ID is required.");
 
         return _unitOfWork.ExecuteInTransactionAsync<Guid>(
-             async cancellationToken =>
+            async ct =>
             {
                 var transfer = await _transferRepository.GetForUpdateAsync(
                     tenantId,
                     sourceCompanyId,
                     sourceAccountingBookId,
                     transferId,
-                    cancellationToken);
+                    ct);
 
                 if (transfer is null)
                     throw new InvalidOperationException(
@@ -119,7 +122,7 @@ public sealed class PostFixedAssetTransferService
                     sourceCompanyId,
                     sourceAccountingBookId,
                     transfer.FixedAssetId,
-                    cancellationToken);
+                    ct);
 
                 if (asset is null)
                     throw new InvalidOperationException(
@@ -151,13 +154,18 @@ public sealed class PostFixedAssetTransferService
                         "Transfer date cannot be before acquisition or capitalization.");
                 }
 
+                // Capture original ownership before changing the asset.
+                var previousCompanyId = asset.CompanyId;
+                var previousAccountingBookId = asset.AccountingBookId;
+                var previousCategoryId = asset.CategoryId;
+
                 var sourceCategory =
                     await _categoryRepository.GetByIdAsync(
                         tenantId,
                         sourceCompanyId,
                         sourceAccountingBookId,
                         asset.CategoryId,
-                        cancellationToken);
+                        ct);
 
                 if (sourceCategory is null || !sourceCategory.IsActive)
                     throw new InvalidOperationException(
@@ -169,7 +177,7 @@ public sealed class PostFixedAssetTransferService
                         destinationCompanyId,
                         destinationBookId.Value,
                         transfer.ToCategoryId.Value,
-                        cancellationToken);
+                        ct);
 
                 if (destinationCategory is null ||
                     !destinationCategory.IsActive)
@@ -183,14 +191,14 @@ public sealed class PostFixedAssetTransferService
                         tenantId,
                         sourceCompanyId,
                         sourceAccountingBookId,
-                        cancellationToken);
+                        ct);
 
                 var destinationSettings =
                     await _settingsRepository.GetByCompanyAndBookAsync(
                         tenantId,
                         destinationCompanyId,
                         destinationBookId.Value,
-                        cancellationToken);
+                        ct);
 
                 if (sourceSettings is null || !sourceSettings.IsActive)
                     throw new InvalidOperationException(
@@ -233,7 +241,7 @@ public sealed class PostFixedAssetTransferService
                         tenantId,
                         sourceAccountingBookId,
                         postingDate,
-                        cancellationToken),
+                        ct),
                     $"Intercompany transfer of asset {asset.AssetCode} - {transfer.Id}",
                     postingDate,
                     JournalType.Adjustment,
@@ -278,7 +286,7 @@ public sealed class PostFixedAssetTransferService
                         tenantId,
                         destinationBookId.Value,
                         postingDate,
-                        cancellationToken),
+                        ct),
                     $"Intercompany receipt of asset {asset.AssetCode} - {transfer.Id}",
                     postingDate,
                     JournalType.Adjustment,
@@ -311,21 +319,18 @@ public sealed class PostFixedAssetTransferService
                         CashFlowActivity.Excluded);
                 }
 
-                // Create, submit, approve, and post both journals
-                // within this outer transaction.
                 await CreateAndPostJournalAsync(
                     sourceJournal,
                     tenantId,
                     userId,
-                    cancellationToken);
+                    ct);
 
                 await CreateAndPostJournalAsync(
                     destinationJournal,
                     tenantId,
                     userId,
-                    cancellationToken);
+                    ct);
 
-                // Update the asset only after both journals have posted.
                 asset.TransferOwnership(
                     destinationCompanyId,
                     destinationBookId.Value,
@@ -336,11 +341,25 @@ public sealed class PostFixedAssetTransferService
                     sourceJournal.Id,
                     destinationJournal.Id);
 
-                await _assetRepository.SaveChangesAsync(
-                    cancellationToken);
+                var auditLog = new FixedAssetTransferAuditLog(
+                    tenantId: tenantId,
+                    transferId: transfer.Id,
+                    action: FixedAssetTransferAuditAction.Posted,
+                    performedByUserId: userId,
+                    reason: transfer.Reason,
+                    previousCompanyId: previousCompanyId,
+                    newCompanyId: asset.CompanyId,
+                    previousAccountingBookId: previousAccountingBookId,
+                    newAccountingBookId: asset.AccountingBookId,
+                    previousCategoryId: previousCategoryId,
+                    newCategoryId: asset.CategoryId,
+                    sourceJournalEntryId: sourceJournal.Id,
+                    destinationJournalEntryId: destinationJournal.Id);
 
-                await _transferRepository.SaveChangesAsync(
-                    cancellationToken);
+                await _auditLogRepository.AddAsync(auditLog, ct);
+
+                await _assetRepository.SaveChangesAsync(ct);
+                await _transferRepository.SaveChangesAsync(ct);
 
                 return transfer.Id;
             },

@@ -3449,6 +3449,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("from_accounting_book_id");
 
+                    b.Property<Guid?>("FromCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_category_id");
+
                     b.Property<Guid>("FromCompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("from_company_id");
@@ -3521,6 +3525,90 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_fixed_asset_transfers_tenant_id_company_id_accounting_book_1");
 
                     b.ToTable("fixed_asset_transfers", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransferAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("DestinationJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_journal_entry_id");
+
+                    b.Property<Guid?>("DestinationReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("destination_reversal_journal_entry_id");
+
+                    b.Property<Guid?>("NewAccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("new_accounting_book_id");
+
+                    b.Property<Guid?>("NewCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("new_category_id");
+
+                    b.Property<Guid?>("NewCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("new_company_id");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<Guid?>("PreviousAccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_accounting_book_id");
+
+                    b.Property<Guid?>("PreviousCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_category_id");
+
+                    b.Property<Guid?>("PreviousCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("previous_company_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("SourceJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_journal_entry_id");
+
+                    b.Property<Guid?>("SourceReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_reversal_journal_entry_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("TransferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("transfer_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_transfer_audit_logs");
+
+                    b.HasIndex("TenantId", "PerformedByUserId")
+                        .HasDatabaseName("ix_fixed_asset_transfer_audit_logs_tenant_id_performed_by_user");
+
+                    b.HasIndex("TenantId", "TransferId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_transfer_audit_logs_tenant_id_transfer_id_perfo");
+
+                    b.ToTable("fixed_asset_transfer_audit_logs", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.FiscalPeriods.Entities.FiscalPeriod", b =>

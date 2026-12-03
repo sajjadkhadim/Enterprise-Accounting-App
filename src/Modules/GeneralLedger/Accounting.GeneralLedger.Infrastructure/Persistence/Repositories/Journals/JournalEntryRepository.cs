@@ -47,6 +47,22 @@ public sealed class JournalEntryRepository : IJournalEntryRepository
                 cancellationToken);
     }
 
+    public async Task<JournalEntry?> GetForUpdateAsync(
+        Guid journalEntryId,
+        Guid tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<JournalEntry>()
+            .FromSqlInterpolated($@"
+            SELECT j.*, j.xmin
+            FROM journal_entries AS j
+            WHERE j.id = {journalEntryId}
+              AND j.tenant_id = {tenantId}
+            FOR UPDATE OF j")
+            .Include(x => x.Lines)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task AddAsync(
         JournalEntry journal,
         CancellationToken cancellationToken = default)

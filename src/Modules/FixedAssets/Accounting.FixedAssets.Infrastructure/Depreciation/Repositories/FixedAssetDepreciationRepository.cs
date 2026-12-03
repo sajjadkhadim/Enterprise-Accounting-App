@@ -51,6 +51,22 @@ public sealed class FixedAssetDepreciationRepository
             cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FixedAssetDepreciation>> GetDraftsForUpdateAsync(
+        Guid tenantId,
+        Guid fixedAssetId,
+        CancellationToken cancellationToken = default)
+    {
+    return await _context.Set<FixedAssetDepreciation>()
+        .FromSqlInterpolated($@"
+            SELECT d.*, d.xmin
+            FROM fixed_asset_depreciations AS d
+            WHERE d.tenant_id = {tenantId}
+              AND d.fixed_asset_id = {fixedAssetId}
+              AND d.status = {(int)DepreciationEntryStatus.Draft}
+            FOR UPDATE OF d")
+        .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> HasRecordsAfterDateAsync(
         Guid tenantId,
         Guid assetId,
@@ -61,7 +77,9 @@ public sealed class FixedAssetDepreciationRepository
             .AnyAsync(
                 x => x.TenantId == tenantId &&
                      x.FixedAssetId == assetId &&
-                     x.PeriodEndDate > date,
+                     x.PeriodEndDate > date &&
+                     x.Status != DepreciationEntryStatus.Cancelled &&
+                     x.Status != DepreciationEntryStatus.Reversed,
                 cancellationToken);
     }
 
@@ -79,6 +97,7 @@ public sealed class FixedAssetDepreciationRepository
                 x.AccountingBookId == accountingBookId &&
                 x.FixedAssetId == assetId &&
                 x.Status != DepreciationEntryStatus.Reversed &&
+                x.Status != DepreciationEntryStatus.Cancelled &&
                 x.UnitsProduced.HasValue)
             .Select(x => x.UnitsProduced!.Value)
             .SumAsync(cancellationToken);

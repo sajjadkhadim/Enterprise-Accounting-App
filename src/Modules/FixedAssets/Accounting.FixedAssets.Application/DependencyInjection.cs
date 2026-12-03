@@ -40,7 +40,10 @@ public static class DependencyInjection
         services.AddScoped<PostFixedAssetTransferService>();
         services.AddScoped<CancelFixedAssetTransferService>();
         services.AddScoped<UpdateFixedAssetTransferService>();
-
+        services.AddScoped<ReverseFixedAssetTransferService>();
+        services.AddScoped<GetFixedAssetTransferAuditHistoryService>();
+        services.AddScoped<ExportFixedAssetTransferAuditHistoryService>();
+        
         return services;
     }
 }

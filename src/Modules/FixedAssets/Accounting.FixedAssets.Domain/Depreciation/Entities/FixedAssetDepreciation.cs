@@ -136,4 +136,17 @@ public sealed class FixedAssetDepreciation
         Status = DepreciationEntryStatus.Reversed;
         ReversedAtUtc = DateTime.UtcNow;
     }
+
+    public void Cancel()
+    {
+        if (Status != DepreciationEntryStatus.Draft)
+            throw new InvalidOperationException(
+                "Only draft depreciation entries can be cancelled.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "Depreciation with an associated journal cannot be cancelled directly.");
+
+        Status = DepreciationEntryStatus.Cancelled;
+    }
 }
