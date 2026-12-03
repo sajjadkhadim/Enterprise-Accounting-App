@@ -2250,7 +2250,13 @@ Done, tested with different users
 
 ## Asset revaluation and impairment.
 
-
+\[
+\text{NBV} =
+\text{Acquisition Cost}
+-\text{Accumulated Depreciation}
+-\text{Accumulated Impairment}
++\text{Revaluation Adjustment}
+\]
 
 ## Physical verification.
 

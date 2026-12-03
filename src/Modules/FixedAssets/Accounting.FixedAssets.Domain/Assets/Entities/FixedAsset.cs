@@ -1,4 +1,3 @@
-
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
@@ -25,6 +24,10 @@ public sealed class FixedAsset
     public decimal ResidualValue { get; private set; }
     public decimal AccumulatedDepreciation { get; private set; }
 
+    public decimal RevaluationAdjustment { get; private set; }
+    public decimal AccumulatedImpairment { get; private set; }
+    public decimal RevaluationSurplusBalance { get; private set; }
+
     public string CurrencyCode { get; private set; } = string.Empty;
 
     public DepreciationMethod DepreciationMethod { get; private set; }
@@ -40,10 +43,17 @@ public sealed class FixedAsset
     public DateTime? UpdatedAtUtc { get; private set; }
 
     public decimal NetBookValue =>
-        AcquisitionCost - AccumulatedDepreciation;
+        decimal.Round(
+            AcquisitionCost
+            - AccumulatedDepreciation
+            - AccumulatedImpairment
+            + RevaluationAdjustment,
+            2);
 
     public decimal DepreciableAmount =>
-        AcquisitionCost - ResidualValue;
+        decimal.Round(
+            AcquisitionCost + RevaluationAdjustment - ResidualValue,
+            2);
 
     private FixedAsset()
     {
@@ -119,6 +129,10 @@ public sealed class FixedAsset
         AcquisitionCost = decimal.Round(acquisitionCost, 2);
         ResidualValue = decimal.Round(residualValue, 2);
         AccumulatedDepreciation = 0;
+
+        RevaluationAdjustment = 0;
+        AccumulatedImpairment = 0;
+        RevaluationSurplusBalance = 0;
 
         CurrencyCode = NormalizeCurrency(currencyCode);
 
@@ -223,6 +237,94 @@ public sealed class FixedAsset
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
+    public void ApplyRevaluation(decimal adjustment)
+    {
+        EnsureCapitalized();
+
+        adjustment = decimal.Round(adjustment, 2);
+
+        if (adjustment == 0)
+            throw new ArgumentOutOfRangeException(nameof(adjustment));
+
+        var newCarryingValue = NetBookValue + adjustment;
+
+        if (newCarryingValue < 0)
+            throw new InvalidOperationException(
+                "Revaluation cannot reduce the carrying value below zero.");
+
+        RevaluationAdjustment = decimal.Round(
+            RevaluationAdjustment + adjustment, 2);
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void RecordImpairment(decimal amount)
+    {
+        EnsureCapitalized();
+
+        amount = decimal.Round(amount, 2);
+
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+
+        if (amount > NetBookValue)
+            throw new InvalidOperationException(
+                "Impairment cannot exceed the current carrying value.");
+
+        AccumulatedImpairment = decimal.Round(
+            AccumulatedImpairment + amount, 2);
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void ReverseImpairment(
+        decimal amount,
+        decimal maximumPermittedReversal)
+    {
+        EnsureCapitalized();
+
+        amount = decimal.Round(amount, 2);
+        maximumPermittedReversal =
+            decimal.Round(maximumPermittedReversal, 2);
+
+        if (amount <= 0)
+            throw new ArgumentOutOfRangeException(nameof(amount));
+
+        if (maximumPermittedReversal < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(maximumPermittedReversal));
+
+        if (amount > AccumulatedImpairment)
+            throw new InvalidOperationException(
+                "Impairment reversal cannot exceed accumulated impairment.");
+
+        if (amount > maximumPermittedReversal)
+            throw new InvalidOperationException(
+                "Impairment reversal exceeds the permitted carrying-value limit.");
+
+        AccumulatedImpairment = decimal.Round(
+            AccumulatedImpairment - amount, 2);
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void UpdateRevaluationSurplusBalance(decimal adjustment)
+    {
+        EnsureCapitalized();
+
+        adjustment = decimal.Round(adjustment, 2);
+
+        var newBalance = RevaluationSurplusBalance + adjustment;
+
+        if (newBalance < 0)
+            throw new InvalidOperationException(
+                "Revaluation surplus balance cannot become negative.");
+
+        RevaluationSurplusBalance = decimal.Round(newBalance, 2);
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void RecordDepreciation(decimal amount)
     {
         if (Status != FixedAssetStatus.Active)
@@ -235,7 +337,7 @@ public sealed class FixedAsset
         amount = decimal.Round(amount, 2);
 
         var remainingDepreciableAmount =
-            DepreciableAmount - AccumulatedDepreciation;
+            NetBookValue - ResidualValue;
 
         if (amount > remainingDepreciableAmount)
             throw new InvalidOperationException(
@@ -244,7 +346,7 @@ public sealed class FixedAsset
         AccumulatedDepreciation = decimal.Round(
             AccumulatedDepreciation + amount, 2);
 
-        if (AccumulatedDepreciation >= DepreciableAmount)
+        if (NetBookValue <= ResidualValue)
             Status = FixedAssetStatus.FullyDepreciated;
 
         UpdatedAtUtc = DateTime.UtcNow;
@@ -270,7 +372,7 @@ public sealed class FixedAsset
             AccumulatedDepreciation - amount, 2);
 
         if (Status == FixedAssetStatus.FullyDepreciated &&
-            AccumulatedDepreciation < DepreciableAmount)
+            NetBookValue > ResidualValue)
         {
             Status = FixedAssetStatus.Active;
         }
@@ -298,6 +400,16 @@ public sealed class FixedAsset
 
         Status = FixedAssetStatus.WrittenOff;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    private void EnsureCapitalized()
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+        {
+            throw new InvalidOperationException(
+                "This operation requires a capitalized asset.");
+        }
     }
 
     private static string NormalizeRequired(

@@ -2,7 +2,10 @@
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
+using Accounting.FixedAssets.Application.Revaluations.Interfaces;
+using Accounting.FixedAssets.Application.Revaluations.Services;
 using Accounting.FixedAssets.Application.Transfers.Services;
+using Accounting.FixedAssets.Infrastructure.Revaluations.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Accounting.FixedAssets.Application.DependencyInjection;
@@ -46,6 +49,23 @@ public static class DependencyInjection
         services.AddScoped<SubmitFixedAssetTransferForApprovalService>();
         services.AddScoped<ApproveFixedAssetTransferService>();
         services.AddScoped<RejectFixedAssetTransferService>();
+
+        // Revaluations
+        services.AddScoped<CreateAssetRevaluationService>();
+        services.AddScoped<ApproveAssetRevaluationService>();
+        services.AddScoped<RejectAssetRevaluationService>();
+        services.AddScoped<ReviseAssetRevaluationService>();
+        services.AddScoped<UpdateAssetRevaluationSettingsService>();
+        services.AddScoped<GetAssetRevaluationSettingsService>();
+        services.AddScoped<IAssetRevaluationAccountValidator, AssetRevaluationAccountValidator>();
+        services.AddScoped<PostAssetRevaluationService>();
+        services.AddScoped<SubmitAssetRevaluationJournalForApprovalService>();
+        services.AddScoped<ApproveAssetRevaluationJournalService>();
+        services.AddScoped<FinalizeAssetRevaluationPostingService>();
+        services.AddScoped<SubmitAssetRevaluationForApprovalService>();
+        services.AddScoped<GetAssetRevaluationService>();
+        services.AddScoped<GetAssetRevaluationAuditHistoryService>();
+        services.AddScoped<ExportAssetRevaluationAuditHistoryService>();
 
         return services;
     }

@@ -2,6 +2,7 @@
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
 using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
@@ -9,6 +10,7 @@ using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
+using Accounting.FixedAssets.Infrastructure.Revaluations.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +33,10 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetIntercompanySettingsRepository, FixedAssetIntercompanySettingsRepository>();
         services.AddScoped<IFixedAssetTransferAccountRepository, FixedAssetTransferAccountRepository>();
         services.AddScoped<IFixedAssetTransferAuditLogRepository, FixedAssetTransferAuditLogRepository>();
+        services.AddScoped<IAssetRevaluationRepository, AssetRevaluationRepository>();
+        services.AddScoped<IAssetRevaluationAuditLogRepository, AssetRevaluationAuditLogRepository>();
+        services.AddScoped<IAssetRevaluationSettingsRepository, AssetRevaluationSettingsRepository>();
+        
         return services;
     }
 }

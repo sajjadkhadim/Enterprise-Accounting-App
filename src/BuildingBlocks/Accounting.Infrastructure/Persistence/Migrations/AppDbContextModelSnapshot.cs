@@ -2943,6 +2943,13 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("accumulated_depreciation");
 
+                    b.Property<decimal>("AccumulatedImpairment")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("accumulated_impairment");
+
                     b.Property<decimal>("AcquisitionCost")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -3017,6 +3024,20 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("residual_value");
+
+                    b.Property<decimal>("RevaluationAdjustment")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("revaluation_adjustment");
+
+                    b.Property<decimal>("RevaluationSurplusBalance")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("revaluation_surplus_balance");
 
                     b.Property<string>("SerialNumber")
                         .HasMaxLength(100)
@@ -3353,6 +3374,261 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_fixed_asset_disposals_proceeds", "disposal_proceeds >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Revaluations.Entities.AssetRevaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("AdjustmentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("adjustment_amount");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<DateTime?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<decimal>("NewCarryingValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("new_carrying_value");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<decimal>("PreviousCarryingValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("previous_carrying_value");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<DateOnly>("RevaluationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("revaluation_date");
+
+                    b.Property<int>("RevaluationType")
+                        .HasColumnType("integer")
+                        .HasColumnName("revaluation_type");
+
+                    b.Property<Guid?>("ReversalJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversal_journal_entry_id");
+
+                    b.Property<DateTime?>("ReversedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reversed_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("ValuationMethod")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("valuation_method");
+
+                    b.Property<string>("ValuationReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("valuation_reference");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_revaluations");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_revaluations_tenant_id_status");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "ReferenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_revaluations_tenant_id_company_id_accounting_bo");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId", "RevaluationDate")
+                        .HasDatabaseName("ix_fixed_asset_revaluations_tenant_id_company_id_accounting_bo1");
+
+                    b.ToTable("fixed_asset_revaluations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_asset_revaluations_adjustment", "\"adjustment_amount\" = \"new_carrying_value\" - \"previous_carrying_value\"");
+
+                            t.HasCheckConstraint("ck_fixed_asset_revaluations_new_value", "\"new_carrying_value\" >= 0");
+
+                            t.HasCheckConstraint("ck_fixed_asset_revaluations_previous_value", "\"previous_carrying_value\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Revaluations.Entities.AssetRevaluationAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<decimal?>("NewCarryingValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("new_carrying_value");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<decimal?>("PreviousCarryingValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("previous_carrying_value");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RevaluationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revaluation_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_revaluation_audit_logs");
+
+                    b.HasIndex("TenantId", "PerformedByUserId")
+                        .HasDatabaseName("ix_fixed_asset_revaluation_audit_logs_tenant_id_performed_by_u");
+
+                    b.HasIndex("TenantId", "RevaluationId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_revaluation_audit_logs_tenant_id_revaluation_id");
+
+                    b.ToTable("fixed_asset_revaluation_audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Revaluations.Entities.AssetRevaluationSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("ImpairmentLossAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("impairment_loss_account_id");
+
+                    b.Property<Guid>("ImpairmentReversalAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("impairment_reversal_account_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("RevaluationDeficitAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revaluation_deficit_account_id");
+
+                    b.Property<Guid>("RevaluationSurplusAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("revaluation_surplus_account_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_revaluation_settings");
+
+                    b.HasIndex("TenantId", "AccountingBookId")
+                        .HasDatabaseName("ix_fixed_asset_revaluation_settings_tenant_id_accounting_book_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_revaluation_settings_tenant_id_company_id_accou");
+
+                    b.ToTable("fixed_asset_revaluation_settings", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetIntercompanySettings", b =>
