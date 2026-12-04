@@ -26,6 +26,25 @@ public sealed class FixedAssetDisposalRepository : IFixedAssetDisposalRepository
             cancellationToken);
     }
 
+    public Task<bool> HasPostedDisposalsAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDisposal>()
+            .AnyAsync(
+                x => x.TenantId == tenantId &&
+                     x.CompanyId == companyId &&
+                     x.AccountingBookId == accountingBookId &&
+                     x.FixedAssetId == fixedAssetId &&
+                     x.DisposalDate > date &&
+                     x.PostedAtUtc != null,
+                cancellationToken);
+    }
+    
     public Task AddAsync(
         FixedAssetDisposal disposal,
         CancellationToken cancellationToken = default)

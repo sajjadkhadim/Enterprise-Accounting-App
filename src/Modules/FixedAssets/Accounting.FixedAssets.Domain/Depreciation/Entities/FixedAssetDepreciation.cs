@@ -17,6 +17,7 @@ public sealed class FixedAssetDepreciation
     public decimal DepreciationAmount { get; private set; }
     public decimal AccumulatedDepreciationBefore { get; private set; }
     public decimal AccumulatedDepreciationAfter { get; private set; }
+    public decimal? NetBookValueBefore { get; private set; }
 
     public decimal? UnitsProduced { get; private set; }
 
@@ -41,6 +42,7 @@ public sealed class FixedAssetDepreciation
         DateOnly periodEndDate,
         decimal depreciationAmount,
         decimal accumulatedDepreciationBefore,
+        decimal netBookValueBefore,
         decimal? unitsProduced = null)
     {
         if (tenantId == Guid.Empty ||
@@ -63,6 +65,10 @@ public sealed class FixedAssetDepreciation
             throw new ArgumentOutOfRangeException(
                 nameof(accumulatedDepreciationBefore));
 
+        if (netBookValueBefore < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(netBookValueBefore));
+
         if (unitsProduced.HasValue && unitsProduced.Value <= 0)
             throw new ArgumentOutOfRangeException(
                 nameof(unitsProduced),
@@ -83,6 +89,8 @@ public sealed class FixedAssetDepreciation
 
         AccumulatedDepreciationAfter = decimal.Round(
             AccumulatedDepreciationBefore + DepreciationAmount, 2);
+
+        NetBookValueBefore = decimal.Round(netBookValueBefore, 2);
 
         UnitsProduced = unitsProduced.HasValue
             ? decimal.Round(unitsProduced.Value, 4)

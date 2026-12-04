@@ -30,6 +30,22 @@ public sealed class FixedAssetTransferAuditLogConfiguration
         builder.Property(x => x.Reason)
             .HasMaxLength(1000);
 
+        builder.Property(x => x.PreviousValuationMethod)
+            .HasConversion<int?>()
+            .HasColumnName("previous_valuation_method");
+
+        builder.Property(x => x.NewValuationMethod)
+            .HasConversion<int?>()
+            .HasColumnName("new_valuation_method");
+
+        builder.Property(x => x.PreviousTransferValue)
+            .HasColumnName("previous_transfer_value")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.NewTransferValue)
+            .HasColumnName("new_transfer_value")
+            .HasPrecision(18, 2);
+            
         builder.HasIndex(x => new
         {
             x.TenantId,

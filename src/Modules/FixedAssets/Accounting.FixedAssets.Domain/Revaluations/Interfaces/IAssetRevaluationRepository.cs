@@ -23,7 +23,7 @@ public interface IAssetRevaluationRepository
         Guid companyId,
         Guid accountingBookId,
         string referenceNumber,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default);   
 
     Task AddAsync(
         AssetRevaluation revaluation,

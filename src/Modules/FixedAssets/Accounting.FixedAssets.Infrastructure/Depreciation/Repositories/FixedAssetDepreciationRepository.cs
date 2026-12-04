@@ -56,15 +56,15 @@ public sealed class FixedAssetDepreciationRepository
         Guid fixedAssetId,
         CancellationToken cancellationToken = default)
     {
-    return await _context.Set<FixedAssetDepreciation>()
-        .FromSqlInterpolated($@"
+        return await _context.Set<FixedAssetDepreciation>()
+            .FromSqlInterpolated($@"
             SELECT d.*, d.xmin
             FROM fixed_asset_depreciations AS d
             WHERE d.tenant_id = {tenantId}
               AND d.fixed_asset_id = {fixedAssetId}
               AND d.status = {(int)DepreciationEntryStatus.Draft}
             FOR UPDATE OF d")
-        .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
     }
 
     public Task<bool> HasRecordsAfterDateAsync(
@@ -80,6 +80,44 @@ public sealed class FixedAssetDepreciationRepository
                      x.PeriodEndDate > date &&
                      x.Status != DepreciationEntryStatus.Cancelled &&
                      x.Status != DepreciationEntryStatus.Reversed,
+                cancellationToken);
+    }
+
+    public Task<bool> HasDraftRecordsAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid assetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>()
+            .AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == assetId &&
+                x.PeriodEndDate > date &&
+                x.Status == DepreciationEntryStatus.Draft,
+                cancellationToken);
+    }
+
+    public Task<bool> HasPostedRecordsAfterDateAsync(
+    Guid tenantId,
+    Guid companyId,
+    Guid accountingBookId,
+    Guid assetId,
+    DateOnly date,
+    CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetDepreciation>()
+            .AnyAsync(
+                x => x.TenantId == tenantId &&
+                     x.CompanyId == companyId &&
+                     x.AccountingBookId == accountingBookId &&
+                     x.FixedAssetId == assetId &&
+                     x.PeriodEndDate > date &&
+                     x.Status == DepreciationEntryStatus.Posted,
                 cancellationToken);
     }
 

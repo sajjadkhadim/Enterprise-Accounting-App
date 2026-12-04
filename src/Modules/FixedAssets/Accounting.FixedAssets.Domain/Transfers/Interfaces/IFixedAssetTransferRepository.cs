@@ -24,6 +24,22 @@ public interface IFixedAssetTransferRepository
         Guid fixedAssetId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasPostedTransfersAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> HasPendingTransfersAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         FixedAssetTransfer transfer,
         CancellationToken cancellationToken = default);

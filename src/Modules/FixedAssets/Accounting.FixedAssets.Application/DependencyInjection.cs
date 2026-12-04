@@ -66,6 +66,8 @@ public static class DependencyInjection
         services.AddScoped<GetAssetRevaluationService>();
         services.AddScoped<GetAssetRevaluationAuditHistoryService>();
         services.AddScoped<ExportAssetRevaluationAuditHistoryService>();
+        services.AddScoped<ReverseAssetRevaluationService>();
+        services.AddScoped<UpdateFixedAssetTransferValuationService>();
 
         return services;
     }

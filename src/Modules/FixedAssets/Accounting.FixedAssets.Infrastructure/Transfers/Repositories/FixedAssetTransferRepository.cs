@@ -66,6 +66,45 @@ public sealed class FixedAssetTransferRepository
             cancellationToken);
     }
 
+    public Task<bool> HasPostedTransfersAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetTransfer>()
+            .AnyAsync(
+                x => x.TenantId == tenantId &&
+                     x.CompanyId == companyId &&
+                     x.AccountingBookId == accountingBookId &&
+                     x.FixedAssetId == fixedAssetId &&
+                     x.TransferDate > date &&
+                     x.Status == FixedAssetTransferStatus.Posted,
+                cancellationToken);
+    }
+
+    public Task<bool> HasPendingTransfersAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Set<FixedAssetTransfer>()
+            .AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.TransferDate > date &&
+                (x.Status == FixedAssetTransferStatus.PendingApproval ||
+                 x.Status == FixedAssetTransferStatus.Approved),
+                cancellationToken);
+    }
+
     public Task AddAsync(
         FixedAssetTransfer transfer,
         CancellationToken cancellationToken = default)

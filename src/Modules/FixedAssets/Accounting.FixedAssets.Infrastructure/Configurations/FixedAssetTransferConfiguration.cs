@@ -52,7 +52,16 @@ public sealed class FixedAssetTransferConfiguration
         builder.Property(x => x.CancelledAtUtc)
             .IsRequired(false);
 
-        builder.HasOne<Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset>()
+        builder.Property(x => x.ValuationMethod)
+            .HasConversion<int>()
+            .HasColumnName("valuation_method")
+            .IsRequired();
+
+        builder.Property(x => x.TransferValue)
+            .HasColumnName("transfer_value")
+            .HasPrecision(18, 2);
+
+        builder.HasOne<Domain.Assets.Entities.FixedAsset>()
             .WithMany()
             .HasForeignKey(x => x.FixedAssetId)
             .OnDelete(DeleteBehavior.Restrict);

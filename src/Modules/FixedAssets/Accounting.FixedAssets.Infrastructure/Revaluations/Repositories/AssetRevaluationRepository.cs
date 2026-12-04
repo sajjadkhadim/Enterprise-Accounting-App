@@ -1,4 +1,5 @@
 using Accounting.FixedAssets.Domain.Revaluations.Entities;
+using Accounting.FixedAssets.Domain.Revaluations.Enums;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;

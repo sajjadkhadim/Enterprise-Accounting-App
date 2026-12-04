@@ -1,5 +1,3 @@
-
-
 using Accounting.Domain.Common.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 
@@ -30,6 +28,12 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
     public Guid? SourceReversalJournalEntryId { get; private set; }
     public Guid? DestinationReversalJournalEntryId { get; private set; }
 
+    public FixedAssetTransferValuationMethod? PreviousValuationMethod { get; private set; }
+    public FixedAssetTransferValuationMethod? NewValuationMethod { get; private set; }
+
+    public decimal? PreviousTransferValue { get; private set; }
+    public decimal? NewTransferValue { get; private set; }
+
     private FixedAssetTransferAuditLog()
     {
     }
@@ -49,10 +53,13 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
         Guid? sourceJournalEntryId = null,
         Guid? destinationJournalEntryId = null,
         Guid? sourceReversalJournalEntryId = null,
-        Guid? destinationReversalJournalEntryId = null) 
+        Guid? destinationReversalJournalEntryId = null,
+        FixedAssetTransferValuationMethod? previousValuationMethod = null,
+        FixedAssetTransferValuationMethod? newValuationMethod = null,
+        decimal? previousTransferValue = null,
+        decimal? newTransferValue = null)
         : base(tenantId)
     {
-
         if (transferId == Guid.Empty)
             throw new ArgumentException("Transfer ID is required.");
 
@@ -64,6 +71,17 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
 
         if (reason?.Length > 1000)
             throw new ArgumentException("Reason cannot exceed 1000 characters.");
+
+        if (previousValuationMethod.HasValue &&
+            !Enum.IsDefined(previousValuationMethod.Value))
+            throw new ArgumentException("Invalid previous valuation method.");
+
+        if (newValuationMethod.HasValue &&
+            !Enum.IsDefined(newValuationMethod.Value))
+            throw new ArgumentException("Invalid new valuation method.");
+
+        if (previousTransferValue < 0 || newTransferValue < 0)
+            throw new ArgumentException("Transfer values cannot be negative.");
 
         TransferId = transferId;
         Action = action;
@@ -82,5 +100,10 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
         DestinationJournalEntryId = destinationJournalEntryId;
         SourceReversalJournalEntryId = sourceReversalJournalEntryId;
         DestinationReversalJournalEntryId = destinationReversalJournalEntryId;
+
+        PreviousValuationMethod = previousValuationMethod;
+        NewValuationMethod = newValuationMethod;
+        PreviousTransferValue = previousTransferValue;
+        NewTransferValue = newTransferValue;
     }
 }

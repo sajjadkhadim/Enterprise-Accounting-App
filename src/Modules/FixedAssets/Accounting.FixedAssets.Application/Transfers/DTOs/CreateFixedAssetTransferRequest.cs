@@ -1,4 +1,6 @@
 
+using Accounting.FixedAssets.Domain.Transfers.Enums;
+
 namespace Accounting.FixedAssets.Application.Transfers.DTOs;
 
 public sealed record CreateFixedAssetTransferRequest(
@@ -9,4 +11,9 @@ public sealed record CreateFixedAssetTransferRequest(
     Guid? FromAccountingBookId,
     Guid? ToAccountingBookId,
     Guid? ToCategoryId,
-    string? Reason);
+    string? Reason)
+{
+    public FixedAssetTransferValuationMethod ValuationMethod { get; init; } = FixedAssetTransferValuationMethod.NetBookValue;
+
+    public decimal? TransferValue { get; init; }
+}

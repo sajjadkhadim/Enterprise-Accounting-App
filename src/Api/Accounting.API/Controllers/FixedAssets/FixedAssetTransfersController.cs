@@ -1,4 +1,3 @@
-
 using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
@@ -19,10 +18,10 @@ public sealed class FixedAssetTransfersController : ControllerBase
     private readonly CancelFixedAssetTransferService _cancelService;
     private readonly PostFixedAssetTransferService _postService;
     private readonly UpdateFixedAssetTransferService _updateService;
+    private readonly UpdateFixedAssetTransferValuationService _updateValuationService;
     private readonly ReverseFixedAssetTransferService _reverseService;
     private readonly GetFixedAssetTransferAuditHistoryService _auditHistoryService;
     private readonly ExportFixedAssetTransferAuditHistoryService _exportAuditHistoryService;
-
     private readonly SubmitFixedAssetTransferForApprovalService _submitApprovalService;
     private readonly ApproveFixedAssetTransferService _approveService;
     private readonly RejectFixedAssetTransferService _rejectService;
@@ -36,6 +35,7 @@ public sealed class FixedAssetTransfersController : ControllerBase
         CancelFixedAssetTransferService cancelService,
         PostFixedAssetTransferService postService,
         UpdateFixedAssetTransferService updateService,
+        UpdateFixedAssetTransferValuationService updateValuationService,
         ReverseFixedAssetTransferService reverseService,
         GetFixedAssetTransferAuditHistoryService auditHistoryService,
         ExportFixedAssetTransferAuditHistoryService exportAuditHistoryService,
@@ -50,14 +50,13 @@ public sealed class FixedAssetTransfersController : ControllerBase
         _cancelService = cancelService;
         _postService = postService;
         _updateService = updateService;
+        _updateValuationService = updateValuationService;
         _reverseService = reverseService;
         _auditHistoryService = auditHistoryService;
         _exportAuditHistoryService = exportAuditHistoryService;
-
         _submitApprovalService = submitApprovalService;
         _approveService = approveService;
         _rejectService = rejectService;
-
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -151,6 +150,42 @@ public sealed class FixedAssetTransfersController : ControllerBase
         try
         {
             await _updateService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                transferId,
+                userId,
+                request,
+                cancellationToken);
+
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{accountingBookId:guid}/{transferId:guid}/valuation")]
+    public async Task<IActionResult> UpdateValuation(
+        Guid accountingBookId,
+        Guid transferId,
+        [FromBody] UpdateFixedAssetTransferValuationRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!HasSelectedContext)
+            return BadRequest("A tenant and company must be selected.");
+
+        if (!TryGetUserId(out var userId))
+            return Unauthorized("The authenticated user ID is missing or invalid.");
+
+        try
+        {
+            await _updateValuationService.ExecuteAsync(
                 _tenantContext.TenantId!.Value,
                 _companyContext.CompanyId!.Value,
                 accountingBookId,

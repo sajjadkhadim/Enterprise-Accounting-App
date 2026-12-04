@@ -8,6 +8,14 @@ public interface IFixedAssetDisposalRepository
         Guid tenantId, Guid companyId, Guid accountingBookId, Guid disposalId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasPostedDisposalsAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly date,
+        CancellationToken cancellationToken = default);
+        
     Task AddAsync(
         FixedAssetDisposal disposal,
         CancellationToken cancellationToken = default);

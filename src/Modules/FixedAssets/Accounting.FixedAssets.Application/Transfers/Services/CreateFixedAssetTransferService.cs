@@ -56,6 +56,8 @@ public sealed class CreateFixedAssetTransferService
         if (userId == Guid.Empty)
             throw new ArgumentException("User ID is required.");
 
+        ArgumentNullException.ThrowIfNull(request);
+
         return _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -83,6 +85,10 @@ public sealed class CreateFixedAssetTransferService
                     throw new ArgumentException(
                         "Destination fixed asset category is required.");
                 }
+
+                if (!Enum.IsDefined(request.ValuationMethod))
+                    throw new ArgumentException(
+                        "Invalid transfer valuation method.");
 
                 var destinationBookId = request.ToAccountingBookId.Value;
                 var destinationCategoryId = request.ToCategoryId.Value;
@@ -253,7 +259,9 @@ public sealed class CreateFixedAssetTransferService
                     request.ToAccountingBookId,
                     request.ToCategoryId,
                     request.Reason,
-                    asset.CategoryId);
+                    asset.CategoryId,
+                    request.ValuationMethod,
+                    request.TransferValue);
 
                 await _transferRepository.AddAsync(transfer, ct);
 
@@ -293,7 +301,9 @@ public sealed class CreateFixedAssetTransferService
                     transfer.CreatedAtUtc,
                     transfer.PostedAtUtc,
                     transfer.ReversedAtUtc,
-                    transfer.CancelledAtUtc);
+                    transfer.CancelledAtUtc,
+                    transfer.ValuationMethod,
+                    transfer.TransferValue);
             },
             cancellationToken);
     }

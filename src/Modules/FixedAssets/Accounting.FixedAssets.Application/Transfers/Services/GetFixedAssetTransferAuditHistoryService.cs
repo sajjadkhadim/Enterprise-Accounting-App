@@ -63,22 +63,26 @@ public sealed class GetFixedAssetTransferAuditHistoryService
             cancellationToken);
 
         var responses = items.Select(x => new FixedAssetTransferAuditLogResponse(
-            x.Id,
-            x.TransferId,
-            x.Action,
-            x.PerformedByUserId,
-            x.PerformedAtUtc,
-            x.Reason,
-            x.PreviousCompanyId,
-            x.NewCompanyId,
-            x.PreviousAccountingBookId,
-            x.NewAccountingBookId,
-            x.PreviousCategoryId,
-            x.NewCategoryId,
-            x.SourceJournalEntryId,
-            x.DestinationJournalEntryId,
-            x.SourceReversalJournalEntryId,
-            x.DestinationReversalJournalEntryId))
+                x.Id,
+                x.TransferId,
+                x.Action,
+                x.PerformedByUserId,
+                x.PerformedAtUtc,
+                x.Reason,
+                x.PreviousCompanyId,
+                x.NewCompanyId,
+                x.PreviousAccountingBookId,
+                x.NewAccountingBookId,
+                x.PreviousCategoryId,
+                x.NewCategoryId,
+                x.SourceJournalEntryId,
+                x.DestinationJournalEntryId,
+                x.SourceReversalJournalEntryId,
+                x.DestinationReversalJournalEntryId,
+                x.PreviousValuationMethod,
+                x.NewValuationMethod,
+                x.PreviousTransferValue,
+                x.NewTransferValue))
             .ToList();
 
         var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);

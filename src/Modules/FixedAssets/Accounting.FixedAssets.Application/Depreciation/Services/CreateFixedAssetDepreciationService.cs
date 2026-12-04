@@ -153,6 +153,7 @@ public sealed class CreateFixedAssetDepreciationService
                         "The fixed asset category is unavailable or inactive.");
 
                 var accumulatedBefore = asset.AccumulatedDepreciation;
+                var unitsProduced = request.UnitsProduced ?? 0m;
 
                 var depreciation = new FixedAssetDepreciation(
                     tenantId,
@@ -163,7 +164,7 @@ public sealed class CreateFixedAssetDepreciationService
                     request.PeriodEndDate,
                     request.DepreciationAmount,
                     accumulatedBefore,
-                    request.UnitsProduced);
+                    unitsProduced);
 
                 var journalNumber = await _journalNumberGenerator.GenerateNextAsync(
                     tenantId,

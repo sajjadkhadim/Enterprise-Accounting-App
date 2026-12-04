@@ -22,6 +22,9 @@ public sealed class FixedAssetTransfer : TenantEntity
     public DateOnly TransferDate { get; private set; }
     public string? Reason { get; private set; }
 
+    public FixedAssetTransferValuationMethod ValuationMethod { get; private set; }
+    public decimal? TransferValue { get; private set; }
+
     public FixedAssetTransferStatus Status { get; private set; }
 
     public Guid? JournalEntryId { get; private set; }
@@ -51,7 +54,10 @@ public sealed class FixedAssetTransfer : TenantEntity
         Guid? toAccountingBookId = null,
         Guid? toCategoryId = null,
         string? reason = null,
-        Guid? fromCategoryId = null)
+        Guid? fromCategoryId = null,
+        FixedAssetTransferValuationMethod valuationMethod =
+            FixedAssetTransferValuationMethod.NetBookValue,
+        decimal? transferValue = null)
         : base(tenantId)
     {
         if (companyId == Guid.Empty)
@@ -97,6 +103,8 @@ public sealed class FixedAssetTransfer : TenantEntity
             throw new ArgumentException(
                 "Transfer reason cannot exceed 500 characters.");
 
+        ValidateValuation(valuationMethod, transferValue);
+
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
         FixedAssetId = fixedAssetId;
@@ -115,8 +123,64 @@ public sealed class FixedAssetTransfer : TenantEntity
             ? null
             : reason.Trim();
 
+        ValuationMethod = valuationMethod;
+        TransferValue = NormalizeTransferValue(transferValue);
+
         Status = FixedAssetTransferStatus.Draft;
         CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void UpdateValuation(
+        FixedAssetTransferValuationMethod valuationMethod,
+        decimal? transferValue)
+    {
+        if (Status != FixedAssetTransferStatus.Draft &&
+            Status != FixedAssetTransferStatus.Rejected)
+        {
+            throw new InvalidOperationException(
+                "Only draft or rejected transfers can be modified.");
+        }
+
+        ValidateValuation(valuationMethod, transferValue);
+
+        ValuationMethod = valuationMethod;
+        TransferValue = NormalizeTransferValue(transferValue);
+
+        if (Status == FixedAssetTransferStatus.Rejected)
+            Status = FixedAssetTransferStatus.Draft;
+    }
+
+    private static void ValidateValuation(
+        FixedAssetTransferValuationMethod valuationMethod,
+        decimal? transferValue)
+    {
+        if (!Enum.IsDefined(valuationMethod))
+            throw new ArgumentException(
+                "Invalid transfer valuation method.");
+
+        if (valuationMethod == FixedAssetTransferValuationMethod.NetBookValue)
+        {
+            if (transferValue.HasValue)
+                throw new ArgumentException(
+                    "Transfer value must not be provided when using net book value.");
+
+            return;
+        }
+
+        if (!transferValue.HasValue || transferValue.Value <= 0)
+            throw new ArgumentException(
+                "A positive transfer value is required for the selected valuation method.");
+
+        if (decimal.Round(transferValue.Value, 2) <= 0)
+            throw new ArgumentException(
+                "Transfer value must be greater than zero after rounding.");
+    }
+
+    private static decimal? NormalizeTransferValue(decimal? value)
+    {
+        return value.HasValue
+            ? decimal.Round(value.Value, 2, MidpointRounding.AwayFromZero)
+            : null;
     }
 
     public void SubmitForApproval()
@@ -215,7 +279,7 @@ public sealed class FixedAssetTransfer : TenantEntity
         Status = FixedAssetTransferStatus.Cancelled;
         CancelledAtUtc = DateTime.UtcNow;
     }
-    // Draft → PendingApproval → Rejected → Draft → PendingApproval → Approved → Posted
+
     public void UpdateDestinationCategory(Guid toCategoryId)
     {
         if (Status != FixedAssetTransferStatus.Draft &&
@@ -231,8 +295,6 @@ public sealed class FixedAssetTransfer : TenantEntity
 
         ToCategoryId = toCategoryId;
 
-        // A revised rejected transfer returns to Draft
-        // and can be submitted for approval again.
         if (Status == FixedAssetTransferStatus.Rejected)
             Status = FixedAssetTransferStatus.Draft;
     }

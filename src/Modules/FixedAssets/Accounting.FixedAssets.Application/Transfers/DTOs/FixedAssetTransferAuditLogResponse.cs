@@ -1,4 +1,3 @@
-
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 
 namespace Accounting.FixedAssets.Application.Transfers.DTOs;
@@ -19,4 +18,8 @@ public sealed record FixedAssetTransferAuditLogResponse(
     Guid? SourceJournalEntryId,
     Guid? DestinationJournalEntryId,
     Guid? SourceReversalJournalEntryId,
-    Guid? DestinationReversalJournalEntryId);
+    Guid? DestinationReversalJournalEntryId,
+    FixedAssetTransferValuationMethod? PreviousValuationMethod,
+    FixedAssetTransferValuationMethod? NewValuationMethod,
+    decimal? PreviousTransferValue,
+    decimal? NewTransferValue);

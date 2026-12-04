@@ -90,6 +90,11 @@ public sealed class PostFixedAssetDepreciationService
                     throw new InvalidOperationException(
                         "The asset depreciation balance has changed since this depreciation record was created. Recalculate depreciation before posting.");
 
+                if (depreciation.NetBookValueBefore.HasValue &&
+                    asset.NetBookValue != depreciation.NetBookValueBefore.Value)
+                    throw new InvalidOperationException(
+                        "The asset carrying value has changed since this depreciation record was created. Recalculate depreciation before posting.");
+
                 var journal = await _journalRepository.GetByIdAsync(
                     depreciation.JournalEntryId.Value,
                     tenantId,

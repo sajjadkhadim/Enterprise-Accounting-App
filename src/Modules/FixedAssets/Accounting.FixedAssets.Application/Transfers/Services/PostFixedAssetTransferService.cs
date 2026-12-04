@@ -11,6 +11,7 @@ using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.GeneralLedger.Domain.Journals.Interfaces;
 using Accounting.GeneralLedger.Domain.Journals.ValueObjects;
 using Accounting.GeneralLedger.Application.Journals.Services;
+using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 
 namespace Accounting.FixedAssets.Application.Transfers.Services;
 
@@ -26,6 +27,7 @@ public sealed class PostFixedAssetTransferService
     private readonly SubmitJournalForApprovalService _submitJournalService;
     private readonly ApproveJournalEntryService _approveJournalService;
     private readonly PostJournalEntryService _postJournalService;
+    private readonly IAssetRevaluationRepository _revaluationRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public PostFixedAssetTransferService(
@@ -39,6 +41,7 @@ public sealed class PostFixedAssetTransferService
         SubmitJournalForApprovalService submitJournalService,
         ApproveJournalEntryService approveJournalService,
         PostJournalEntryService postJournalService,
+        IAssetRevaluationRepository revaluationRepository,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
@@ -51,6 +54,7 @@ public sealed class PostFixedAssetTransferService
         _submitJournalService = submitJournalService;
         _approveJournalService = approveJournalService;
         _postJournalService = postJournalService;
+        _revaluationRepository = revaluationRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -95,6 +99,14 @@ public sealed class PostFixedAssetTransferService
                 if (transfer.Status != FixedAssetTransferStatus.Approved)
                     throw new InvalidOperationException(
                         "Only approved transfers can be posted.");
+
+                if (transfer.ValuationMethod !=
+                    FixedAssetTransferValuationMethod.NetBookValue)
+                {
+                    throw new InvalidOperationException(
+                        "Posting transfers using AgreedTransferValue or FairValue is currently disabled. " +
+                        "Only NetBookValue transfers can be posted until the accounting treatment is configured.");
+                }
 
                 if (postingDate != transfer.TransferDate)
                     throw new InvalidOperationException(

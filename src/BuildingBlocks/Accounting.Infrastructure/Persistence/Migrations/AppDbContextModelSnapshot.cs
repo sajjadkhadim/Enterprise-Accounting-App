@@ -3225,6 +3225,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("journal_entry_id");
 
+                    b.Property<decimal?>("NetBookValueBefore")
+                        .HasColumnType("numeric")
+                        .HasColumnName("net_book_value_before");
+
                     b.Property<DateOnly>("PeriodEndDate")
                         .HasColumnType("date")
                         .HasColumnName("period_end_date");
@@ -3782,6 +3786,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("transfer_date");
 
+                    b.Property<decimal?>("TransferValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("transfer_value");
+
+                    b.Property<int>("ValuationMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("valuation_method");
+
                     b.HasKey("Id")
                         .HasName("pk_fixed_asset_transfers");
 
@@ -3834,6 +3847,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("new_company_id");
 
+                    b.Property<decimal?>("NewTransferValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("new_transfer_value");
+
+                    b.Property<int?>("NewValuationMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_valuation_method");
+
                     b.Property<DateTime>("PerformedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("performed_at_utc");
@@ -3853,6 +3875,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("PreviousCompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("previous_company_id");
+
+                    b.Property<decimal?>("PreviousTransferValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("previous_transfer_value");
+
+                    b.Property<int?>("PreviousValuationMethod")
+                        .HasColumnType("integer")
+                        .HasColumnName("previous_valuation_method");
 
                     b.Property<string>("Reason")
                         .HasMaxLength(1000)

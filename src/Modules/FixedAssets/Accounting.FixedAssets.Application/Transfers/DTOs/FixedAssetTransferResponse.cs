@@ -22,4 +22,6 @@ public sealed record FixedAssetTransferResponse(
     DateTime CreatedAtUtc,
     DateTime? PostedAtUtc,
     DateTime? ReversedAtUtc,
-    DateTime? CancelledAtUtc);
+    DateTime? CancelledAtUtc,
+    FixedAssetTransferValuationMethod ValuationMethod,
+    decimal? TransferValue);

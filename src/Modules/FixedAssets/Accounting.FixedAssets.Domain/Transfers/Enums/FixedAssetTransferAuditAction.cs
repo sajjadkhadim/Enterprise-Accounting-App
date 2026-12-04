@@ -9,5 +9,6 @@ public enum FixedAssetTransferAuditAction
     Reversed = 5,
     SubmittedForApproval = 6,
     Approved = 7,
-    Rejected = 8
+    Rejected = 8,
+    ValuationUpdated = 9
 }

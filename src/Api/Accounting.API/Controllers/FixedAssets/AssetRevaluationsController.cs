@@ -200,6 +200,55 @@ public sealed class AssetRevaluationsController : ControllerBase
     }
 
 
+    [HttpPost("{revaluationId:guid}/reverse")]
+    public async Task<IActionResult> Reverse(
+        Guid revaluationId,
+        [FromQuery] Guid accountingBookId,
+        [FromBody] ReverseAssetRevaluationRequest request,
+        [FromServices] ReverseAssetRevaluationService reverseService,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId))
+            return BadRequest("A tenant and company must be selected.");
+
+        if (!TryGetUserId(out var userId))
+            return Unauthorized();
+
+        if (accountingBookId == Guid.Empty || revaluationId == Guid.Empty)
+            return BadRequest("Valid revaluation and accounting book IDs are required.");
+
+        try
+        {
+            var reversalJournalId = await reverseService.ExecuteAsync(
+                tenantId,
+                companyId,
+                accountingBookId,
+                revaluationId,
+                userId,
+                request,
+                cancellationToken);
+
+            return Ok(new
+            {
+                reversalJournalEntryId = reversalJournalId
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
+    }
+
+
+
     [HttpGet("{revaluationId:guid}/audit-history")]
     public async Task<IActionResult> GetAuditHistory(
         Guid revaluationId,

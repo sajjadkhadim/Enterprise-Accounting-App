@@ -2260,6 +2260,54 @@ Done, tested with different users
 
 ## Physical verification.
 
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets?accountingBookId=03b220c6-7e93-4bc7-a7eb-9d8c98063a47' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: 1142aec1-0efb-4490-b10e-46254761f9b8' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "categoryId": "a553f000-04c2-4959-b42b-c6f03e93ffbe",
+  "assetCode": "FA-TRANSFER-GUARD-001",
+  "name": "Transfer Safeguard Test Asset",
+  "description": "Test asset for agreed valuation posting safeguard",
+  "serialNumber": "TRANSFER-GUARD-001",
+  "acquisitionType": 1,
+  "acquisitionDate": "2026-12-04",
+  "capitalizationDate": "2026-12-04",
+  "acquisitionCost": 5000,
+  "residualValue": 500,
+  "currencyCode": "AED",
+  "depreciationMethod": 1,
+  "depreciationFrequency": 1,
+  "usefulLifeMonths": 36
+}'
+
+{
+  "id": "29602ee7-8a9a-4e14-9065-21494b136618",
+  "categoryId": "a553f000-04c2-4959-b42b-c6f03e93ffbe",
+  "assetCode": "FA-TRANSFER-GUARD-001",
+  "name": "Transfer Safeguard Test Asset",
+  "description": "Test asset for agreed valuation posting safeguard",
+  "serialNumber": "TRANSFER-GUARD-001",
+  "acquisitionType": 1,
+  "acquisitionDate": "2026-12-04",
+  "capitalizationDate": "2026-12-04",
+  "acquisitionCost": 5000,
+  "residualValue": 500,
+  "accumulatedDepreciation": 0,
+  "netBookValue": 5000,
+  "currencyCode": "AED",
+  "depreciationMethod": 1,
+  "depreciationFrequency": 1,
+  "usefulLifeMonths": 36,
+  "estimatedTotalUnits": null,
+  "productionUnitOfMeasure": null,
+  "status": 2,
+  "createdAtUtc": "2026-12-04T09:45:02.4163533Z",
+  "updatedAtUtc": "2026-12-04T09:45:02.4166904Z"
+}
+
 
 
 ## Tax depreciation.

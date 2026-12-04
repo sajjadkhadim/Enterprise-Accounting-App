@@ -1,4 +1,3 @@
-
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using ClosedXML.Excel;
@@ -51,7 +50,8 @@ public sealed class ExportFixedAssetTransferAuditHistoryService
             throw new InvalidOperationException(
                 "Fixed asset transfer was not found.");
 
-        var allLogs = new List<Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransferAuditLog>();
+        var allLogs = new List<
+            Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransferAuditLog>();
 
         var page = 1;
         int totalCount;
@@ -96,7 +96,11 @@ public sealed class ExportFixedAssetTransferAuditHistoryService
             "Source Journal Entry ID",
             "Destination Journal Entry ID",
             "Source Reversal Journal Entry ID",
-            "Destination Reversal Journal Entry ID"
+            "Destination Reversal Journal Entry ID",
+            "Previous Valuation Method",
+            "New Valuation Method",
+            "Previous Transfer Value",
+            "New Transfer Value"
         };
 
         for (var column = 0; column < headers.Length; column++)
@@ -131,6 +135,25 @@ public sealed class ExportFixedAssetTransferAuditHistoryService
             worksheet.Cell(row, 14).Value = log.DestinationJournalEntryId?.ToString() ?? string.Empty;
             worksheet.Cell(row, 15).Value = log.SourceReversalJournalEntryId?.ToString() ?? string.Empty;
             worksheet.Cell(row, 16).Value = log.DestinationReversalJournalEntryId?.ToString() ?? string.Empty;
+
+            worksheet.Cell(row, 17).Value =
+                log.PreviousValuationMethod?.ToString() ?? string.Empty;
+            worksheet.Cell(row, 18).Value =
+                log.NewValuationMethod?.ToString() ?? string.Empty;
+
+            if (log.PreviousTransferValue.HasValue)
+            {
+                worksheet.Cell(row, 19).Value =
+                    log.PreviousTransferValue.Value;
+                worksheet.Cell(row, 19).Style.NumberFormat.Format = "#,##0.00";
+            }
+
+            if (log.NewTransferValue.HasValue)
+            {
+                worksheet.Cell(row, 20).Value =
+                    log.NewTransferValue.Value;
+                worksheet.Cell(row, 20).Style.NumberFormat.Format = "#,##0.00";
+            }
 
             row++;
         }
