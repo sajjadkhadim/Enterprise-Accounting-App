@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Disposal.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -20,6 +21,14 @@ public sealed class FixedAssetDisposalConfiguration
                 "accumulated_depreciation >= 0 AND accumulated_depreciation <= original_cost");
 
             table.HasCheckConstraint(
+                "ck_fixed_asset_disposals_accumulated_impairment",
+                "accumulated_impairment >= 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_asset_disposals_net_book_value",
+                "net_book_value >= 0");
+
+            table.HasCheckConstraint(
                 "ck_fixed_asset_disposals_proceeds",
                 "disposal_proceeds >= 0");
         });
@@ -37,11 +46,23 @@ public sealed class FixedAssetDisposalConfiguration
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(x => x.AccumulatedImpairment)
+            .HasPrecision(18, 2)
+            .IsRequired();
+
+        builder.Property(x => x.RevaluationAdjustment)
+            .HasPrecision(18, 2)
+            .IsRequired();
+
         builder.Property(x => x.NetBookValue)
             .HasPrecision(18, 2)
             .IsRequired();
 
         builder.Property(x => x.DisposalProceeds)
+            .HasPrecision(18, 2)
+            .IsRequired();
+
+        builder.Property(x => x.GainOrLoss)
             .HasPrecision(18, 2)
             .IsRequired();
 

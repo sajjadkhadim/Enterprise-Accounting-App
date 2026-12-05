@@ -1,6 +1,7 @@
 
 using Accounting.Application.Abstractions;
 using Accounting.FixedAssets.Application.Depreciation.DTOs;
+using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
@@ -17,6 +18,7 @@ public sealed class PostFixedAssetDepreciationService
     private readonly IFixedAssetDepreciationRepository _depreciationRepository;
     private readonly IJournalEntryRepository _journalRepository;
     private readonly PostJournalEntryService _postJournalService;
+    private readonly RecordFixedAssetBalanceHistoryService _balanceHistoryService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PostFixedAssetDepreciationService(
@@ -24,12 +26,14 @@ public sealed class PostFixedAssetDepreciationService
         IFixedAssetDepreciationRepository depreciationRepository,
         IJournalEntryRepository journalRepository,
         PostJournalEntryService postJournalService,
+        RecordFixedAssetBalanceHistoryService balanceHistoryService,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
         _depreciationRepository = depreciationRepository;
         _journalRepository = journalRepository;
         _postJournalService = postJournalService;
+        _balanceHistoryService = balanceHistoryService;
         _unitOfWork = unitOfWork;
     }
 
@@ -124,6 +128,16 @@ public sealed class PostFixedAssetDepreciationService
 
                 asset.RecordDepreciation(depreciation.DepreciationAmount);
                 depreciation.Post(journal.Id);
+
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    asset.Id,
+                    depreciation.PeriodEndDate,
+                    "Depreciation",
+                    journal.Id,
+                    ct);
 
                 await _depreciationRepository.SaveChangesAsync(ct);
 

@@ -1,5 +1,6 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Entities;
 using Accounting.FixedAssets.Domain.Revaluations.Enums;
@@ -14,6 +15,7 @@ public sealed class FinalizeAssetRevaluationPostingService
     private readonly IAssetRevaluationAuditLogRepository _auditRepository;
     private readonly IFixedAssetRepository _assetRepository;
     private readonly PostJournalEntryService _postJournalService;
+    private readonly RecordFixedAssetBalanceHistoryService _balanceHistoryService;
     private readonly IUnitOfWork _unitOfWork;
 
     public FinalizeAssetRevaluationPostingService(
@@ -21,12 +23,14 @@ public sealed class FinalizeAssetRevaluationPostingService
         IAssetRevaluationAuditLogRepository auditRepository,
         IFixedAssetRepository assetRepository,
         PostJournalEntryService postJournalService,
+        RecordFixedAssetBalanceHistoryService balanceHistoryService,
         IUnitOfWork unitOfWork)
     {
         _revaluationRepository = revaluationRepository;
         _auditRepository = auditRepository;
         _assetRepository = assetRepository;
         _postJournalService = postJournalService;
+        _balanceHistoryService = balanceHistoryService;
         _unitOfWork = unitOfWork;
     }
 
@@ -98,9 +102,6 @@ public sealed class FinalizeAssetRevaluationPostingService
                         "Impairment reversals are not yet enabled. The historical carrying-value ceiling must be implemented first.");
                 }
 
-                // Until the journal creation workflow supports allocating
-                // reductions against an existing revaluation surplus,
-                // prevent posting that would produce incorrect accounting.
                 if (revaluation.RevaluationType is
                         AssetRevaluationType.DownwardRevaluation or
                         AssetRevaluationType.Impairment &&
@@ -110,8 +111,6 @@ public sealed class FinalizeAssetRevaluationPostingService
                         "This asset has an existing revaluation surplus. The reduction must first be allocated against that surplus before posting.");
                 }
 
-                // This also validates that the associated journal is approved,
-                // the fiscal period is open, and all posting accounts remain valid.
                 await _postJournalService.ExecuteWithinTransactionAsync(
                     journalEntryId,
                     tenantId,
@@ -144,6 +143,31 @@ public sealed class FinalizeAssetRevaluationPostingService
                 }
 
                 revaluation.Post(journalEntryId);
+
+                var movementType = revaluation.RevaluationType switch
+                {
+                    AssetRevaluationType.UpwardRevaluation =>
+                        "UpwardRevaluation",
+
+                    AssetRevaluationType.DownwardRevaluation =>
+                        "DownwardRevaluation",
+
+                    AssetRevaluationType.Impairment =>
+                        "Impairment",
+
+                    _ => throw new InvalidOperationException(
+                        "Unsupported asset revaluation type.")
+                };
+
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    asset.Id,
+                    revaluation.RevaluationDate,
+                    movementType,
+                    journalEntryId,
+                    ct);
 
                 var auditLog = new AssetRevaluationAuditLog(
                     tenantId,

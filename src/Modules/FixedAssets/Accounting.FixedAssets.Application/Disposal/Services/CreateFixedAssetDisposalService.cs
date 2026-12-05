@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Application.Disposal.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
@@ -26,6 +27,14 @@ public sealed class CreateFixedAssetDisposalService
         CreateFixedAssetDisposalRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (tenantId == Guid.Empty ||
+            companyId == Guid.Empty ||
+            accountingBookId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Tenant, company, and accounting book are required.");
+        }
+
         var asset = await _assetRepository.GetForUpdateAsync(
             tenantId,
             companyId,
@@ -34,13 +43,14 @@ public sealed class CreateFixedAssetDisposalService
             cancellationToken);
 
         if (asset is null)
-            throw new InvalidOperationException(
-                "Fixed asset was not found.");
+            throw new InvalidOperationException("Fixed asset was not found.");
 
         if (asset.Status != FixedAssetStatus.Active &&
             asset.Status != FixedAssetStatus.FullyDepreciated)
+        {
             throw new InvalidOperationException(
                 "Only active or fully depreciated assets can be disposed.");
+        }
 
         var disposal = new FixedAssetDisposal(
             tenantId,
@@ -51,16 +61,14 @@ public sealed class CreateFixedAssetDisposalService
             request.DisposalDate,
             asset.AcquisitionCost,
             asset.AccumulatedDepreciation,
+            asset.AccumulatedImpairment,
+            asset.RevaluationAdjustment,
             request.DisposalProceeds,
             asset.CurrencyCode,
             request.Description);
 
-        await _disposalRepository.AddAsync(
-            disposal,
-            cancellationToken);
-
-        await _disposalRepository.SaveChangesAsync(
-            cancellationToken);
+        await _disposalRepository.AddAsync(disposal, cancellationToken);
+        await _disposalRepository.SaveChangesAsync(cancellationToken);
 
         return new FixedAssetDisposalResponse(
             disposal.Id,
@@ -69,6 +77,8 @@ public sealed class CreateFixedAssetDisposalService
             disposal.DisposalDate,
             disposal.OriginalCost,
             disposal.AccumulatedDepreciation,
+            disposal.AccumulatedImpairment,
+            disposal.RevaluationAdjustment,
             disposal.NetBookValue,
             disposal.DisposalProceeds,
             disposal.GainOrLoss,

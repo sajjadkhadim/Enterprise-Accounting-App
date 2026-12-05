@@ -92,6 +92,9 @@ public sealed class FixedAssetConfiguration
         builder.Property(x => x.UpdatedAtUtc)
             .IsRequired(false);
 
+        builder.Property(x => x.AcquisitionJournalEntryId)
+            .HasColumnName("acquisition_journal_entry_id");
+
         builder.HasOne<FixedAssetCategory>()
             .WithMany()
             .HasForeignKey(x => x.CategoryId)
@@ -120,5 +123,12 @@ public sealed class FixedAssetConfiguration
             x.AccountingBookId,
             x.CategoryId
         });
+
+        builder.HasIndex(x => new 
+        { 
+            x.TenantId, 
+            x.AcquisitionJournalEntryId 
+        }).IsUnique()
+            .HasFilter("acquisition_journal_entry_id IS NOT NULL");
     }
 }

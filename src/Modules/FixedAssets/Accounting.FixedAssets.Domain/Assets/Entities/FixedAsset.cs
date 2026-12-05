@@ -23,6 +23,7 @@ public sealed class FixedAsset
     public decimal AcquisitionCost { get; private set; }
     public decimal ResidualValue { get; private set; }
     public decimal AccumulatedDepreciation { get; private set; }
+    public Guid? AcquisitionJournalEntryId { get; private set; }
 
     public decimal RevaluationAdjustment { get; private set; }
     public decimal AccumulatedImpairment { get; private set; }
@@ -190,6 +191,25 @@ public sealed class FixedAsset
 
         CapitalizationDate = capitalizationDate;
         Status = FixedAssetStatus.Active;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void AssociateAcquisitionJournal(Guid journalEntryId)
+    {
+        if (Status != FixedAssetStatus.Draft)
+            throw new InvalidOperationException(
+                "An acquisition journal can only be associated with a draft fixed asset.");
+
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException(
+                "Journal entry ID cannot be empty.",
+                nameof(journalEntryId));
+
+        if (AcquisitionJournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "An acquisition journal is already associated with this fixed asset.");
+
+        AcquisitionJournalEntryId = journalEntryId;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 

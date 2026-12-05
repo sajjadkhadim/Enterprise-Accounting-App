@@ -82,14 +82,8 @@ public sealed class CreateFixedAssetService
                 "Production capacity can only be supplied for Units of Production depreciation.");
         }
 
-        asset.Capitalize(request.CapitalizationDate);
-
-        await _assetRepository.AddAsync(
-            asset,
-            cancellationToken);
-
-        await _assetRepository.SaveChangesAsync(
-            cancellationToken);
+        await _assetRepository.AddAsync(asset, cancellationToken);
+        await _assetRepository.SaveChangesAsync(cancellationToken);
 
         return new FixedAssetResponse(
             asset.Id,
@@ -100,7 +94,7 @@ public sealed class CreateFixedAssetService
             asset.SerialNumber,
             asset.AcquisitionType,
             asset.AcquisitionDate,
-            asset.CapitalizationDate!.Value,
+            asset.CapitalizationDate ?? asset.AcquisitionDate,
             asset.AcquisitionCost,
             asset.ResidualValue,
             asset.AccumulatedDepreciation,

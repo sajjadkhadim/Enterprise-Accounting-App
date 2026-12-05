@@ -141,6 +141,52 @@ public sealed class FixedAssetDepreciationRepository
             .SumAsync(cancellationToken);
     }
 
+    public async Task<decimal> GetPostedDepreciationTotalUpToDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context
+            .Set<FixedAssetDepreciation>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.Status == DepreciationEntryStatus.Posted &&
+                x.PeriodEndDate <= throughDate)
+            .SumAsync(
+                x => x.DepreciationAmount,
+                cancellationToken);
+    }
+
+    public async Task<decimal> GetPostedDepreciationTotalAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly afterDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context
+            .Set<FixedAssetDepreciation>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.Status == DepreciationEntryStatus.Posted &&
+                x.PeriodEndDate > afterDate)
+            .SumAsync(
+                x => x.DepreciationAmount,
+                cancellationToken);
+    }
+
     public Task AddAsync(
         FixedAssetDepreciation depreciation,
         CancellationToken cancellationToken = default)

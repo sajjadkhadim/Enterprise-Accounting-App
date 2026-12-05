@@ -31,20 +31,23 @@ public sealed class GetFixedAssetDisposalService
             throw new InvalidOperationException(
                 "Fixed asset disposal record was not found.");
 
-        return new FixedAssetDisposalResponse(
-            disposal.Id,
-            disposal.FixedAssetId,
-            disposal.DisposalMethod,
-            disposal.DisposalDate,
-            disposal.OriginalCost,
-            disposal.AccumulatedDepreciation,
-            disposal.NetBookValue,
-            disposal.DisposalProceeds,
-            disposal.GainOrLoss,
-            disposal.CurrencyCode,
-            disposal.Description,
-            disposal.JournalEntryId,
-            disposal.CreatedAtUtc,
-            disposal.PostedAtUtc);
+        
+            return new FixedAssetDisposalResponse(
+                disposal.Id,
+                disposal.FixedAssetId,
+                disposal.DisposalMethod,
+                disposal.DisposalDate,
+                disposal.OriginalCost,
+                disposal.AccumulatedDepreciation,
+                disposal.AccumulatedImpairment,
+                disposal.RevaluationAdjustment,
+                disposal.NetBookValue,
+                disposal.DisposalProceeds,
+                disposal.GainOrLoss,
+                disposal.CurrencyCode,
+                disposal.Description,
+                disposal.JournalEntryId,
+                disposal.CreatedAtUtc,
+                disposal.PostedAtUtc);
     }
 }

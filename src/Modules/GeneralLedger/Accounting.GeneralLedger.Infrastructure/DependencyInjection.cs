@@ -19,14 +19,14 @@ public static class DependencyInjection
     public static IServiceCollection AddGeneralLedgerInfrastructure(
         this IServiceCollection services)
     {
+        services.AddScoped<IAppDbContextModelConfiguration, GeneralLedgerModelConfiguration>();
+
         services.AddScoped<IJournalAccountValidator, JournalAccountValidator>();
 
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         
         services.AddScoped<IJournalNumberGenerator, JournalNumberGenerator>();
-
-        services.AddScoped<IAppDbContextModelConfiguration, GeneralLedgerModelConfiguration>();
-
+       
         services.AddScoped<IFiscalPeriodRepository, FiscalPeriodRepository>();
 
         services.AddScoped<ILedgerAccountBalanceRepository, LedgerAccountBalanceRepository>();

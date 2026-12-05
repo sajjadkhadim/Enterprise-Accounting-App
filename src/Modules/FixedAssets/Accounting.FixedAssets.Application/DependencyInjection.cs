@@ -1,7 +1,11 @@
-﻿using Accounting.FixedAssets.Application.Assets.Services;
+﻿using Accounting.FixedAssets.Application.Assets.Interfaces;
+using Accounting.FixedAssets.Application.Assets.Services;
+using Accounting.FixedAssets.Application.Budgets.Services;
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
+using Accounting.FixedAssets.Application.Periods.Services;
+using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Application.Revaluations.Interfaces;
 using Accounting.FixedAssets.Application.Revaluations.Services;
 using Accounting.FixedAssets.Application.Transfers.Services;
@@ -23,6 +27,31 @@ public static class DependencyInjection
         services.AddScoped<CreateFixedAssetService>();
         services.AddScoped<GetFixedAssetService>();
         services.AddScoped<CapitalizeFixedAssetService>();
+        services.AddScoped<ExportFixedAssetRegisterService>();
+        services.AddScoped<GetFixedAssetRegisterService>();
+        services.AddScoped<ExportFixedAssetRegisterService>();
+        services.AddScoped<ExportFixedAssetRegisterPdfService>();
+        services.AddScoped<GetFixedAssetDashboardService>();
+        services.AddScoped<IFixedAssetAcquisitionService, CreateFixedAssetAcquisitionService>();
+        services.AddScoped<PostFixedAssetAcquisitionService>();
+
+        // Budgets
+        services.AddScoped<CreateFixedAssetBudgetService>();
+        services.AddScoped<GetFixedAssetBudgetService>();
+        services.AddScoped<SubmitFixedAssetBudgetForApprovalService>();
+        services.AddScoped<ApproveFixedAssetBudgetService>();
+        services.AddScoped<RejectFixedAssetBudgetService>();
+        services.AddScoped<ReviseFixedAssetBudgetService>();
+        services.AddScoped<CloseFixedAssetBudgetService>();
+        services.AddScoped<CancelFixedAssetBudgetService>();
+        services.AddScoped<AddFixedAssetBudgetLineService>();
+        services.AddScoped<UpdateFixedAssetBudgetLineService>();
+        services.AddScoped<DeleteFixedAssetBudgetLineService>();
+        services.AddScoped<GetFixedAssetBudgetVarianceService>();
+        services.AddScoped<ExportFixedAssetBudgetVarianceService>();
+        services.AddScoped<GetFixedAssetDepreciationForecastService>();
+        services.AddScoped<ExportFixedAssetDepreciationForecastService>();
+        services.AddScoped<ExportFixedAssetDepreciationForecastPdfService>();
 
         // Depreciation
         services.AddScoped<CreateFixedAssetDepreciationService>();
@@ -30,10 +59,23 @@ public static class DependencyInjection
         services.AddScoped<PostFixedAssetDepreciationService>();
         services.AddScoped<ReverseFixedAssetDepreciationService>();
         services.AddScoped<CalculateFixedAssetDepreciationService>();
+        services.AddScoped<FixedAssetDepreciationCalculator>();
 
         // Disposal
         services.AddScoped<CreateFixedAssetDisposalService>();
         services.AddScoped<GetFixedAssetDisposalService>();
+        services.AddScoped<SaveFixedAssetDisposalSettingsService>();
+        services.AddScoped<GetFixedAssetDisposalSettingsService>();
+        services.AddScoped<CreateFixedAssetDisposalJournalService>();
+        services.AddScoped<PostFixedAssetDisposalService>();
+
+        // Periods
+        services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();
+
+        // Reconciliation
+        services.AddScoped<GetFixedAssetGlReconciliationService>();
+        services.AddScoped<RecordFixedAssetBalanceHistoryService>();
+        services.AddScoped<RecordFixedAssetOpeningBalanceService>();
 
         // Transfers
         services.AddScoped<CreateFixedAssetTransferService>();

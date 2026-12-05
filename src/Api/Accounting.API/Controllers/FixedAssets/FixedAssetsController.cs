@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Assets.DTOs;
 using Accounting.FixedAssets.Application.Assets.Services;
@@ -14,6 +15,7 @@ public sealed class FixedAssetsController : ControllerBase
     private readonly CreateFixedAssetService _createService;
     private readonly GetFixedAssetService _getService;
     private readonly CapitalizeFixedAssetService _capitalizeService;
+    private readonly PostFixedAssetAcquisitionService _postAcquisitionService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -21,12 +23,14 @@ public sealed class FixedAssetsController : ControllerBase
         CreateFixedAssetService createService,
         GetFixedAssetService getService,
         CapitalizeFixedAssetService capitalizeService,
+        PostFixedAssetAcquisitionService postAcquisitionService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _createService = createService;
         _getService = getService;
         _capitalizeService = capitalizeService;
+        _postAcquisitionService = postAcquisitionService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -90,27 +94,45 @@ public sealed class FixedAssetsController : ControllerBase
         }
     }
 
+
     [HttpPost("{accountingBookId:guid}/{assetId:guid}/capitalize")]
     public async Task<IActionResult> Capitalize(
-    Guid accountingBookId,
-    Guid assetId,
-    [FromQuery] DateOnly capitalizationDate,
-    CancellationToken cancellationToken)
+        Guid accountingBookId,
+        Guid assetId,
+        CancellationToken cancellationToken)
     {
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            return BadRequest("A tenant and company must be selected.");
+        if (!_tenantContext.HasTenant ||
+            !_companyContext.HasCompany)
+        {
+            return BadRequest(
+                "A tenant and company must be selected.");
+        }
+
+        var userIdClaim =
+            User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!Guid.TryParse(userIdClaim, out var userId))
+            return Unauthorized();
 
         try
         {
-            var result = await _capitalizeService.ExecuteAsync(
+            await _postAcquisitionService.ExecuteAsync(
                 _tenantContext.TenantId!.Value,
                 _companyContext.CompanyId!.Value,
                 accountingBookId,
                 assetId,
-                capitalizationDate,
+                userId,
                 cancellationToken);
 
-            return Ok(result);
+            return Ok(new
+            {
+                assetId,
+                message = "Acquisition journal posted and fixed asset capitalized successfully."
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
         }
         catch (ArgumentException ex)
         {
@@ -121,4 +143,5 @@ public sealed class FixedAssetsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
 }

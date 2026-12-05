@@ -45,7 +45,51 @@ public sealed class FixedAssetTransferAuditLogConfiguration
         builder.Property(x => x.NewTransferValue)
             .HasColumnName("new_transfer_value")
             .HasPrecision(18, 2);
-            
+
+        // Previous carrying-value snapshots.
+
+        builder.Property(x => x.PreviousAcquisitionCost)
+            .HasColumnName("previous_acquisition_cost")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.PreviousAccumulatedDepreciation)
+            .HasColumnName("previous_accumulated_depreciation")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.PreviousAccumulatedImpairment)
+            .HasColumnName("previous_accumulated_impairment")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.PreviousRevaluationAdjustment)
+            .HasColumnName("previous_revaluation_adjustment")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.PreviousNetBookValue)
+            .HasColumnName("previous_net_book_value")
+            .HasPrecision(18, 2);
+
+        // New carrying-value snapshots.
+
+        builder.Property(x => x.NewAcquisitionCost)
+            .HasColumnName("new_acquisition_cost")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.NewAccumulatedDepreciation)
+            .HasColumnName("new_accumulated_depreciation")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.NewAccumulatedImpairment)
+            .HasColumnName("new_accumulated_impairment")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.NewRevaluationAdjustment)
+            .HasColumnName("new_revaluation_adjustment")
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.NewNetBookValue)
+            .HasColumnName("new_net_book_value")
+            .HasPrecision(18, 2);
+
         builder.HasIndex(x => new
         {
             x.TenantId,

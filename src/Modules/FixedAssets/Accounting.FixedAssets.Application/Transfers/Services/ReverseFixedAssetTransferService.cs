@@ -1,5 +1,6 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
@@ -24,12 +25,11 @@ public sealed class ReverseFixedAssetTransferService
     private readonly IFixedAssetDepreciationRepository _depreciationRepository;
     private readonly IJournalEntryRepository _journalRepository;
     private readonly IJournalNumberGenerator _journalNumberGenerator;
-
     private readonly CreateJournalEntryService _createJournalService;
     private readonly SubmitJournalForApprovalService _submitJournalService;
     private readonly ApproveJournalEntryService _approveJournalService;
     private readonly PostJournalEntryService _postJournalService;
-
+    private readonly RecordFixedAssetBalanceHistoryService _balanceHistoryService;
     private readonly IUnitOfWork _unitOfWork;
 
     public ReverseFixedAssetTransferService(
@@ -44,6 +44,7 @@ public sealed class ReverseFixedAssetTransferService
         SubmitJournalForApprovalService submitJournalService,
         ApproveJournalEntryService approveJournalService,
         PostJournalEntryService postJournalService,
+        RecordFixedAssetBalanceHistoryService balanceHistoryService,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
@@ -57,6 +58,7 @@ public sealed class ReverseFixedAssetTransferService
         _submitJournalService = submitJournalService;
         _approveJournalService = approveJournalService;
         _postJournalService = postJournalService;
+        _balanceHistoryService = balanceHistoryService;
         _unitOfWork = unitOfWork;
     }
 
@@ -121,10 +123,12 @@ public sealed class ReverseFixedAssetTransferService
                         "Both original transfer journal references are required.");
                 }
 
+                var destinationBookId = transfer.ToAccountingBookId.Value;
+
                 var asset = await _assetRepository.GetForUpdateAsync(
                     tenantId,
                     transfer.ToCompanyId,
-                    transfer.ToAccountingBookId.Value,
+                    destinationBookId,
                     transfer.FixedAssetId,
                     ct);
 
@@ -139,13 +143,11 @@ public sealed class ReverseFixedAssetTransferService
                         "Only active or fully depreciated assets can have their transfer reversed.");
                 }
 
-                var draftDepreciations =
-                    await _depreciationRepository.GetDraftsForUpdateAsync(
+                var draftsToCancel =
+                    (await _depreciationRepository.GetDraftsForUpdateAsync(
                         tenantId,
                         asset.Id,
-                        ct);
-
-                var draftsToCancel = draftDepreciations
+                        ct))
                     .Where(x => x.PeriodEndDate > transfer.TransferDate)
                     .ToList();
 
@@ -161,9 +163,7 @@ public sealed class ReverseFixedAssetTransferService
                 }
 
                 if (draftsToCancel.Count > 0)
-                {
                     await _depreciationRepository.SaveChangesAsync(ct);
-                }
 
                 var hasDepreciationAfterTransfer =
                     await _depreciationRepository.HasRecordsAfterDateAsync(
@@ -214,7 +214,7 @@ public sealed class ReverseFixedAssetTransferService
                 ValidateOriginalJournal(
                     destinationJournal,
                     transfer.ToCompanyId,
-                    transfer.ToAccountingBookId.Value);
+                    destinationBookId);
 
                 if (sourceJournal.ReversedByJournalEntryId.HasValue ||
                     destinationJournal.ReversedByJournalEntryId.HasValue)
@@ -233,7 +233,7 @@ public sealed class ReverseFixedAssetTransferService
                 var destinationReversalNumber =
                     await _journalNumberGenerator.GenerateNextAsync(
                         tenantId,
-                        transfer.ToAccountingBookId.Value,
+                        destinationBookId,
                         request.ReversalDate,
                         ct);
 
@@ -265,10 +265,26 @@ public sealed class ReverseFixedAssetTransferService
                     userId,
                     ct);
 
-                // Capture the ownership being reversed for the audit record.
                 var previousCompanyId = asset.CompanyId;
                 var previousAccountingBookId = asset.AccountingBookId;
                 var previousCategoryId = asset.CategoryId;
+
+                var previousAcquisitionCost = asset.AcquisitionCost;
+                var previousAccumulatedDepreciation = asset.AccumulatedDepreciation;
+                var previousAccumulatedImpairment = asset.AccumulatedImpairment;
+                var previousRevaluationAdjustment = asset.RevaluationAdjustment;
+                var previousNetBookValue = asset.NetBookValue;
+
+                // Record the destination-book balance before ownership is restored.
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    previousCompanyId,
+                    previousAccountingBookId,
+                    asset.Id,
+                    request.ReversalDate,
+                    "TransferOut",
+                    destinationReversal.Id,
+                    ct);
 
                 asset.TransferOwnership(
                     transfer.FromCompanyId,
@@ -279,6 +295,23 @@ public sealed class ReverseFixedAssetTransferService
                 transfer.Reverse(
                     sourceReversal.Id,
                     destinationReversal.Id);
+
+                // Record the restored source-book balance.
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    transfer.FromCompanyId,
+                    sourceAccountingBookId,
+                    asset.Id,
+                    request.ReversalDate,
+                    "TransferIn",
+                    sourceReversal.Id,
+                    ct);
+
+                var newAcquisitionCost = asset.AcquisitionCost;
+                var newAccumulatedDepreciation = asset.AccumulatedDepreciation;
+                var newAccumulatedImpairment = asset.AccumulatedImpairment;
+                var newRevaluationAdjustment = asset.RevaluationAdjustment;
+                var newNetBookValue = asset.NetBookValue;
 
                 var auditLog = new FixedAssetTransferAuditLog(
                     tenantId: tenantId,
@@ -295,7 +328,21 @@ public sealed class ReverseFixedAssetTransferService
                     sourceJournalEntryId: transfer.SourceJournalEntryId,
                     destinationJournalEntryId: transfer.DestinationJournalEntryId,
                     sourceReversalJournalEntryId: sourceReversal.Id,
-                    destinationReversalJournalEntryId: destinationReversal.Id);
+                    destinationReversalJournalEntryId: destinationReversal.Id,
+                    previousValuationMethod: transfer.ValuationMethod,
+                    newValuationMethod: transfer.ValuationMethod,
+                    previousTransferValue: transfer.TransferValue,
+                    newTransferValue: transfer.TransferValue,
+                    previousAcquisitionCost: previousAcquisitionCost,
+                    previousAccumulatedDepreciation: previousAccumulatedDepreciation,
+                    previousAccumulatedImpairment: previousAccumulatedImpairment,
+                    previousRevaluationAdjustment: previousRevaluationAdjustment,
+                    previousNetBookValue: previousNetBookValue,
+                    newAcquisitionCost: newAcquisitionCost,
+                    newAccumulatedDepreciation: newAccumulatedDepreciation,
+                    newAccumulatedImpairment: newAccumulatedImpairment,
+                    newRevaluationAdjustment: newRevaluationAdjustment,
+                    newNetBookValue: newNetBookValue);
 
                 await _auditLogRepository.AddAsync(auditLog, ct);
 

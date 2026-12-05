@@ -1,17 +1,18 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
+using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
+using Accounting.GeneralLedger.Application.Journals.Services;
 using Accounting.GeneralLedger.Domain.Journals.Entities;
 using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.GeneralLedger.Domain.Journals.Interfaces;
 using Accounting.GeneralLedger.Domain.Journals.ValueObjects;
-using Accounting.GeneralLedger.Application.Journals.Services;
-using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 
 namespace Accounting.FixedAssets.Application.Transfers.Services;
 
@@ -28,6 +29,7 @@ public sealed class PostFixedAssetTransferService
     private readonly ApproveJournalEntryService _approveJournalService;
     private readonly PostJournalEntryService _postJournalService;
     private readonly IAssetRevaluationRepository _revaluationRepository;
+    private readonly RecordFixedAssetBalanceHistoryService _balanceHistoryService;
     private readonly IUnitOfWork _unitOfWork;
 
     public PostFixedAssetTransferService(
@@ -42,6 +44,7 @@ public sealed class PostFixedAssetTransferService
         ApproveJournalEntryService approveJournalService,
         PostJournalEntryService postJournalService,
         IAssetRevaluationRepository revaluationRepository,
+        RecordFixedAssetBalanceHistoryService balanceHistoryService,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
@@ -55,6 +58,7 @@ public sealed class PostFixedAssetTransferService
         _approveJournalService = approveJournalService;
         _postJournalService = postJournalService;
         _revaluationRepository = revaluationRepository;
+        _balanceHistoryService = balanceHistoryService;
         _unitOfWork = unitOfWork;
     }
 
@@ -166,7 +170,6 @@ public sealed class PostFixedAssetTransferService
                         "Transfer date cannot be before acquisition or capitalization.");
                 }
 
-                // Capture original ownership before changing the asset.
                 var previousCompanyId = asset.CompanyId;
                 var previousAccountingBookId = asset.AccountingBookId;
                 var previousCategoryId = asset.CategoryId;
@@ -225,14 +228,17 @@ public sealed class PostFixedAssetTransferService
 
                 var acquisitionCost = asset.AcquisitionCost;
                 var accumulatedDepreciation = asset.AccumulatedDepreciation;
+                var accumulatedImpairment = asset.AccumulatedImpairment;
+                var revaluationAdjustment = asset.RevaluationAdjustment;
                 var netBookValue = asset.NetBookValue;
 
                 if (acquisitionCost <= 0 ||
                     accumulatedDepreciation < 0 ||
+                    accumulatedImpairment < 0 ||
                     netBookValue < 0)
                 {
                     throw new InvalidOperationException(
-                        "The asset has invalid cost, depreciation, or net book value.");
+                        "The asset has invalid cost, depreciation, impairment, or net book value.");
                 }
 
                 if (accumulatedDepreciation > acquisitionCost)
@@ -241,10 +247,6 @@ public sealed class PostFixedAssetTransferService
 
                 var currencyCode = asset.CurrencyCode;
 
-                // Source company journal:
-                // Dr Accumulated Depreciation
-                // Dr Due From
-                // Cr Fixed Asset Cost
                 var sourceJournal = new JournalEntry(
                     tenantId,
                     sourceCompanyId,
@@ -286,10 +288,6 @@ public sealed class PostFixedAssetTransferService
                     new Money(acquisitionCost, currencyCode),
                     CashFlowActivity.Excluded);
 
-                // Destination company journal:
-                // Dr Fixed Asset Cost
-                // Cr Accumulated Depreciation
-                // Cr Due To
                 var destinationJournal = new JournalEntry(
                     tenantId,
                     destinationCompanyId,
@@ -343,6 +341,17 @@ public sealed class PostFixedAssetTransferService
                     userId,
                     ct);
 
+                // Record the source-book snapshot before ownership changes.
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    sourceCompanyId,
+                    sourceAccountingBookId,
+                    asset.Id,
+                    postingDate,
+                    "TransferOut",
+                    sourceJournal.Id,
+                    ct);
+
                 asset.TransferOwnership(
                     destinationCompanyId,
                     destinationBookId.Value,
@@ -352,6 +361,23 @@ public sealed class PostFixedAssetTransferService
                 transfer.Post(
                     sourceJournal.Id,
                     destinationJournal.Id);
+
+                // Record the destination-book snapshot after ownership changes.
+                await _balanceHistoryService.ExecuteAsync(
+                    tenantId,
+                    destinationCompanyId,
+                    destinationBookId.Value,
+                    asset.Id,
+                    postingDate,
+                    "TransferIn",
+                    destinationJournal.Id,
+                    ct);
+
+                var newAcquisitionCost = asset.AcquisitionCost;
+                var newAccumulatedDepreciation = asset.AccumulatedDepreciation;
+                var newAccumulatedImpairment = asset.AccumulatedImpairment;
+                var newRevaluationAdjustment = asset.RevaluationAdjustment;
+                var newNetBookValue = asset.NetBookValue;
 
                 var auditLog = new FixedAssetTransferAuditLog(
                     tenantId: tenantId,
@@ -366,7 +392,21 @@ public sealed class PostFixedAssetTransferService
                     previousCategoryId: previousCategoryId,
                     newCategoryId: asset.CategoryId,
                     sourceJournalEntryId: sourceJournal.Id,
-                    destinationJournalEntryId: destinationJournal.Id);
+                    destinationJournalEntryId: destinationJournal.Id,
+                    previousValuationMethod: transfer.ValuationMethod,
+                    newValuationMethod: transfer.ValuationMethod,
+                    previousTransferValue: transfer.TransferValue,
+                    newTransferValue: transfer.TransferValue,
+                    previousAcquisitionCost: acquisitionCost,
+                    previousAccumulatedDepreciation: accumulatedDepreciation,
+                    previousAccumulatedImpairment: accumulatedImpairment,
+                    previousRevaluationAdjustment: revaluationAdjustment,
+                    previousNetBookValue: netBookValue,
+                    newAcquisitionCost: newAcquisitionCost,
+                    newAccumulatedDepreciation: newAccumulatedDepreciation,
+                    newAccumulatedImpairment: newAccumulatedImpairment,
+                    newRevaluationAdjustment: newRevaluationAdjustment,
+                    newNetBookValue: newNetBookValue);
 
                 await _auditLogRepository.AddAsync(auditLog, ct);
 

@@ -1,7 +1,15 @@
-﻿using Accounting.FixedAssets.Domain.Assets.Interfaces;
+﻿
+using Accounting.FixedAssets.Application.Assets.Interfaces;
+using Accounting.FixedAssets.Application.Assets.Services;
+using Accounting.FixedAssets.Application.Budgets.Interfaces;
+using Accounting.FixedAssets.Application.Disposal.Interfaces;
+using Accounting.FixedAssets.Application.Periods.Interfaces;
+using Accounting.FixedAssets.Application.Reconciliation.Interfaces;
+using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
@@ -9,6 +17,8 @@ using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
 using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
+using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
+using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
 using Accounting.FixedAssets.Infrastructure.Revaluations.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
@@ -28,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetRepository, FixedAssetRepository>();
         services.AddScoped<IFixedAssetDepreciationRepository, FixedAssetDepreciationRepository>();
         services.AddScoped<IFixedAssetDisposalRepository, FixedAssetDisposalRepository>();
+        services.AddScoped<IFixedAssetDisposalSettingsRepository, FixedAssetDisposalSettingsRepository>();
+        services.AddScoped<IFixedAssetDisposalAccountValidator, FixedAssetDisposalAccountValidator>();
+        
         services.AddScoped<IFixedAssetTransferRepository, FixedAssetTransferRepository>();
         services.AddScoped<IFixedAssetTransferAccountingBookRepository, FixedAssetTransferAccountingBookRepository>();
         services.AddScoped<IFixedAssetIntercompanySettingsRepository, FixedAssetIntercompanySettingsRepository>();
@@ -36,7 +49,16 @@ public static class DependencyInjection
         services.AddScoped<IAssetRevaluationRepository, AssetRevaluationRepository>();
         services.AddScoped<IAssetRevaluationAuditLogRepository, AssetRevaluationAuditLogRepository>();
         services.AddScoped<IAssetRevaluationSettingsRepository, AssetRevaluationSettingsRepository>();
-        
+
+        services.AddScoped<IFixedAssetRegisterRepository, FixedAssetRegisterRepository>();
+        services.AddScoped<IFixedAssetDashboardRepository, FixedAssetDashboardRepository>();
+        services.AddScoped<IFixedAssetBudgetRepository, FixedAssetBudgetRepository>();
+        services.AddScoped<IFixedAssetBudgetVarianceRepository, FixedAssetBudgetVarianceRepository>();
+        services.AddScoped<IFixedAssetDepreciationForecastRepository, FixedAssetDepreciationForecastRepository>();
+        services.AddScoped<IFixedAssetPeriodCloseRepository, FixedAssetPeriodCloseRepository>();
+        services.AddScoped<IFixedAssetGlReconciliationRepository, FixedAssetGlReconciliationRepository>();
+        services.AddScoped<IFixedAssetBalanceHistoryRepository, FixedAssetBalanceHistoryRepository>();
+
         return services;
     }
 }

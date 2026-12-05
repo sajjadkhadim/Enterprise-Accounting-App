@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Disposal.Enums;
 
 namespace Accounting.FixedAssets.Application.Disposal.DTOs;
@@ -9,6 +10,8 @@ public sealed record FixedAssetDisposalResponse(
     DateOnly DisposalDate,
     decimal OriginalCost,
     decimal AccumulatedDepreciation,
+    decimal AccumulatedImpairment,
+    decimal RevaluationAdjustment,
     decimal NetBookValue,
     decimal DisposalProceeds,
     decimal GainOrLoss,

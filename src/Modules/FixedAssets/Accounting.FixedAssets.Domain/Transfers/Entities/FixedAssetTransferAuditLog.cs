@@ -1,3 +1,4 @@
+
 using Accounting.Domain.Common.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 
@@ -34,6 +35,18 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
     public decimal? PreviousTransferValue { get; private set; }
     public decimal? NewTransferValue { get; private set; }
 
+    public decimal? PreviousAcquisitionCost { get; private set; }
+    public decimal? PreviousAccumulatedDepreciation { get; private set; }
+    public decimal? PreviousAccumulatedImpairment { get; private set; }
+    public decimal? PreviousRevaluationAdjustment { get; private set; }
+    public decimal? PreviousNetBookValue { get; private set; }
+
+    public decimal? NewAcquisitionCost { get; private set; }
+    public decimal? NewAccumulatedDepreciation { get; private set; }
+    public decimal? NewAccumulatedImpairment { get; private set; }
+    public decimal? NewRevaluationAdjustment { get; private set; }
+    public decimal? NewNetBookValue { get; private set; }
+
     private FixedAssetTransferAuditLog()
     {
     }
@@ -57,7 +70,17 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
         FixedAssetTransferValuationMethod? previousValuationMethod = null,
         FixedAssetTransferValuationMethod? newValuationMethod = null,
         decimal? previousTransferValue = null,
-        decimal? newTransferValue = null)
+        decimal? newTransferValue = null,
+        decimal? previousAcquisitionCost = null,
+        decimal? previousAccumulatedDepreciation = null,
+        decimal? previousAccumulatedImpairment = null,
+        decimal? previousRevaluationAdjustment = null,
+        decimal? previousNetBookValue = null,
+        decimal? newAcquisitionCost = null,
+        decimal? newAccumulatedDepreciation = null,
+        decimal? newAccumulatedImpairment = null,
+        decimal? newRevaluationAdjustment = null,
+        decimal? newNetBookValue = null)
         : base(tenantId)
     {
         if (transferId == Guid.Empty)
@@ -83,6 +106,20 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
         if (previousTransferValue < 0 || newTransferValue < 0)
             throw new ArgumentException("Transfer values cannot be negative.");
 
+        ValidateSnapshot(
+            previousAcquisitionCost,
+            previousAccumulatedDepreciation,
+            previousAccumulatedImpairment,
+            previousRevaluationAdjustment,
+            previousNetBookValue);
+
+        ValidateSnapshot(
+            newAcquisitionCost,
+            newAccumulatedDepreciation,
+            newAccumulatedImpairment,
+            newRevaluationAdjustment,
+            newNetBookValue);
+
         TransferId = transferId;
         Action = action;
         PerformedByUserId = performedByUserId;
@@ -105,5 +142,55 @@ public sealed class FixedAssetTransferAuditLog : TenantEntity
         NewValuationMethod = newValuationMethod;
         PreviousTransferValue = previousTransferValue;
         NewTransferValue = newTransferValue;
+
+        PreviousAcquisitionCost = previousAcquisitionCost;
+        PreviousAccumulatedDepreciation = previousAccumulatedDepreciation;
+        PreviousAccumulatedImpairment = previousAccumulatedImpairment;
+        PreviousRevaluationAdjustment = previousRevaluationAdjustment;
+        PreviousNetBookValue = previousNetBookValue;
+
+        NewAcquisitionCost = newAcquisitionCost;
+        NewAccumulatedDepreciation = newAccumulatedDepreciation;
+        NewAccumulatedImpairment = newAccumulatedImpairment;
+        NewRevaluationAdjustment = newRevaluationAdjustment;
+        NewNetBookValue = newNetBookValue;
+    }
+
+    private static void ValidateSnapshot(
+        decimal? acquisitionCost,
+        decimal? accumulatedDepreciation,
+        decimal? accumulatedImpairment,
+        decimal? revaluationAdjustment,
+        decimal? netBookValue)
+    {
+        if (acquisitionCost < 0 ||
+            accumulatedDepreciation < 0 ||
+            accumulatedImpairment < 0)
+        {
+            throw new ArgumentException(
+                "Asset cost, accumulated depreciation and impairment snapshots cannot be negative.");
+        }
+
+        if (netBookValue < 0)
+            throw new ArgumentException(
+                "Net book value snapshot cannot be negative.");
+
+        if (acquisitionCost.HasValue &&
+            accumulatedDepreciation.HasValue &&
+            accumulatedImpairment.HasValue &&
+            revaluationAdjustment.HasValue &&
+            netBookValue.HasValue)
+        {
+            var expectedNetBookValue = decimal.Round(
+                acquisitionCost.Value
+                - accumulatedDepreciation.Value
+                - accumulatedImpairment.Value
+                + revaluationAdjustment.Value,
+                2);
+
+            if (expectedNetBookValue != netBookValue.Value)
+                throw new ArgumentException(
+                    "Net book value snapshot does not match the supplied asset balances.");
+        }
     }
 }

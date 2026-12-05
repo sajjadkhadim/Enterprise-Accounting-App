@@ -55,6 +55,22 @@ public interface IFixedAssetDepreciationRepository
         Guid assetId,
         CancellationToken cancellationToken = default);
 
+    Task<decimal> GetPostedDepreciationTotalUpToDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default);
+
+    Task<decimal> GetPostedDepreciationTotalAfterDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly afterDate,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         FixedAssetDepreciation depreciation,
         CancellationToken cancellationToken = default);

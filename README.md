@@ -2316,7 +2316,7 @@ curl -X 'POST' \
 
 ## Asset reporting and analytics.
 
-
+Export in Excel & Pdf
 
 ## Lease management.
 
@@ -2331,3 +2331,70 @@ curl -X 'POST' \
 
 
 ## Bulk import/export and integrations.
+
+
+# 1. Inventory Management - Not started
+
+- Inventory items and categories
+- Warehouses and stock locations
+- Goods receipts and issues
+- Stock transfers and adjustments
+- FIFO, weighted-average costing
+- Inventory valuation
+- Stock counts
+- Inventory-to-GL integration
+  
+# 2. Procurement & Purchasing -   Not started
+  
+## - Purchase requisitions
+## - Purchase orders
+## - Supplier quotations
+## - Goods received notes
+## - Purchase approvals
+## - Three-way matching with supplier bills
+  
+# 3. Payroll Management -  Not started
+  
+## - Employee records
+## - Salary structures
+## - Payroll processing
+## - Allowances and deductions
+## - Leave and benefits
+## - Payroll journals
+  
+# 4. Tax Management - Not started
+
+## - VAT/GST configuration
+## - Input and output tax
+## - Tax codes
+## - Tax returns
+## - Withholding tax
+## - Tax reconciliation
+  
+# 5. Manufacturing & Production - Not started
+
+## - Bill of materials
+## - Production orders
+## - Raw materials consumption
+## - Work in progress
+## - Finished goods
+## - Production costing
+  
+# 6. Budgeting & Financial Planning - Not started
+
+## - Departmental budgets
+## - Operating expense budgets
+## - Revenue budgets
+## - Cash flow budgets
+## - Budget revisions
+## - Actual versus budget reporting
+  
+# 7. Financial Reporting & Consolidation - Not started
+
+## - Balance sheet
+## - Income statement
+## - Cash flow statement
+## - Changes in equity
+## - Consolidation across companies
+## - Intercompany eliminations
+## - Multi-currency consolidation
