@@ -2,7 +2,6 @@
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
 using Accounting.FixedAssets.Application.Transfers.Services;
-using Accounting.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -59,24 +58,13 @@ public sealed class FixedAssetIntercompanySettingsController : ControllerBase
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return Unauthorized();
 
-        try
-        {
-            var result = await _saveService.ExecuteAsync(
-                _tenantContext.TenantId!.Value,
-                _companyContext.CompanyId!.Value,
-                accountingBookId,
-                request,
-                cancellationToken);
+        var result = await _saveService.ExecuteAsync(
+            _tenantContext.TenantId!.Value,
+            _companyContext.CompanyId!.Value,
+            accountingBookId,
+            request,
+            cancellationToken);
 
-            return Ok(result);
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
-        catch (InvalidOperationException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        return Ok(result);
     }
 }

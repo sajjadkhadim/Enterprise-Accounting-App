@@ -1,0 +1,97 @@
+
+<section class="page-container">
+    <header class="page-header">
+      <div class="header-content">
+        <button class="back-button" type="button" (click)="goToCompanies()">
+          <svg lucideArrowLeft [size]="18"></svg>
+          <span>Companies</span>
+        </button>
+  
+        <h1 class="page-title">Accounting Books</h1>
+  
+        <p class="text-muted">
+          Manage accounting books for
+          <strong>{{ selectedCompany()?.name }}</strong>
+        </p>
+      </div>
+  
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="loadBooks()"
+        [disabled]="loading()">
+        <svg lucideRefreshCw [size]="17"></svg>
+        <span>Refresh</span>
+      </button>
+    </header>
+  
+    <div class="company-banner" *ngIf="selectedCompany() as company">
+      <div class="company-icon">
+        <svg lucideBookOpen [size]="24"></svg>
+      </div>
+  
+      <div>
+        <h2>{{ company.name }}</h2>
+        <p>{{ company.code }} · {{ company.baseCurrencyCode }}</p>
+      </div>
+    </div>
+  
+    <div class="loading-state" *ngIf="loading()">
+      Loading accounting books...
+    </div>
+  
+    <div class="error-state" *ngIf="errorMessage()">
+      <svg lucideAlertCircle [size]="20"></svg>
+      <span>{{ errorMessage() }}</span>
+      <button type="button" (click)="loadBooks()">Retry</button>
+    </div>
+  
+    <div class="empty-state"
+         *ngIf="!loading() && !errorMessage() && books().length === 0">
+      <div class="empty-icon">
+        <svg lucideBookOpen [size]="30"></svg>
+      </div>
+      <h3>No accounting books found</h3>
+      <p>This company does not have any accounting books yet.</p>
+    </div>
+  
+    <div class="books-grid" *ngIf="!loading() && books().length > 0">
+      <article class="book-card" *ngFor="let book of books()">
+        <div class="book-card-header">
+          <div class="book-icon">
+            <svg lucideBookOpen [size]="22"></svg>
+          </div>
+  
+          <span class="status-badge"
+                [class.inactive]="!book.isActive">
+            {{ book.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+  
+        <h3>{{ book.name }}</h3>
+        <p class="book-code">{{ book.code }}</p>
+  
+        <div class="book-details">
+          <div>
+            <span>Accounting basis</span>
+            <strong>{{ book.accountingBasis }}</strong>
+          </div>
+  
+          <div>
+            <span>Currency</span>
+            <strong>{{ book.currencyCode }}</strong>
+          </div>
+        </div>
+  
+        <button
+          class="select-book-button"
+          type="button"
+          [disabled]="!book.isActive"
+          (click)="selectBook(book)">
+          <svg lucideCheckCircle [size]="17"></svg>
+          Select accounting book
+        </button>
+      </article>
+    </div>
+  </section>
+  

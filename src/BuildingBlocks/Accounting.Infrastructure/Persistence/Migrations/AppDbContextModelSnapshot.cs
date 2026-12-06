@@ -3652,6 +3652,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("accumulated_depreciation");
 
+                    b.Property<Guid>("AccumulatedDepreciationAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accumulated_depreciation_account_id");
+
                     b.Property<decimal>("AccumulatedImpairment")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -3661,6 +3665,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("acquisition_cost");
+
+                    b.Property<Guid>("AssetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_account_id");
 
                     b.Property<Guid>("CategoryId")
                         .HasColumnType("uuid")
@@ -3715,6 +3723,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_fixed_asset_balance_history");
+
+                    b.HasIndex("TenantId", "FixedAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fixed_asset_balance_history_opening")
+                        .HasFilter("movement_type = 'OpeningBalance'");
 
                     b.HasIndex("TenantId", "JournalEntryId")
                         .HasDatabaseName("ix_fixed_asset_balance_history_journal");
@@ -5208,6 +5221,41 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_disposals_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetIntercompanySettings", b =>
+                {
+                    b.HasOne("Accounting.Domain.Organization.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_intercompany_settings_companies_tenant_id_compa");
+
+                    b.HasOne("Accounting.Domain.ChartOfAccounts.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DueFromAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_intercompany_settings_accounts_tenant_id_due_fr");
+
+                    b.HasOne("Accounting.Domain.ChartOfAccounts.Entities.Account", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "DueToAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_intercompany_settings_accounts_tenant_id_due_to");
+
+                    b.HasOne("Accounting.Domain.GeneralLedger.Entities.AccountingBook", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "CompanyId", "AccountingBookId")
+                        .HasPrincipalKey("TenantId", "CompanyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_intercompany_settings_accounting_books_tenant_i");
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetTransfer", b =>

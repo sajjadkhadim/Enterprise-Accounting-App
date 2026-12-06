@@ -12,7 +12,8 @@ public static class DependencyInjection
         services.AddScoped<AccountHierarchyService>();
         services.AddScoped<CreateAccountService>();
         services.AddScoped<UpdateAccountService>();
-
+        services.AddScoped<MoveAccountInHierarchyService>();
+        
         return services;
     }
 }

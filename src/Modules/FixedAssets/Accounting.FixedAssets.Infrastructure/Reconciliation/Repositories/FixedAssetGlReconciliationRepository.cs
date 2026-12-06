@@ -44,76 +44,48 @@ public sealed class FixedAssetGlReconciliationRepository
                 cancellationToken);
 
         if (book is null)
-            throw new InvalidOperationException(
-                "Accounting book was not found.");
-
-        // Historical categories are included even if currently inactive.
-        var categoriesQuery = _context.Set<FixedAssetCategory>()
-            .AsNoTracking()
-            .Where(x =>
-                x.TenantId == tenantId
-                && x.CompanyId == companyId
-                && x.AccountingBookId == accountingBookId);
+            throw new InvalidOperationException("Accounting book was not found.");
 
         if (query.CategoryId.HasValue)
         {
-            categoriesQuery = categoriesQuery.Where(
-                x => x.Id == query.CategoryId.Value);
+            var categoryExists = await _context.Set<FixedAssetCategory>()
+                .AsNoTracking()
+                .AnyAsync(
+                    x => x.TenantId == tenantId
+                         && x.CompanyId == companyId
+                         && x.AccountingBookId == accountingBookId
+                         && x.Id == query.CategoryId.Value,
+                    cancellationToken);
+
+            if (!categoryExists)
+                throw new InvalidOperationException(
+                    "The selected fixed asset category was not found in this accounting book.");
         }
 
-        var categories = await categoriesQuery.ToListAsync(
-            cancellationToken);
-
-        if (query.CategoryId.HasValue && categories.Count == 0)
-            throw new InvalidOperationException(
-                "The selected fixed asset category was not found in this accounting book.");
-
-        var categoryLookup = categories.ToDictionary(x => x.Id);
-
-        var accountTypes = new Dictionary<Guid, string>();
-
-        foreach (var category in categories)
-        {
-            RegisterAccount(
-                accountTypes,
-                category.AssetAccountId,
-                AssetCostType);
-
-            RegisterAccount(
-                accountTypes,
-                category.AccumulatedDepreciationAccountId,
-                AccumulatedDepreciationType);
-        }
-
-        var accountIds = accountTypes.Keys.ToHashSet();
-
-        var categoryAccountBalances = accountIds.ToDictionary(
-            id => id,
-            _ => 0m);
-
-        // Load all historical snapshots effective on or before the requested date.
-        var historyQuery = _context.Set<FixedAssetBalanceHistory>()
+        // Load all history first. Category filtering must happen only after
+        // selecting the latest snapshot for each asset.
+        var historyRecords = await _context.Set<FixedAssetBalanceHistory>()
             .AsNoTracking()
             .Where(x =>
                 x.TenantId == tenantId
                 && x.CompanyId == companyId
                 && x.AccountingBookId == accountingBookId
-                && x.EffectiveDate <= query.AsOfDate);
-
-        if (query.CategoryId.HasValue)
-        {
-            historyQuery = historyQuery.Where(
-                x => x.CategoryId == query.CategoryId.Value);
-        }
-
-        var historyRecords = await historyQuery
+                && x.EffectiveDate <= query.AsOfDate)
             .OrderBy(x => x.FixedAssetId)
             .ThenByDescending(x => x.EffectiveDate)
             .ThenByDescending(x => x.RecordedAtUtc)
             .ToListAsync(cancellationToken);
 
-        // Detect assets that have no historical snapshots yet.
-        // This prevents silently presenting incomplete historical balances.
+        var latestSnapshots = historyRecords
+            .GroupBy(x => x.FixedAssetId)
+            .Select(group => group
+                .OrderByDescending(x => x.EffectiveDate)
+                .ThenByDescending(x => x.RecordedAtUtc)
+                .First())
+            .ToList();
+
+        // Verify that all assets currently belonging to this book and
+        // acquired by the requested date have historical records.
         var currentAssetsQuery = _context.Set<FixedAsset>()
             .AsNoTracking()
             .Where(x =>
@@ -147,18 +119,44 @@ public sealed class FixedAssetGlReconciliationRepository
                 "Historical reconciliation requires opening balance snapshots or a history backfill.");
         }
 
-        // Select exactly one latest snapshot per asset.
-        var latestSnapshots = historyRecords
-            .GroupBy(x => x.FixedAssetId)
-            .Select(group => group
-                .OrderByDescending(x => x.EffectiveDate)
-                .ThenByDescending(x => x.RecordedAtUtc)
-                .First())
-            .ToList();
+        // Apply category filter to each asset's latest snapshot.
+        if (query.CategoryId.HasValue)
+        {
+            latestSnapshots = latestSnapshots
+                .Where(x => x.CategoryId == query.CategoryId.Value)
+                .ToList();
+        }
+
+        var accountTypes = new Dictionary<Guid, string>();
 
         foreach (var snapshot in latestSnapshots)
         {
-            // TransferOut and Disposal remove the asset from this book.
+            if (snapshot.AssetAccountId == Guid.Empty
+                || snapshot.AccumulatedDepreciationAccountId == Guid.Empty)
+            {
+                throw new InvalidOperationException(
+                    $"Fixed asset {snapshot.FixedAssetId} has invalid historical account mappings.");
+            }
+
+            RegisterAccount(
+                accountTypes,
+                snapshot.AssetAccountId,
+                AssetCostType);
+
+            RegisterAccount(
+                accountTypes,
+                snapshot.AccumulatedDepreciationAccountId,
+                AccumulatedDepreciationType);
+        }
+
+        var accountIds = accountTypes.Keys.ToHashSet();
+
+        var subledgerBalances = accountIds.ToDictionary(
+            id => id,
+            _ => 0m);
+
+        foreach (var snapshot in latestSnapshots)
+        {
             if (string.Equals(
                     snapshot.MovementType,
                     "TransferOut",
@@ -169,14 +167,6 @@ public sealed class FixedAssetGlReconciliationRepository
                     StringComparison.OrdinalIgnoreCase))
             {
                 continue;
-            }
-
-            if (!categoryLookup.TryGetValue(
-                    snapshot.CategoryId,
-                    out var category))
-            {
-                throw new InvalidOperationException(
-                    $"Historical category {snapshot.CategoryId} was not found.");
             }
 
             if (!string.Equals(
@@ -190,21 +180,21 @@ public sealed class FixedAssetGlReconciliationRepository
                     $"book currency {book.CurrencyCode}.");
             }
 
-            // Impairment and revaluation are posted directly to the asset account.
             var adjustedAssetCost =
                 snapshot.AcquisitionCost
                 - snapshot.AccumulatedImpairment
                 + snapshot.RevaluationAdjustment;
 
             if (adjustedAssetCost < 0)
+            {
                 throw new InvalidOperationException(
                     $"Fixed asset {snapshot.FixedAssetId} has a negative adjusted asset cost.");
+            }
 
-            categoryAccountBalances[category.AssetAccountId] +=
-                adjustedAssetCost;
+            subledgerBalances[snapshot.AssetAccountId] += adjustedAssetCost;
 
-            categoryAccountBalances[
-                category.AccumulatedDepreciationAccountId] +=
+            subledgerBalances[
+                snapshot.AccumulatedDepreciationAccountId] +=
                 snapshot.AccumulatedDepreciation;
         }
 
@@ -237,7 +227,7 @@ public sealed class FixedAssetGlReconciliationRepository
         {
             foreach (var line in journal.Lines)
             {
-                if (!accountIds.Contains(line.AccountId))
+                if (!accountTypes.TryGetValue(line.AccountId, out var accountType))
                     continue;
 
                 var currencyCode = line.Debit.Amount > 0
@@ -257,11 +247,7 @@ public sealed class FixedAssetGlReconciliationRepository
                 var debit = line.Debit.Amount;
                 var credit = line.Credit.Amount;
 
-                var isAccumulatedDepreciation =
-                    accountTypes[line.AccountId] ==
-                    AccumulatedDepreciationType;
-
-                var movement = isAccumulatedDepreciation
+                var movement = accountType == AccumulatedDepreciationType
                     ? credit - debit
                     : debit - credit;
 
@@ -279,9 +265,9 @@ public sealed class FixedAssetGlReconciliationRepository
                     $"Mapped fixed asset account {accountId} was not found.");
             }
 
-            var subledgerBalance = categoryAccountBalances[accountId];
+            var subledgerBalance = subledgerBalances[accountId];
             var glBalance = glBalances[accountId];
-            var difference = subledgerBalance - glBalance;
+            var difference = decimal.Round(subledgerBalance - glBalance, 2);
 
             lines.Add(new FixedAssetGlReconciliationLineResponse(
                 accountId,
@@ -290,8 +276,8 @@ public sealed class FixedAssetGlReconciliationRepository
                 accountTypes[accountId],
                 decimal.Round(subledgerBalance, 2),
                 decimal.Round(glBalance, 2),
-                decimal.Round(difference, 2),
-                decimal.Round(difference, 2) == 0m));
+                difference,
+                difference == 0m));
         }
 
         var costAccountIds = accountTypes
@@ -304,7 +290,7 @@ public sealed class FixedAssetGlReconciliationRepository
             .Select(x => x.Key)
             .ToHashSet();
 
-        var fixedAssetCost = categoryAccountBalances
+        var fixedAssetCost = subledgerBalances
             .Where(x => costAccountIds.Contains(x.Key))
             .Sum(x => x.Value);
 
@@ -312,7 +298,7 @@ public sealed class FixedAssetGlReconciliationRepository
             .Where(x => costAccountIds.Contains(x.Key))
             .Sum(x => x.Value);
 
-        var accumulatedDepreciation = categoryAccountBalances
+        var accumulatedDepreciation = subledgerBalances
             .Where(x => depreciationAccountIds.Contains(x.Key))
             .Sum(x => x.Value);
 
@@ -320,21 +306,13 @@ public sealed class FixedAssetGlReconciliationRepository
             .Where(x => depreciationAccountIds.Contains(x.Key))
             .Sum(x => x.Value);
 
-        var netBookValue =
-            fixedAssetCost - accumulatedDepreciation;
-
-        var glNetBookValue =
-            glAssetCost - glAccumulatedDepreciation;
+        var netBookValue = fixedAssetCost - accumulatedDepreciation;
+        var glNetBookValue = glAssetCost - glAccumulatedDepreciation;
 
         var costDifference = fixedAssetCost - glAssetCost;
-
         var depreciationDifference =
             accumulatedDepreciation - glAccumulatedDepreciation;
-
-        var netBookValueDifference =
-            netBookValue - glNetBookValue;
-
-        var isReconciled = lines.All(x => x.IsReconciled);
+        var netBookValueDifference = netBookValue - glNetBookValue;
 
         return new FixedAssetGlReconciliationResponse(
             accountingBookId,
@@ -349,7 +327,7 @@ public sealed class FixedAssetGlReconciliationRepository
             decimal.Round(netBookValue, 2),
             decimal.Round(glNetBookValue, 2),
             decimal.Round(netBookValueDifference, 2),
-            isReconciled,
+            lines.All(x => x.IsReconciled),
             lines);
     }
 

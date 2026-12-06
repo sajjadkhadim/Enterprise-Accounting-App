@@ -1,4 +1,3 @@
-
 using Accounting.FixedAssets.Domain.Reconciliation.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -40,26 +39,17 @@ public sealed class FixedAssetBalanceHistoryConfiguration
             .IsFixedLength()
             .IsRequired();
 
-        builder.Property(x => x.AcquisitionCost)
-            .HasPrecision(18, 2);
+        builder.Property(x => x.AssetAccountId).IsRequired();
+        builder.Property(x => x.AccumulatedDepreciationAccountId).IsRequired();
 
-        builder.Property(x => x.AccumulatedDepreciation)
-            .HasPrecision(18, 2);
+        builder.Property(x => x.AcquisitionCost).HasPrecision(18, 2);
+        builder.Property(x => x.AccumulatedDepreciation).HasPrecision(18, 2);
+        builder.Property(x => x.AccumulatedImpairment).HasPrecision(18, 2);
+        builder.Property(x => x.RevaluationAdjustment).HasPrecision(18, 2);
+        builder.Property(x => x.NetBookValue).HasPrecision(18, 2);
 
-        builder.Property(x => x.AccumulatedImpairment)
-            .HasPrecision(18, 2);
-
-        builder.Property(x => x.RevaluationAdjustment)
-            .HasPrecision(18, 2);
-
-        builder.Property(x => x.NetBookValue)
-            .HasPrecision(18, 2);
-
-        builder.Property(x => x.EffectiveDate)
-            .IsRequired();
-
-        builder.Property(x => x.RecordedAtUtc)
-            .IsRequired();
+        builder.Property(x => x.EffectiveDate).IsRequired();
+        builder.Property(x => x.RecordedAtUtc).IsRequired();
 
         builder.HasIndex(x => new
             {
@@ -85,5 +75,14 @@ public sealed class FixedAssetBalanceHistoryConfiguration
                 x.JournalEntryId
             })
             .HasDatabaseName("ix_fixed_asset_balance_history_journal");
+
+        builder.HasIndex(x => new
+            {
+                x.TenantId,
+                x.FixedAssetId
+            })
+            .IsUnique()
+            .HasFilter("movement_type = 'OpeningBalance'")
+            .HasDatabaseName("ux_fixed_asset_balance_history_opening");
     }
 }

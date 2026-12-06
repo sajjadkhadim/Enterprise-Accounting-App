@@ -71,30 +71,59 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
     }
 
     [HttpPost("{accountingBookId:guid}/opening-balance")]
-public async Task<IActionResult> RecordOpeningBalance(
+    public async Task<IActionResult> RecordOpeningBalance(
     Guid accountingBookId,
     [FromBody] RecordFixedAssetOpeningBalanceRequest request,
     CancellationToken cancellationToken)
-{
-    if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-        return BadRequest("A tenant and company must be selected.");
-
-    var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-    if (!Guid.TryParse(userIdClaim, out _))
-        return Unauthorized();
-
-    await _recordOpeningBalanceService.ExecuteAsync(
-        _tenantContext.TenantId!.Value,
-        _companyContext.CompanyId!.Value,
-        accountingBookId,
-        request.FixedAssetId,
-        request.EffectiveDate,
-        cancellationToken);
-
-    return Ok(new
     {
-        message = "Fixed asset opening balance recorded successfully."
-    });
-}
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!Guid.TryParse(userIdClaim, out _))
+            return Unauthorized();
+
+        await _recordOpeningBalanceService.ExecuteAsync(
+            _tenantContext.TenantId!.Value,
+            _companyContext.CompanyId!.Value,
+            accountingBookId,
+            request.FixedAssetId,
+            request.EffectiveDate,
+            cancellationToken);
+
+        return Ok(new
+        {
+            message = "Fixed asset opening balance recorded successfully."
+        });
+    }
+
+    [HttpPost("{accountingBookId:guid}/opening-balances")]
+    public async Task<IActionResult> RecordBookOpeningBalances(
+    Guid accountingBookId,
+    [FromBody] RecordFixedAssetBookOpeningBalancesRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!Guid.TryParse(userIdClaim, out _))
+            return Unauthorized();
+
+        var recordedCount =
+            await _recordOpeningBalanceService.ExecuteForAccountingBookAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                request.EffectiveDate,
+                cancellationToken);
+
+        return Ok(new
+        {
+            message = "Opening balances processed successfully.",
+            recordedCount
+        });
+    }
 }

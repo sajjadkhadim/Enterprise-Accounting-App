@@ -1,14 +1,14 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.Domain.ChartOfAccounts.Enums;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
-using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
-using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.GeneralLedger.Application.Journals.Services;
+using Accounting.GeneralLedger.Domain.Common.Interfaces;
 using Accounting.GeneralLedger.Domain.Journals.Entities;
 using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.GeneralLedger.Domain.Journals.Interfaces;
@@ -28,7 +28,7 @@ public sealed class PostFixedAssetTransferService
     private readonly SubmitJournalForApprovalService _submitJournalService;
     private readonly ApproveJournalEntryService _approveJournalService;
     private readonly PostJournalEntryService _postJournalService;
-    private readonly IAssetRevaluationRepository _revaluationRepository;
+    private readonly IJournalAccountValidator _journalAccountValidator;
     private readonly RecordFixedAssetBalanceHistoryService _balanceHistoryService;
     private readonly IUnitOfWork _unitOfWork;
 
@@ -43,7 +43,7 @@ public sealed class PostFixedAssetTransferService
         SubmitJournalForApprovalService submitJournalService,
         ApproveJournalEntryService approveJournalService,
         PostJournalEntryService postJournalService,
-        IAssetRevaluationRepository revaluationRepository,
+        IJournalAccountValidator journalAccountValidator,
         RecordFixedAssetBalanceHistoryService balanceHistoryService,
         IUnitOfWork unitOfWork)
     {
@@ -57,7 +57,7 @@ public sealed class PostFixedAssetTransferService
         _submitJournalService = submitJournalService;
         _approveJournalService = approveJournalService;
         _postJournalService = postJournalService;
-        _revaluationRepository = revaluationRepository;
+        _journalAccountValidator = journalAccountValidator;
         _balanceHistoryService = balanceHistoryService;
         _unitOfWork = unitOfWork;
     }
@@ -201,147 +201,239 @@ public sealed class PostFixedAssetTransferService
                         "The destination asset category is missing or inactive.");
                 }
 
-                var sourceSettings =
-                    await _settingsRepository.GetByCompanyAndBookAsync(
-                        tenantId,
-                        sourceCompanyId,
-                        sourceAccountingBookId,
-                        ct);
-
-                var destinationSettings =
-                    await _settingsRepository.GetByCompanyAndBookAsync(
-                        tenantId,
-                        destinationCompanyId,
-                        destinationBookId.Value,
-                        ct);
-
-                if (sourceSettings is null || !sourceSettings.IsActive)
-                    throw new InvalidOperationException(
-                        "Active intercompany settings are required for the source company and book.");
-
-                if (destinationSettings is null ||
-                    !destinationSettings.IsActive)
-                {
-                    throw new InvalidOperationException(
-                        "Active intercompany settings are required for the destination company and book.");
-                }
-
                 var acquisitionCost = asset.AcquisitionCost;
                 var accumulatedDepreciation = asset.AccumulatedDepreciation;
                 var accumulatedImpairment = asset.AccumulatedImpairment;
                 var revaluationAdjustment = asset.RevaluationAdjustment;
                 var netBookValue = asset.NetBookValue;
 
+                var adjustedAssetCost = decimal.Round(
+                    acquisitionCost - accumulatedImpairment + revaluationAdjustment,
+                    2,
+                    MidpointRounding.AwayFromZero);
+
                 if (acquisitionCost <= 0 ||
                     accumulatedDepreciation < 0 ||
                     accumulatedImpairment < 0 ||
+                    adjustedAssetCost < 0 ||
                     netBookValue < 0)
                 {
                     throw new InvalidOperationException(
-                        "The asset has invalid cost, depreciation, impairment, or net book value.");
+                        "The asset has invalid cost, depreciation, impairment, revaluation, or net book value.");
                 }
 
-                if (accumulatedDepreciation > acquisitionCost)
+                if (accumulatedDepreciation > adjustedAssetCost)
                     throw new InvalidOperationException(
-                        "Accumulated depreciation cannot exceed acquisition cost.");
+                        "Accumulated depreciation cannot exceed adjusted asset cost.");
 
-                var currencyCode = asset.CurrencyCode;
+                var calculatedNetBookValue = decimal.Round(
+                    adjustedAssetCost - accumulatedDepreciation,
+                    2,
+                    MidpointRounding.AwayFromZero);
 
-                var sourceJournal = new JournalEntry(
-                    tenantId,
-                    sourceCompanyId,
-                    sourceAccountingBookId,
-                    await _journalNumberGenerator.GenerateNextAsync(
+                if (calculatedNetBookValue != decimal.Round(netBookValue, 2))
+                {
+                    throw new InvalidOperationException(
+                        "The asset balances are inconsistent. Adjusted asset cost less accumulated depreciation must equal net book value.");
+                }
+
+                JournalEntry? sourceJournal = null;
+                JournalEntry? destinationJournal = null;
+
+                // Create journals only when there is an actual GL balance to transfer.
+                if (adjustedAssetCost > 0)
+                {
+                    var sourceSettings =
+                        await _settingsRepository.GetByCompanyAndBookAsync(
+                            tenantId,
+                            sourceCompanyId,
+                            sourceAccountingBookId,
+                            ct);
+
+                    var destinationSettings =
+                        await _settingsRepository.GetByCompanyAndBookAsync(
+                            tenantId,
+                            destinationCompanyId,
+                            destinationBookId.Value,
+                            ct);
+
+                    if (sourceSettings is null || !sourceSettings.IsActive)
+                        throw new InvalidOperationException(
+                            "Active intercompany settings are required for the source company and book.");
+
+                    if (destinationSettings is null ||
+                        !destinationSettings.IsActive)
+                    {
+                        throw new InvalidOperationException(
+                            "Active intercompany settings are required for the destination company and book.");
+                    }
+
+                    // Validate all source and destination account mappings.
+                    await ValidateAccountTypeAsync(
                         tenantId,
+                        sourceCompanyId,
                         sourceAccountingBookId,
-                        postingDate,
-                        ct),
-                    $"Intercompany transfer of asset {asset.AssetCode} - {transfer.Id}",
-                    postingDate,
-                    JournalType.Adjustment,
-                    JournalSource.FixedAssets);
+                        sourceCategory.AssetAccountId,
+                        AccountType.Asset,
+                        "Source asset account",
+                        ct);
 
-                if (accumulatedDepreciation > 0)
-                {
-                    sourceJournal.AddLine(
-                        sourceCategory.AccumulatedDepreciationAccountId,
-                        $"Transfer accumulated depreciation - {asset.AssetCode}",
-                        new Money(accumulatedDepreciation, currencyCode),
-                        new Money(0, currencyCode),
-                        CashFlowActivity.Excluded);
-                }
-
-                if (netBookValue > 0)
-                {
-                    sourceJournal.AddLine(
-                        sourceSettings.DueFromAccountId,
-                        $"Intercompany due from - {asset.AssetCode}",
-                        new Money(netBookValue, currencyCode),
-                        new Money(0, currencyCode),
-                        CashFlowActivity.Excluded);
-                }
-
-                sourceJournal.AddLine(
-                    sourceCategory.AssetAccountId,
-                    $"Transfer asset cost - {asset.AssetCode}",
-                    new Money(0, currencyCode),
-                    new Money(acquisitionCost, currencyCode),
-                    CashFlowActivity.Excluded);
-
-                var destinationJournal = new JournalEntry(
-                    tenantId,
-                    destinationCompanyId,
-                    destinationBookId.Value,
-                    await _journalNumberGenerator.GenerateNextAsync(
+                    await ValidateAccountTypeAsync(
                         tenantId,
+                        sourceCompanyId,
+                        sourceAccountingBookId,
+                        sourceCategory.AccumulatedDepreciationAccountId,
+                        AccountType.Asset,
+                        "Source accumulated depreciation account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        destinationCompanyId,
                         destinationBookId.Value,
-                        postingDate,
-                        ct),
-                    $"Intercompany receipt of asset {asset.AssetCode} - {transfer.Id}",
-                    postingDate,
-                    JournalType.Adjustment,
-                    JournalSource.FixedAssets);
+                        destinationCategory.AssetAccountId,
+                        AccountType.Asset,
+                        "Destination asset account",
+                        ct);
 
-                destinationJournal.AddLine(
-                    destinationCategory.AssetAccountId,
-                    $"Recognize transferred asset cost - {asset.AssetCode}",
-                    new Money(acquisitionCost, currencyCode),
-                    new Money(0, currencyCode),
-                    CashFlowActivity.Excluded);
-
-                if (accumulatedDepreciation > 0)
-                {
-                    destinationJournal.AddLine(
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        destinationCompanyId,
+                        destinationBookId.Value,
                         destinationCategory.AccumulatedDepreciationAccountId,
-                        $"Recognize accumulated depreciation - {asset.AssetCode}",
-                        new Money(0, currencyCode),
-                        new Money(accumulatedDepreciation, currencyCode),
-                        CashFlowActivity.Excluded);
-                }
+                        AccountType.Asset,
+                        "Destination accumulated depreciation account",
+                        ct);
 
-                if (netBookValue > 0)
-                {
-                    destinationJournal.AddLine(
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        sourceCompanyId,
+                        sourceAccountingBookId,
+                        sourceSettings.DueFromAccountId,
+                        AccountType.Asset,
+                        "Source intercompany Due From account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        destinationCompanyId,
+                        destinationBookId.Value,
                         destinationSettings.DueToAccountId,
-                        $"Intercompany due to - {asset.AssetCode}",
+                        AccountType.Liability,
+                        "Destination intercompany Due To account",
+                        ct);
+
+                    var currencyCode = asset.CurrencyCode;
+
+                    sourceJournal = new JournalEntry(
+                        tenantId,
+                        sourceCompanyId,
+                        sourceAccountingBookId,
+                        await _journalNumberGenerator.GenerateNextAsync(
+                            tenantId,
+                            sourceAccountingBookId,
+                            postingDate,
+                            ct),
+                        $"Intercompany transfer of asset {asset.AssetCode} - {transfer.Id}",
+                        postingDate,
+                        JournalType.Adjustment,
+                        JournalSource.FixedAssets);
+
+                    if (accumulatedDepreciation > 0)
+                    {
+                        sourceJournal.AddLine(
+                            sourceCategory.AccumulatedDepreciationAccountId,
+                            $"Transfer accumulated depreciation - {asset.AssetCode}",
+                            new Money(accumulatedDepreciation, currencyCode),
+                            new Money(0, currencyCode),
+                            CashFlowActivity.Excluded);
+                    }
+
+                    if (netBookValue > 0)
+                    {
+                        sourceJournal.AddLine(
+                            sourceSettings.DueFromAccountId,
+                            $"Intercompany due from - {asset.AssetCode}",
+                            new Money(netBookValue, currencyCode),
+                            new Money(0, currencyCode),
+                            CashFlowActivity.Excluded);
+                    }
+
+                    sourceJournal.AddLine(
+                        sourceCategory.AssetAccountId,
+                        $"Transfer adjusted asset cost - {asset.AssetCode}",
                         new Money(0, currencyCode),
-                        new Money(netBookValue, currencyCode),
+                        new Money(adjustedAssetCost, currencyCode),
                         CashFlowActivity.Excluded);
+
+                    destinationJournal = new JournalEntry(
+                        tenantId,
+                        destinationCompanyId,
+                        destinationBookId.Value,
+                        await _journalNumberGenerator.GenerateNextAsync(
+                            tenantId,
+                            destinationBookId.Value,
+                            postingDate,
+                            ct),
+                        $"Intercompany receipt of asset {asset.AssetCode} - {transfer.Id}",
+                        postingDate,
+                        JournalType.Adjustment,
+                        JournalSource.FixedAssets);
+
+                    destinationJournal.AddLine(
+                        destinationCategory.AssetAccountId,
+                        $"Recognize transferred adjusted asset cost - {asset.AssetCode}",
+                        new Money(adjustedAssetCost, currencyCode),
+                        new Money(0, currencyCode),
+                        CashFlowActivity.Excluded);
+
+                    if (accumulatedDepreciation > 0)
+                    {
+                        destinationJournal.AddLine(
+                            destinationCategory.AccumulatedDepreciationAccountId,
+                            $"Recognize accumulated depreciation - {asset.AssetCode}",
+                            new Money(0, currencyCode),
+                            new Money(accumulatedDepreciation, currencyCode),
+                            CashFlowActivity.Excluded);
+                    }
+
+                    if (netBookValue > 0)
+                    {
+                        destinationJournal.AddLine(
+                            destinationSettings.DueToAccountId,
+                            $"Intercompany due to - {asset.AssetCode}",
+                            new Money(0, currencyCode),
+                            new Money(netBookValue, currencyCode),
+                            CashFlowActivity.Excluded);
+                    }
+
+                    if (!sourceJournal.IsBalanced() ||
+                        !destinationJournal.IsBalanced())
+                    {
+                        throw new InvalidOperationException(
+                            "The fixed asset transfer journals are not balanced.");
+                    }
+
+                    await CreateAndPostJournalAsync(
+                        sourceJournal,
+                        tenantId,
+                        userId,
+                        ct);
+
+                    await CreateAndPostJournalAsync(
+                        destinationJournal,
+                        tenantId,
+                        userId,
+                        ct);
+                }
+                else if (netBookValue != 0 ||
+                         accumulatedDepreciation != 0)
+                {
+                    throw new InvalidOperationException(
+                        "A zero adjusted-cost transfer must also have zero accumulated depreciation and net book value.");
                 }
 
-                await CreateAndPostJournalAsync(
-                    sourceJournal,
-                    tenantId,
-                    userId,
-                    ct);
-
-                await CreateAndPostJournalAsync(
-                    destinationJournal,
-                    tenantId,
-                    userId,
-                    ct);
-
-                // Record the source-book snapshot before ownership changes.
+                // Record source history before changing ownership.
                 await _balanceHistoryService.ExecuteAsync(
                     tenantId,
                     sourceCompanyId,
@@ -349,7 +441,7 @@ public sealed class PostFixedAssetTransferService
                     asset.Id,
                     postingDate,
                     "TransferOut",
-                    sourceJournal.Id,
+                    sourceJournal?.Id,
                     ct);
 
                 asset.TransferOwnership(
@@ -358,11 +450,19 @@ public sealed class PostFixedAssetTransferService
                     transfer.ToCategoryId.Value,
                     postingDate);
 
-                transfer.Post(
-                    sourceJournal.Id,
-                    destinationJournal.Id);
+                if (sourceJournal is not null &&
+                    destinationJournal is not null)
+                {
+                    transfer.Post(
+                        sourceJournal.Id,
+                        destinationJournal.Id);
+                }
+                else
+                {
+                    transfer.PostWithoutJournalEntries();
+                }
 
-                // Record the destination-book snapshot after ownership changes.
+                // Record destination history after changing ownership.
                 await _balanceHistoryService.ExecuteAsync(
                     tenantId,
                     destinationCompanyId,
@@ -370,7 +470,7 @@ public sealed class PostFixedAssetTransferService
                     asset.Id,
                     postingDate,
                     "TransferIn",
-                    destinationJournal.Id,
+                    destinationJournal?.Id,
                     ct);
 
                 var newAcquisitionCost = asset.AcquisitionCost;
@@ -391,8 +491,8 @@ public sealed class PostFixedAssetTransferService
                     newAccountingBookId: asset.AccountingBookId,
                     previousCategoryId: previousCategoryId,
                     newCategoryId: asset.CategoryId,
-                    sourceJournalEntryId: sourceJournal.Id,
-                    destinationJournalEntryId: destinationJournal.Id,
+                    sourceJournalEntryId: sourceJournal?.Id,
+                    destinationJournalEntryId: destinationJournal?.Id,
                     previousValuationMethod: transfer.ValuationMethod,
                     newValuationMethod: transfer.ValuationMethod,
                     previousTransferValue: transfer.TransferValue,
@@ -416,6 +516,32 @@ public sealed class PostFixedAssetTransferService
                 return transfer.Id;
             },
             cancellationToken);
+    }
+
+    private async Task ValidateAccountTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid accountId,
+        AccountType expectedType,
+        string accountDescription,
+        CancellationToken cancellationToken)
+    {
+        var isValid = await _journalAccountValidator
+            .IsValidPostingAccountOfTypeAsync(
+                tenantId,
+                companyId,
+                accountingBookId,
+                accountId,
+                expectedType,
+                cancellationToken);
+
+        if (!isValid)
+        {
+            throw new InvalidOperationException(
+                $"{accountDescription} must be an active posting account " +
+                $"of type {expectedType} in the selected accounting book.");
+        }
     }
 
     private async Task CreateAndPostJournalAsync(

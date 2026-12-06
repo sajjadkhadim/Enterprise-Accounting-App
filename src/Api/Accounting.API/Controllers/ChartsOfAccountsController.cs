@@ -41,6 +41,35 @@ public sealed class ChartsOfAccountsController : ControllerBase
         return chart is null ? NotFound() : Ok(chart);
     }
 
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] Guid accountingBookId,
+        CancellationToken ct)
+    {
+        if (accountingBookId == Guid.Empty)
+            return BadRequest("A valid accounting book ID is required.");
+
+        var charts = await _context.ChartsOfAccounts
+            .AsNoTracking()
+            .Where(x => x.AccountingBookId == accountingBookId)
+            .OrderBy(x => x.Name)
+            .Select(x => new
+            {
+                x.Id,
+                x.AccountingBookId,
+                x.Name,
+                x.Code,
+                x.Description,
+                x.IsActive,
+                x.CreatedAtUtc
+            })
+            .ToListAsync(ct);
+
+        return Ok(charts);
+    }
+
+
     [HttpGet("{chartId:guid}/accounts")]
     public async Task<IActionResult> GetAccounts(
         Guid chartId,

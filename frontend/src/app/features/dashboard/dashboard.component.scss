@@ -1,0 +1,280 @@
+
+.dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  
+  .page-heading,
+  .section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  
+  .period-selector,
+  .chart-period {
+    padding: 9px 13px;
+    border: 1px solid #e2e8f0;
+    border-radius: 7px;
+    background: #fff;
+    color: #475569;
+    font-size: 12px;
+  }
+  
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+  
+  .summary-card {
+    padding: 19px;
+  }
+  
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  .card-title {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  
+  .card-icon {
+    display: grid;
+    width: 35px;
+    height: 35px;
+    place-items: center;
+    border-radius: 8px;
+    background: #eff6ff;
+  }
+  
+  .card-amount {
+    margin-top: 17px;
+    color: #172033;
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+  }
+  
+  .card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    font-size: 10px;
+  }
+  
+  .positive {
+    color: #15803d;
+    font-weight: 700;
+  }
+  
+  .negative {
+    color: #dc2626;
+    font-weight: 700;
+  }
+  
+  .positive-icon {
+    color: #15803d;
+  }
+  
+  .negative-icon {
+    color: #dc2626;
+  }
+  
+  .muted {
+    color: #94a3b8;
+  }
+  
+  .content-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(250px, 1fr);
+    gap: 18px;
+  }
+  
+  .chart-card,
+  .quick-stats,
+  .transactions-card {
+    padding: 21px;
+  }
+  
+  .section-heading h2,
+  .quick-stats h2 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  
+  .section-heading p,
+  .section-description {
+    margin: 5px 0 0;
+    color: #94a3b8;
+    font-size: 11px;
+  }
+  
+  .financial-chart {
+    width: 100%;
+    height: 310px;
+    margin-top: 15px;
+  }
+  
+  .quick-stats {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .stat-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  
+  .stat-row:last-child {
+    border-bottom: 0;
+  }
+  
+  .stat-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 9px;
+  }
+  
+  .stat-icon.blue {
+    background: #eff6ff;
+    color: #2563eb;
+  }
+  
+  .stat-icon.purple {
+    background: #f5f3ff;
+    color: #7c3aed;
+  }
+  
+  .stat-icon.green {
+    background: #f0fdf4;
+    color: #16a34a;
+  }
+  
+  .stat-icon.orange {
+    background: #fff7ed;
+    color: #ea580c;
+  }
+  
+  .stat-info {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    align-items: center;
+    color: #64748b;
+    font-size: 11px;
+  }
+  
+  .stat-info strong {
+    color: #1e293b;
+    font-size: 16px;
+  }
+  
+  .section-heading a {
+    color: #1d4ed8;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  
+  .table-wrapper {
+    overflow-x: auto;
+    margin-top: 18px;
+  }
+  
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    white-space: nowrap;
+  }
+  
+  th {
+    padding: 12px 14px;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  
+  td {
+    padding: 15px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    color: #475569;
+    font-size: 11px;
+  }
+  
+  .reference {
+    color: #1d4ed8;
+    font-weight: 600;
+  }
+  
+  .amount {
+    color: #1e293b;
+    font-weight: 600;
+  }
+  
+  .status {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  
+  .status.paid {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  .status.pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  
+  .status.overdue {
+    background: #fee2e2;
+    color: #991b1b;
+  }
+  
+  @media (max-width: 1100px) {
+    .summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  
+    .content-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .summary-grid {
+      grid-template-columns: 1fr;
+    }
+  
+    .page-heading {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  
+    .chart-card,
+    .quick-stats,
+    .transactions-card {
+      padding: 15px;
+    }
+  }
+  

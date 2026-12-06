@@ -1,0 +1,94 @@
+
+<aside class="sidebar" [class.collapsed]="isCollapsed">
+    <div class="brand">
+      <div class="brand-logo">EA</div>
+      @if (!isCollapsed) {
+        <div class="brand-text">
+          <span class="brand-name">Enterprise</span>
+          <span class="brand-subtitle">ACCOUNTING</span>
+        </div>
+      }
+    </div>
+  
+    <div class="workspace">
+      <div class="workspace-icon">AC</div>
+      @if (!isCollapsed) {
+        <div class="workspace-info">
+          <span class="workspace-name">My Company</span>
+          <span class="workspace-label">Current workspace</span>
+        </div>
+        <svg lucideChevronDown [size]="16"></svg>
+      }
+    </div>
+  
+    <nav class="navigation">
+      @if (!isCollapsed) {
+        <span class="nav-section">WORKSPACE</span>
+      }
+  
+      <a routerLink="/dashboard" routerLinkActive="active" class="nav-item">
+        <svg lucideLayoutDashboard [size]="19"></svg>
+        @if (!isCollapsed) { <span>Dashboard</span> }
+      </a>
+  
+      <a routerLink="/companies" routerLinkActive="active" class="nav-item">
+        <svg lucideBuilding2 [size]="19"></svg>
+        @if (!isCollapsed) { <span>Companies</span> }
+      </a>
+  
+      <a routerLink="/accounting-books" routerLinkActive="active" class="nav-item">
+        <svg lucideBookOpen [size]="19"></svg>
+        @if (!isCollapsed) { <span>Accounting Books</span> }
+      </a>
+  
+      @if (!isCollapsed) {
+        <span class="nav-section">ACCOUNTING</span>
+      }
+  
+      <a routerLink="/chart-of-accounts" routerLinkActive="active" class="nav-item">
+        <svg lucideNetwork [size]="19"></svg>
+        @if (!isCollapsed) { <span>Chart of Accounts</span> }
+      </a>
+  
+      <a routerLink="/general-ledger" routerLinkActive="active" class="nav-item">
+        <svg lucideBookMarked [size]="19"></svg>
+        @if (!isCollapsed) { <span>General Ledger</span> }
+      </a>
+  
+      <a routerLink="/accounts-payable" routerLinkActive="active" class="nav-item">
+        <svg lucideShoppingCart [size]="19"></svg>
+        @if (!isCollapsed) { <span>Accounts Payable</span> }
+      </a>
+  
+      <a routerLink="/accounts-receivable" routerLinkActive="active" class="nav-item">
+        <svg lucideUsers [size]="19"></svg>
+        @if (!isCollapsed) { <span>Accounts Receivable</span> }
+      </a>
+  
+      <a routerLink="/cash-management" routerLinkActive="active" class="nav-item">
+        <svg lucideWallet [size]="19"></svg>
+        @if (!isCollapsed) { <span>Cash Management</span> }
+      </a>
+  
+      <a routerLink="/fixed-assets" routerLinkActive="active" class="nav-item">
+        <svg lucideLandmark [size]="19"></svg>
+        @if (!isCollapsed) { <span>Fixed Assets</span> }
+      </a>
+    </nav>
+  
+    <div class="sidebar-footer">
+      <a routerLink="/settings" class="nav-item">
+        <svg lucideSettings [size]="19"></svg>
+        @if (!isCollapsed) { <span>Settings</span> }
+      </a>
+  
+      <button
+        type="button"
+        class="collapse-button"
+        (click)="toggleSidebar()">
+        <svg lucidePanelLeftClose [size]="19"></svg>
+        @if (!isCollapsed) { <span>Collapse sidebar</span> }
+      </button>
+    </div>
+  </aside>
+  

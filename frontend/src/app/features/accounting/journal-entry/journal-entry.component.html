@@ -1,0 +1,203 @@
+
+<div class="journal-page">
+
+    <div class="page-header">
+      <div>
+        <h1>Journal Entry</h1>
+        <p>Create and manage accounting journal entries</p>
+      </div>
+  
+      <div class="header-actions">
+        <button type="button" class="btn btn-outline" (click)="resetForm()">
+          Reset
+        </button>
+  
+        <button type="button" class="btn btn-secondary" (click)="saveDraft()">
+          Save Draft
+        </button>
+  
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="postEntry()"
+          [disabled]="!canSave() || !isBalanced()">
+          Post Entry
+        </button>
+      </div>
+    </div>
+  
+    <section class="entry-card">
+      <div class="section-heading">
+        <h2>Entry Information</h2>
+        <span class="status-badge" [class.posted]="status() === 'Posted'">
+          {{ status() }}
+        </span>
+      </div>
+  
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="entryDate">Journal Date *</label>
+          <input
+            id="entryDate"
+            type="date"
+            [ngModel]="entryDate()"
+            (ngModelChange)="entryDate.set($event)">
+        </div>
+  
+        <div class="form-group">
+          <label for="reference">Reference Number</label>
+          <input
+            id="reference"
+            type="text"
+            placeholder="Auto-generated if empty"
+            [ngModel]="reference()"
+            (ngModelChange)="reference.set($event)">
+        </div>
+  
+        <div class="form-group full-width">
+          <label for="description">Journal Description *</label>
+          <input
+            id="description"
+            type="text"
+            placeholder="Enter journal entry description"
+            [ngModel]="description()"
+            (ngModelChange)="description.set($event)">
+        </div>
+      </div>
+    </section>
+  
+    <section class="entry-card">
+      <div class="section-heading">
+        <div>
+          <h2>Journal Lines</h2>
+          <p>Add the accounts and amounts for this transaction</p>
+        </div>
+  
+        <button type="button" class="btn btn-outline" (click)="addLine()">
+          + Add Line
+        </button>
+      </div>
+  
+      <div class="table-wrapper">
+        <table class="journal-table">
+          <thead>
+            <tr>
+              <th class="line-number">#</th>
+              <th>Account *</th>
+              <th>Description</th>
+              <th class="amount-column">Debit</th>
+              <th class="amount-column">Credit</th>
+              <th class="action-column">Action</th>
+            </tr>
+          </thead>
+  
+          <tbody>
+            @for (line of lines(); track $index; let i = $index) {
+              <tr>
+                <td class="line-number">{{ i + 1 }}</td>
+  
+                <td>
+                  <select
+                    [ngModel]="line.accountCode"
+                    (ngModelChange)="updateLine(i, 'accountCode', $event)">
+                    <option value="">Select Account</option>
+                    @for (account of accounts(); track account.code) {
+                      <option [value]="account.code">
+                        {{ account.code }} - {{ account.name }}
+                      </option>
+                    }
+                  </select>
+                </td>
+  
+                <td>
+                  <input
+                    type="text"
+                    placeholder="Line description"
+                    [ngModel]="line.description"
+                    (ngModelChange)="updateLine(i, 'description', $event)">
+                </td>
+  
+                <td>
+                  <input
+                    class="amount-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    [ngModel]="line.debit"
+                    (ngModelChange)="updateLine(i, 'debit', $event)">
+                </td>
+  
+                <td>
+                  <input
+                    class="amount-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    [ngModel]="line.credit"
+                    (ngModelChange)="updateLine(i, 'credit', $event)">
+                </td>
+  
+                <td class="action-cell">
+                  <button
+                    type="button"
+                    class="remove-btn"
+                    [disabled]="lines().length <= 2"
+                    (click)="removeLine(i)"
+                    aria-label="Remove journal line">
+                    &times;
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+  
+      <div class="table-footer">
+        <span>{{ lines().length }} journal lines</span>
+        <button type="button" class="text-button" (click)="addLine()">
+          + Add another line
+        </button>
+      </div>
+    </section>
+  
+    <section class="totals-grid">
+      <div class="total-card">
+        <span>Total Debit</span>
+        <strong>{{ totalDebit() | number:'1.2-2' }}</strong>
+      </div>
+  
+      <div class="total-card">
+        <span>Total Credit</span>
+        <strong>{{ totalCredit() | number:'1.2-2' }}</strong>
+      </div>
+  
+      <div class="total-card difference-card" [class.balanced]="isBalanced()">
+        <span>Difference</span>
+        <strong>{{ difference() | number:'1.2-2' }}</strong>
+        <small>
+          {{ isBalanced() ? 'Balanced' : 'Not balanced' }}
+        </small>
+      </div>
+    </section>
+  
+    @if (!canSave()) {
+      <div class="validation-message">
+        Complete the required fields. Each journal line must have an account
+        and either a debit or credit amount.
+      </div>
+    } @else if (!isBalanced()) {
+      <div class="validation-message">
+        Debit and credit totals must be equal before you can post this entry.
+      </div>
+    } @else {
+      <div class="success-message">
+        <span>✓</span>
+        Journal entry is balanced and ready to post.
+      </div>
+    }
+  
+  </div>
+  

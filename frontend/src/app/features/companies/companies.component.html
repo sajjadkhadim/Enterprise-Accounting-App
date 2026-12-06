@@ -1,0 +1,103 @@
+
+<div class="page-container">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Companies</h1>
+        <p class="page-description">
+          Select a company to access its accounting workspace.
+        </p>
+      </div>
+  
+      <button
+        class="refresh-button"
+        type="button"
+        (click)="loadCompanies()"
+        [disabled]="loading()"
+      >
+        <svg lucideRefreshCw [size]="16"></svg>
+        Refresh
+      </button>
+    </div>
+  
+    @if (loading()) {
+      <div class="loading-state">
+        <span class="spinner"></span>
+        Loading companies...
+      </div>
+    } @else if (errorMessage()) {
+      <div class="error-state">
+        {{ errorMessage() }}
+        <button type="button" (click)="loadCompanies()">Try again</button>
+      </div>
+    } @else if (companies().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg lucideBuilding2 [size]="28"></svg>
+        </div>
+        <h3>No companies found</h3>
+        <p>There are currently no companies available in your tenant.</p>
+      </div>
+    } @else {
+      <div class="company-summary">
+        <span>{{ companies().length }} companies</span>
+        <span>
+          {{ companies().filter(c => c.isActive).length }} active
+        </span>
+      </div>
+  
+      <div class="company-grid">
+        @for (company of companies(); track company.id) {
+          <article
+            class="company-card"
+            [class.inactive]="!company.isActive"
+          >
+            <div class="company-card-header">
+              <div class="company-icon">
+                <svg lucideBuilding2 [size]="23"></svg>
+              </div>
+  
+              <span
+                class="status"
+                [class.status-active]="company.isActive"
+                [class.status-inactive]="!company.isActive"
+              >
+                {{ company.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+  
+            <div class="company-information">
+              <h3>{{ company.name }}</h3>
+              <p class="company-code">{{ company.code }}</p>
+  
+              @if (company.legalName) {
+                <p class="legal-name">{{ company.legalName }}</p>
+              }
+            </div>
+  
+            <div class="company-details">
+              <div>
+                <span>Country</span>
+                <strong>{{ company.countryCode }}</strong>
+              </div>
+  
+              <div>
+                <span>Base currency</span>
+                <strong>{{ company.baseCurrencyCode }}</strong>
+              </div>
+            </div>
+  
+            <button
+              type="button"
+              class="select-button"
+              [disabled]="!company.isActive"
+              (click)="selectCompany(company)"
+            >
+              Select company
+              <svg lucideArrowRight [size]="17"></svg>
+            </button>
+          </article>
+        }
+      </div>
+    }
+  </div>
+  

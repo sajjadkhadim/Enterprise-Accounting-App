@@ -1,0 +1,1105 @@
+
+<section class="page-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Chart of Accounts</h1>
+            <p class="text-muted">
+                Manage charts and account hierarchies for your accounting book.
+            </p>
+        </div>
+
+        <div class="header-actions">
+            <button type="button" class="btn btn-secondary" (click)="loadChart()" [disabled]="loading()">
+                <svg lucideRefreshCw class="icon-16"></svg>
+                Refresh
+            </button>
+
+            @if (!chart()) {
+                <button type="button" class="btn btn-primary" (click)="showCreateChartForm()" [disabled]="!selectedBook()">
+                    <svg lucidePlus class="icon-17"></svg>
+                    Create Chart
+                </button>
+            }
+
+            <button type="button" class="btn btn-secondary" (click)="exportAccountHierarchy()">
+                Export Hierarchy CSV
+            </button>
+        </div>
+    </div>
+
+    <div class="workspace-banner">
+        <div class="workspace-item">
+            <span class="workspace-label">Company</span>
+            <strong>{{ selectedCompany()?.name || 'No company selected' }}</strong>
+        </div>
+
+        <div class="workspace-divider"></div>
+
+        <div class="workspace-item">
+            <span class="workspace-label">Accounting Book</span>
+            <strong>{{ selectedBook()?.name || 'No accounting book selected' }}</strong>
+        </div>
+    </div>
+
+    @if (successMessage()) {
+        <div class="alert alert-success">
+            {{ successMessage() }}
+        </div>
+    }
+
+    @if (errorMessage()) {
+        <div class="alert alert-error">
+            <svg lucideAlertCircle class="icon-18"></svg>
+            <span>{{ errorMessage() }}</span>
+        </div>
+    }
+
+    <!-- Create Chart Form -->
+    @if (showCreateForm()) {
+        <div class="form-panel">
+            <div class="form-panel-header">
+                <div>
+                    <h2>Create Chart of Accounts</h2>
+                    <p>Enter the details for the new chart.</p>
+                </div>
+
+                <button type="button" class="icon-button" aria-label="Close form" (click)="cancelCreateChart()">
+                    <svg lucideX class="icon-19"></svg>
+                </button>
+            </div>
+
+            <form [formGroup]="chartForm" (ngSubmit)="createChart()">
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="chartName">Chart Name *</label>
+                        <input id="chartName" type="text" formControlName="name"
+                            placeholder="e.g. Corporate Chart of Accounts" />
+                    </div>
+
+                    <div class="form-field">
+                        <label for="chartCode">Chart Code *</label>
+                        <input id="chartCode" type="text" formControlName="code" placeholder="e.g. CORP-001" />
+                    </div>
+
+                    <div class="form-field full-width">
+                        <label for="chartDescription">Description</label>
+                        <textarea id="chartDescription" rows="3" formControlName="description"
+                            placeholder="Optional description"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" (click)="cancelCreateChart()" [disabled]="saving()">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="btn btn-primary" [disabled]="saving() || chartForm.invalid">
+                        {{ saving() ? 'Creating...' : 'Create Chart' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+
+    @if (loading()) {
+        <div class="loading-state">
+            <span class="loading-spinner"></span>
+            <p>Loading charts of accounts...</p>
+        </div>
+    } @else if (chart(); as selectedChart) {
+
+        <!-- Chart Header -->
+        <div class="chart-detail-header">
+            <div>
+                <button type="button" class="back-link" (click)="closeChart()">
+                    <svg lucideArrowRight class="icon-16"></svg>
+                    Back to charts
+                </button>
+
+                <h2>{{ selectedChart.name }}</h2>
+                <p>
+                    Code: {{ selectedChart.code }}
+                    <span class="detail-separator">·</span>
+                    {{ accounts().length }} account(s)
+                </p>
+            </div>
+
+            <button type="button" class="btn btn-primary" (click)="openAccountForm()">
+                <svg lucidePlus class="icon-17"></svg>
+                Create Account
+            </button>
+        </div>
+
+        <!-- Create Account Form -->
+        @if (showAccountForm()) {
+            <div class="form-panel">
+                <div class="form-panel-header">
+                    <div>
+                        <h2>Create Account</h2>
+                        <p>Add a new account to {{ selectedChart.name }}.</p>
+                    </div>
+
+                    <button type="button" class="icon-button" aria-label="Close form" (click)="closeAccountForm()">
+                        <svg lucideX class="icon-19"></svg>
+                    </button>
+                </div>
+
+                <form [formGroup]="accountForm" (ngSubmit)="createAccount()">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="accountCode">Account Code *</label>
+                            <input id="accountCode" type="text" formControlName="code" placeholder="e.g. 1000" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="accountName">Account Name *</label>
+                            <input id="accountName" type="text" formControlName="name"
+                                placeholder="e.g. Cash and Cash Equivalents" />
+                        </div>
+
+                        <div class="form-field">
+                            <label for="parentAccount">Parent Account</label>
+                            <select id="parentAccount" formControlName="parentAccountId">
+                                <option value="">None — Root Account</option>
+                                @for (account of accounts(); track account.id) {
+                                    <option [value]="account.id">
+                                        {{ account.code }} - {{ account.name }}
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="accountType">Account Type *</label>
+                            <select id="accountType" formControlName="accountType">
+                                <option [value]="1">Asset</option>
+                                <option [value]="2">Liability</option>
+                                <option [value]="3">Equity</option>
+                                <option [value]="4">Revenue</option>
+                                <option [value]="5">Expense</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="accountCategory">Account Category *</label>
+                            <select id="accountCategory" formControlName="accountCategory">
+                                <option [value]="1">Current Asset</option>
+                                <option [value]="2">Non-current Asset</option>
+                                <option [value]="3">Current Liability</option>
+                                <option [value]="4">Non-current Liability</option>
+                                <option [value]="5">Equity</option>
+                                <option [value]="6">Operating Revenue</option>
+                                <option [value]="7">Non-operating Revenue</option>
+                                <option [value]="8">Cost of Sales</option>
+                                <option [value]="9">Operating Expense</option>
+                                <option [value]="10">Non-operating Expense</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="cashFlowCategory">Cash Flow Category</label>
+                            <select id="cashFlowCategory" formControlName="cashFlowCategory">
+                                <option [value]="1">Operating</option>
+                                <option [value]="2">Investing</option>
+                                <option [value]="3">Financing</option>
+                                <option [value]="4">Excluded</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label class="checkbox-field">
+                                <input type="checkbox" formControlName="isCashOrCashEquivalent" />
+                                Cash or Cash Equivalent
+                            </label>
+
+                            <label class="checkbox-field">
+                                <input type="checkbox" formControlName="isPostingAllowed" />
+                                Allow Journal Posting
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" (click)="closeAccountForm()" [disabled]="saving()">
+                            Cancel
+                        </button>
+
+                        <button type="submit" class="btn btn-primary" [disabled]="saving() || accountForm.invalid">
+                            {{ saving() ? 'Creating...' : 'Create Account' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        }
+
+        <!-- Edit Account Form -->
+        @if (showEditAccountForm()) {
+            <div class="form-panel">
+                <div class="form-panel-header">
+                    <div>
+                        <h2>Edit Account</h2>
+                        <p>
+                            Update account settings for
+                            <strong>{{ editingAccount()?.code }} - {{ editingAccount()?.name }}</strong>.
+                        </p>
+                    </div>
+
+                    <button type="button" class="icon-button" aria-label="Close edit form"
+                        (click)="closeEditAccountForm()" [disabled]="saving()">
+                        <svg lucideX class="icon-19"></svg>
+                    </button>
+                </div>
+
+                @if (loadingEditAccount()) {
+                    <div class="loading-state">
+                        <span class="loading-spinner"></span>
+                        <p>Loading account details...</p>
+                    </div>
+                } @else {
+                    <form [formGroup]="editAccountForm" (ngSubmit)="updateAccount()">
+                        <div class="form-grid">
+                            <div class="form-field full-width">
+                                <label for="editAccountName">Account Name *</label>
+                                <input id="editAccountName" type="text" formControlName="name"
+                                    placeholder="Enter account name" />
+                            </div>
+
+                            <div class="form-field">
+                                <label for="editCashFlowCategory">Cash Flow Category</label>
+                                <select id="editCashFlowCategory" formControlName="cashFlowCategory">
+                                    <option [value]="1">Operating</option>
+                                    <option [value]="2">Investing</option>
+                                    <option [value]="3">Financing</option>
+                                    <option [value]="4">Excluded</option>
+                                </select>
+                            </div>
+
+                            <div class="form-field">
+                                <label>Account Status</label>
+                                <label class="checkbox-field">
+                                    <input type="checkbox" formControlName="isActive" />
+                                    Active
+                                </label>
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label class="checkbox-field">
+                                    <input type="checkbox" formControlName="isCashOrCashEquivalent" />
+                                    Cash or Cash Equivalent
+                                </label>
+
+                                <label class="checkbox-field">
+                                    <input type="checkbox" formControlName="isPostingAllowed" />
+                                    Allow Journal Posting
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" (click)="closeEditAccountForm()"
+                                [disabled]="saving()">
+                                Cancel
+                            </button>
+
+                            <button type="submit" class="btn btn-primary"
+                                [disabled]="saving() || editAccountForm.invalid">
+                                {{ saving() ? 'Saving...' : 'Save Changes' }}
+                            </button>
+                        </div>
+                    </form>
+                }
+            </div>
+        }
+
+        <!-- Account Details -->
+        @if (showAccountDetails()) {
+            <div class="form-panel account-details-panel">
+                <div class="form-panel-header">
+                    <div>
+                        <h2>Account Details</h2>
+                        <p>Read-only information for the selected account.</p>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary" (click)="closeAccountDetails()">
+                        Back to Accounts
+                    </button>
+
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="!viewingAccount()?.parentAccountId || loadingViewAccount()"
+                        (click)="openParentAccount()">
+                        Parent Account
+                    </button>
+
+                    @if (viewingAccount()?.parentAccountId) {
+                        <button type="button" class="btn btn-secondary"
+                            (click)="openAccountDetails(accounts().find(a => a.id === viewingAccount()?.parentAccountId)!)">
+                            Back to Parent Account
+                        </button>
+                    }
+
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="!hasAccountChildren(viewingAccount()!.id) || loadingViewAccount()"
+                        (click)="openFirstChildAccount()">
+                        First Child Account
+                    </button>
+
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="!siblingAccounts().length || loadingViewAccount()"
+                        (click)="openPreviousSibling()">
+                        Previous Account
+                    </button>
+
+                    @if (siblingPosition().total > 1) {
+                        <span class="sibling-position">
+                            Account {{ siblingPosition().current }}
+                            of {{ siblingPosition().total }}
+                        </span>
+                    }
+
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="!siblingAccounts().length || loadingViewAccount()"
+                        (click)="openNextSibling()">
+                        Next Account
+                    </button>
+
+                    <button type="button" class="btn btn-secondary"
+                        [disabled]="directChildCount() === 0 || loadingViewAccount()"
+                        (click)="openLastChildAccount()">
+                        Last Child Account
+                    </button>
+
+                    @if (directChildCount() > 0) {
+                        <span class="sibling-position">
+                            {{ directChildCount() }} direct child accounts
+                        </span>
+                    }
+                </div>
+
+                @if (loadingViewAccount()) {
+                    <div class="loading-state">
+                        <span class="loading-spinner"></span>
+                        <p>Loading account details...</p>
+                    </div>
+                } @else if (viewingAccount(); as account) {
+
+                    <div class="account-hierarchy-section">
+                        <label>Account Hierarchy</label>
+
+                        <nav class="account-hierarchy-path" aria-label="Account hierarchy path">
+                            @for (item of getAccountHierarchyPath(account); track item.id; let last = $last) {
+                                <button type="button" class="hierarchy-path-item" [class.current]="last"
+                                    [disabled]="last" (click)="openAccountDetails(item)">
+                                    <span class="hierarchy-level">Level {{ item.level }}</span>
+                                    <span class="hierarchy-account">
+                                        <strong>{{ item.code }}</strong>
+                                        <span>{{ item.name }}</span>
+                                    </span>
+                                </button>
+
+                                @if (!last) {
+                                    <span class="hierarchy-path-separator" aria-hidden="true">›</span>
+                                }
+                            }
+                        </nav>
+
+                        <div class="hierarchy-statistics">
+                            <div class="hierarchy-stat-card">
+                                <span>Direct Children</span>
+                                <strong>{{ directChildCount() }}</strong>
+                            </div>
+
+                            <div class="hierarchy-stat-card">
+                                <span>All Descendants</span>
+                                <strong>{{ descendantAccountCount() }}</strong>
+                            </div>
+
+                            <div class="hierarchy-stat-card">
+                                <span>Hierarchy Depth</span>
+                                <strong>{{ hierarchyDepth() }}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (directChildCount() > 0) {
+                        <section class="direct-children-section">
+                            <h3>Child Accounts ({{ directChildCount() }})</h3>
+
+                            <div class="direct-children-list">
+                                @for (child of directChildAccounts(); track child.id) {
+                                    <button type="button" class="direct-child-item"
+                                        [disabled]="loadingViewAccount()" (click)="openAccountDetails(child)">
+                                        <strong>{{ child.code }}</strong>
+                                        <span>{{ child.name }}</span>
+                                        <span class="child-level">Level {{ child.level }}</span>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (descendantAccountCount() > 0) {
+                        <section class="direct-children-section">
+                            <h3>All Descendant Accounts ({{ descendantAccountCount() }})</h3>
+
+                            <div class="direct-children-list">
+                                @for (descendant of descendantAccounts(); track descendant.id) {
+                                    <button type="button" class="direct-child-item"
+                                        [disabled]="loadingViewAccount()"
+                                        (click)="openAccountDetails(descendant)">
+                                        <strong>{{ descendant.code }}</strong>
+                                        <span>{{ descendant.name }}</span>
+                                        <span class="child-level">
+                                            {{ getAccountHierarchyPath(descendant).slice(1, -1).map(a => a.code).join(' / ') || 'Direct child' }}
+                                        </span>
+                                        <span class="child-level">Level {{ descendant.level }}</span>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    @if (descendantAccountCount() > 0) {
+                        <span class="sibling-position">
+                            {{ descendantAccountCount() }} total descendant accounts
+                        </span>
+                    }
+
+                    <span class="sibling-position">
+                        Hierarchy Depth: {{ hierarchyDepth() }} levels
+                    </span>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>Account Code</label>
+                            <p class="detail-value">{{ account.code }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Account Name</label>
+                            <p class="detail-value">{{ account.name }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Account Type</label>
+                            <p class="detail-value">{{ getAccountTypeName(account.accountType) }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Account Category</label>
+                            <p class="detail-value">{{ getAccountCategoryName(account.accountCategory) }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Parent Account</label>
+                            <p class="detail-value">{{ getParentAccountName(account) }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Hierarchy Level</label>
+                            <p class="detail-value">{{ account.level }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Cash Flow Category</label>
+                            <p class="detail-value">{{ getCashFlowCategoryName(account.cashFlowCategory) }}</p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Cash or Cash Equivalent</label>
+                            <p class="detail-value">
+                                {{ account.isCashOrCashEquivalent ? 'Yes' : 'No' }}
+                            </p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Journal Posting</label>
+                            <p class="detail-value">
+                                {{ account.isPostingAllowed ? 'Allowed' : 'Blocked' }}
+                            </p>
+                        </div>
+
+                        <div class="form-field">
+                            <label>Account Status</label>
+                            <p class="detail-value">
+                                {{ account.isActive ? 'Active' : 'Inactive' }}
+                            </p>
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label>Created At (UTC)</label>
+                            <p class="detail-value">
+                                {{ account.createdAtUtc ? (account.createdAtUtc | date:'medium':'UTC') : 'Not available' }}
+                            </p>
+                        </div>
+
+                        <div class="form-field full-width">
+                            <label>Account ID</label>
+                            <p class="detail-value">{{ account.id }}</p>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" (click)="openMoveAccountForm()"
+                            [disabled]="saving() || loadingHierarchy()">
+                            Move Account
+                        </button>
+
+                        <button type="button" class="btn btn-primary" (click)="openEditAccountForm(account)">
+                            Edit Account
+                        </button>
+                    </div>
+
+                    <!-- Move Account Form -->
+                    @if (showMoveAccountForm()) {
+                        <div class="hierarchy-move-panel">
+                            <div class="form-panel-header">
+                                <div>
+                                    <h3>Move Account in Hierarchy</h3>
+                                    <p>
+                                        Choose a new parent for
+                                        <strong>{{ account.code }} - {{ account.name }}</strong>.
+                                    </p>
+                                </div>
+
+                                <button type="button" class="icon-button"
+                                    aria-label="Cancel hierarchy move" (click)="cancelMoveAccount()"
+                                    [disabled]="saving()">
+                                    <svg lucideX class="icon-19"></svg>
+                                </button>
+                            </div>
+
+                            <form [formGroup]="moveAccountForm" (ngSubmit)="moveAccount()">
+                                <div class="form-grid">
+                                    <div class="form-field full-width">
+                                        <label for="moveParentAccount">New Parent Account</label>
+
+                                        <select id="moveParentAccount" formControlName="parentAccountId"
+                                            [disabled]="saving() || loadingHierarchy()">
+                                            <option value="">None — Make Root Account</option>
+
+                                            @for (parent of availableParentAccounts(); track parent.id) {
+                                                <option [value]="parent.id">
+                                                    {{ parent.code }} - {{ parent.name }}
+                                                    (Level {{ parent.level }})
+                                                </option>
+                                            }
+                                        </select>
+
+                                        <p class="text-muted">
+                                            The current account and its descendants are excluded
+                                            from the available parent accounts.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="form-actions">
+                                    <button type="button" class="btn btn-secondary"
+                                        (click)="cancelMoveAccount()" [disabled]="saving()">
+                                        Cancel
+                                    </button>
+
+                                    <button type="submit" class="btn btn-primary"
+                                        [disabled]="saving() || loadingHierarchy()">
+                                        {{ loadingHierarchy() ? 'Moving...' : 'Confirm Move' }}
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    }
+                }
+            </div>
+        }
+
+        <!-- Accounts Panel -->
+        <div class="accounts-panel">
+            <div class="accounts-panel-header">
+                <div>
+                    <h3>
+                        Accounts
+
+                        @if (activeFilterCount() > 0) {
+                            <span class="active-filter-count">
+                                {{ activeFilterCount() }} active filter(s)
+                            </span>
+
+                            <button type="button" class="clear-all-filters-btn"
+                                (click)="clearAccountFilters()">
+                                <span>Clear All Filters</span>
+                            </button>
+                        }
+                    </h3>
+
+                    <p>Account hierarchy for this chart of accounts.</p>
+                </div>
+
+                @if (accounts().length > 0) {
+                    <div class="tree-toolbar">
+                        <button type="button" class="btn btn-secondary" (click)="expandAllAccounts()">
+                            Expand All
+                        </button>
+
+                        <button type="button" class="btn btn-secondary" (click)="collapseAllAccounts()">
+                            Collapse All
+                        </button>
+                    </div>
+                }
+            </div>
+
+            @if (loadingAccounts()) {
+                <div class="loading-state">
+                    <span class="loading-spinner"></span>
+                    <p>Loading accounts...</p>
+                </div>
+            } @else if (accounts().length > 0) {
+
+                <div class="table-wrapper">
+
+                    <!-- Search and Filters -->
+                    <div class="account-filters">
+                        <div class="filter-search">
+                            <label for="accountSearch">Search accounts</label>
+
+                            <div class="account-search-input-wrapper">
+                                <input
+                                    #accountSearchInput
+                                    id="accountSearch"
+                                    type="search"
+                                    placeholder="Search by code or account name..."
+                                    [value]="accountSearch()"
+                                    (keydown.arrowdown)="moveSearchSuggestion(1)"
+                                    (keydown.arrowup)="moveSearchSuggestion(-1)"
+                                    (keydown.enter)="saveAccountSearch(); openSelectedSearchSuggestion()"
+                                    (input)="onAccountSearchChange($any($event.target).value)"
+                                />
+
+                                @if (accountSearch()) {
+                                    <button
+                                        type="button"
+                                        class="clear-account-search"
+                                        aria-label="Clear account search"
+                                        (click)="onAccountSearchChange('')">
+                                        <span>×</span>
+                                    </button>
+                                }
+                            </div>
+
+                            @if (accountSearch().trim()) {
+                                <div class="account-search-result-count">
+                                    {{ accountSearchResultCount() }} matching account(s)
+                                </div>
+                            }
+
+                            <!-- Recent Searches -->
+                            @if (recentAccountSearches().length > 0) {
+                                <div class="recent-account-searches">
+                                    <div class="recent-search-header">
+                                        <span class="recent-search-label">Recent Searches</span>
+
+                                        <button
+                                            type="button"
+                                            class="clear-search-history"
+                                            (click)="clearRecentAccountSearches()">
+                                            Clear History
+                                        </button>
+                                    </div>
+
+                                    <div class="recent-search-list">
+                                        @for (search of recentAccountSearches(); track search) {
+                                            <div class="recent-search-item">
+                                                <button
+                                                    type="button"
+                                                    class="recent-search-text"
+                                                    (click)="useRecentAccountSearch(search)">
+                                                    <svg lucideHistory class="icon-14"></svg>
+                                                    <span>{{ search }}</span>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    class="remove-search-btn"
+                                                    aria-label="Remove recent search"
+                                                    title="Remove search"
+                                                    (click)="removeRecentAccountSearch(search)">
+                                                    <svg lucideX class="icon-14"></svg>
+                                                </button>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Search Suggestions -->
+                            @if (accountSearchSuggestions().length > 0) {
+                                <div class="account-search-suggestions">
+                                    @for (account of accountSearchSuggestions(); track account.id) {
+                                        <button
+                                            type="button"
+                                            class="account-search-suggestion"
+                                            [class.selected]="selectedSuggestionIndex() === $index"
+                                            (mouseenter)="selectSearchSuggestion($index)"
+                                            (click)="openAccountDetails(account); selectedSuggestionIndex.set(-1)">
+                                            <strong>{{ account.code }}</strong>
+                                            <span>{{ account.name }}</span>
+                                            <small>Level {{ account.level }}</small>
+                                        </button>
+                                    }
+                                </div>
+                            }
+
+                            @if (
+                                accountSearch().trim().length >= 2 &&
+                                accountSearchSuggestions().length === 0
+                            ) {
+                                <div class="account-search-empty">
+                                    <span>No matching accounts found.</span>
+                                    <small>Try a different account code or name.</small>
+                                </div>
+                            }
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="accountTypeFilter">Account Type</label>
+                            <select id="accountTypeFilter" [value]="accountTypeFilter()"
+                                (change)="onAccountTypeFilterChange($any($event.target).value)">
+                                <option value="">All Types</option>
+                                <option value="1">Asset</option>
+                                <option value="2">Liability</option>
+                                <option value="3">Equity</option>
+                                <option value="4">Revenue</option>
+                                <option value="5">Expense</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="postingFilter">Posting Status</label>
+                            <select id="postingFilter" [value]="postingFilter()"
+                                (change)="onPostingFilterChange($any($event.target).value)">
+                                <option value="">All Accounts</option>
+                                <option value="allowed">Posting Allowed</option>
+                                <option value="blocked">Posting Blocked</option>
+                            </select>
+                        </div>
+
+                        <div class="filter-field">
+                            <label for="hierarchyLevelFilter">Level</label>
+                            <select id="hierarchyLevelFilter" class="filter-select"
+                                [value]="hierarchyLevelFilter()"
+                                (change)="onHierarchyLevelFilterChange($any($event.target).value)">
+                                <option value="">All Levels</option>
+
+                                @for (level of availableHierarchyLevels(); track level) {
+                                    <option [value]="level">Level {{ level }}</option>
+                                }
+                            </select>
+                        </div>
+
+                        @if (hierarchyLevelFilter()) {
+                            <div class="active-filter-indicator">
+                                <span>Showing accounts at Level {{ hierarchyLevelFilter() }}</span>
+
+                                <button type="button" (click)="onHierarchyLevelFilterChange('')">
+                                    Clear level filter
+                                </button>
+                            </div>
+                        }
+
+                        <button type="button" class="btn btn-secondary clear-filters"
+                            (click)="clearAccountFilters()">
+                            Clear Filters
+                        </button>
+                    </div>
+
+                    <div class="filter-results">
+                        Displaying {{ treeRowCount() }} visible account(s)
+                        <span class="text-muted">
+                            ({{ filteredAccountCount() }} matching accounts)
+                        </span>
+                    </div>
+
+                    <!-- Hierarchy Level Summary -->
+                    @if (hierarchyLevelSummary().length > 0) {
+                        <section class="hierarchy-level-summary">
+                            <h3>Accounts by Hierarchy Level</h3>
+
+                            <div class="hierarchy-level-items">
+                                @for (item of hierarchyLevelSummary(); track item.level) {
+                                    <button
+                                        type="button"
+                                        class="hierarchy-level-item"
+                                        [class.active]="hierarchyLevelFilter() === item.level.toString()"
+                                        (click)="onHierarchyLevelFilterChange(
+                                            hierarchyLevelFilter() === item.level.toString()
+                                                ? ''
+                                                : item.level.toString()
+                                        )">
+                                        <span>Level {{ item.level }}</span>
+                                        <strong>{{ item.count }}</strong>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+
+                    <!-- Account Type Summary -->
+                    <section class="account-type-summary">
+                        <h3>Accounts by Type</h3>
+
+                        <div class="account-type-items">
+                            @for (item of accountTypeSummary(); track item.value) {
+                                <button
+                                    type="button"
+                                    class="account-type-item"
+                                    [class.active]="accountTypeFilter() === item.value.toString()"
+                                    (click)="onAccountTypeFilterChange(
+                                        accountTypeFilter() === item.value.toString()
+                                            ? ''
+                                            : item.value.toString()
+                                    )">
+                                    <span>{{ item.label }}</span>
+                                    <strong>{{ item.count }}</strong>
+                                </button>
+                            }
+                        </div>
+                    </section>
+
+                    @if (accountTypeFilter()) {
+                        <div class="active-filter-indicator">
+                            <span>
+                                Showing {{
+                                    accountTypeSummary().find(
+                                        item => item.value.toString() === accountTypeFilter()
+                                    )?.label
+                                }} accounts
+                            </span>
+
+                            <button type="button" (click)="onAccountTypeFilterChange('')">
+                                Clear type filter
+                            </button>
+                        </div>
+                    }
+
+                    <!-- Hierarchy Validation -->
+                    <section class="hierarchy-validation"
+                        [class.valid]="isHierarchyValid()"
+                        [class.invalid]="!isHierarchyValid()">
+
+                        @if (isHierarchyValid()) {
+                            <strong>Hierarchy validation passed</strong>
+                            <p>No duplicate codes, missing parents, or circular references detected.</p>
+                        } @else {
+                            <strong>
+                                Hierarchy validation found {{ hierarchyValidationErrors().length }} issue(s)
+                            </strong>
+
+                            <ul>
+                                @for (error of hierarchyValidationErrors(); track $index) {
+                                    <li>{{ error }}</li>
+                                }
+                            </ul>
+                        }
+                    </section>
+
+                    <!-- Account Tree Table -->
+                    @if (treeRowCount() > 0) {
+                        <table class="accounts-table">
+                            <thead>
+                                <tr>
+                                    <th>Account Code</th>
+                                    <th>Account Name</th>
+                                    <th>Account Type</th>
+                                    <th>Category</th>
+                                    <th>Posting</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                @for (row of paginatedTreeRows(); track row.account.id) {
+                                    <tr>
+                                        <td class="account-code">
+                                            <span [innerHTML]="highlightSearchText(row.account.code)"></span>
+                                        </td>
+
+                                        <td>
+                                            <div class="account-name tree-account-name"
+                                                [style.padding-left.px]="row.depth * 24">
+
+                                                @if (row.hasChildren) {
+                                                    <button
+                                                        type="button"
+                                                        class="tree-toggle"
+                                                        [attr.aria-expanded]="row.expanded"
+                                                        [attr.aria-label]="(row.expanded ? 'Collapse ' : 'Expand ') + row.account.name"
+                                                        (click)="toggleAccountExpansion(row.account.id)">
+                                                        {{ row.expanded ? '−' : '+' }}
+                                                    </button>
+                                                } @else {
+                                                    <span class="tree-leaf-marker">•</span>
+                                                }
+
+                                                <span [innerHTML]="highlightSearchText(row.account.name)"></span>
+                                            </div>
+                                        </td>
+
+                                        <td>{{ getAccountTypeName(row.account.accountType) }}</td>
+                                        <td>{{ getAccountCategoryName(row.account.accountCategory) }}</td>
+
+                                        <td>
+                                            <span class="status-badge"
+                                                [class.inactive]="!row.account.isPostingAllowed">
+                                                {{ row.account.isPostingAllowed ? 'Allowed' : 'Blocked' }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <span class="status-badge"
+                                                [class.inactive]="!row.account.isActive">
+                                                {{ row.account.isActive ? 'Active' : 'Inactive' }}
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            <div class="header-actions">
+                                                <button type="button" class="btn btn-secondary"
+                                                    (click)="openAccountDetails(row.account)"
+                                                    [disabled]="loadingViewAccount() || saving()">
+                                                    View
+                                                </button>
+
+                                                <button type="button" class="btn btn-secondary"
+                                                    (click)="openEditAccountForm(row.account)"
+                                                    [disabled]="loadingEditAccount() || saving()">
+                                                    Edit
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+
+                        <!-- Pagination -->
+                        <div class="pagination">
+                            <div class="pagination-info">
+                                Showing
+                                <strong>{{ firstVisibleAccount() }}</strong>
+                                –
+                                <strong>{{ lastVisibleAccount() }}</strong>
+                                of
+                                <strong>{{ filteredAccountCount() }}</strong>
+                                visible accounts
+                            </div>
+
+                            <div class="pagination-controls">
+                                <label for="pageSize">Rows per page</label>
+
+                                <select id="pageSize" [value]="pageSize()"
+                                    (change)="changePageSize($any($event.target).value)">
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                    <option value="100">100</option>
+                                </select>
+
+                                <button type="button" class="pagination-button"
+                                    (click)="previousPage()" [disabled]="currentPage() <= 1">
+                                    Previous
+                                </button>
+
+                                <span class="page-indicator">
+                                    Page {{ currentPage() }} of {{ totalPages() }}
+                                </span>
+
+                                <button type="button" class="pagination-button"
+                                    (click)="nextPage()" [disabled]="currentPage() >= totalPages()">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    } @else {
+                        <div class="empty-state compact">
+                            <div class="empty-icon">
+                                <svg lucideBookOpen [size]="26"></svg>
+                            </div>
+
+                            <h3>No Matching Accounts</h3>
+                            <p>Try changing your search or filters.</p>
+
+                            <button type="button" class="btn btn-secondary"
+                                (click)="clearAccountFilters()">
+                                Clear Filters
+                            </button>
+                        </div>
+                    }
+                </div>
+            } @else {
+                <div class="empty-state compact">
+                    <div class="empty-icon">
+                        <svg lucideBookOpen [size]="26"></svg>
+                    </div>
+
+                    <h3>No Accounts Yet</h3>
+                    <p>This chart does not contain any accounts yet.</p>
+                </div>
+            }
+        </div>
+
+    } @else if (charts().length > 0) {
+
+        <!-- Available Charts -->
+        <div class="section-heading">
+            <div>
+                <h2>Available Charts</h2>
+                <p>{{ charts().length }} chart(s) in this accounting book</p>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            @for (item of charts(); track item.id) {
+                <article class="chart-card">
+                    <div class="chart-card-top">
+                        <div class="chart-icon">
+                            <svg lucideNetwork [size]="22"></svg>
+                        </div>
+
+                        <span class="status-badge" [class.inactive]="!item.isActive">
+                            {{ item.isActive ? 'Active' : 'Inactive' }}
+                        </span>
+                    </div>
+
+                    <h3>{{ item.name }}</h3>
+                    <p class="chart-code">{{ item.code }}</p>
+
+                    <p class="chart-description">
+                        {{ item.description || 'No description provided.' }}
+                    </p>
+
+                    <div class="chart-card-footer">
+                        <button type="button" class="open-chart-button"
+                            [disabled]="!item.isActive" (click)="openChart(item)">
+                            Open Chart
+                            <svg lucideArrowRight class="icon-16"></svg>
+                        </button>
+                    </div>
+                </article>
+            }
+        </div>
+
+    } @else if (!errorMessage() && selectedBook()) {
+
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg lucideBookOpen [size]="30"></svg>
+            </div>
+
+            <h2>No Charts of Accounts</h2>
+            <p>Create your first chart of accounts for this accounting book.</p>
+
+            <button type="button" class="btn btn-primary" (click)="showCreateChartForm()">
+                <svg lucidePlus class="icon-17"></svg>
+                Create First Chart
+            </button>
+        </div>
+    }
+</section>

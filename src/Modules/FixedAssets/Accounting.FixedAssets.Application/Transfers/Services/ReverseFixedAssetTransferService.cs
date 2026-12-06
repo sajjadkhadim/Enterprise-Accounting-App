@@ -1,5 +1,6 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.Domain.ChartOfAccounts.Enums;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Application.Transfers.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Enums;
@@ -10,6 +11,7 @@ using Accounting.FixedAssets.Domain.Transfers.Entities;
 using Accounting.FixedAssets.Domain.Transfers.Enums;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.GeneralLedger.Application.Journals.Services;
+using Accounting.GeneralLedger.Domain.Common.Interfaces;
 using Accounting.GeneralLedger.Domain.Journals.Entities;
 using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.GeneralLedger.Domain.Journals.Interfaces;
@@ -23,6 +25,8 @@ public sealed class ReverseFixedAssetTransferService
     private readonly IFixedAssetTransferAuditLogRepository _auditLogRepository;
     private readonly IFixedAssetCategoryRepository _categoryRepository;
     private readonly IFixedAssetDepreciationRepository _depreciationRepository;
+    private readonly IFixedAssetIntercompanySettingsRepository _settingsRepository;
+    private readonly IJournalAccountValidator _journalAccountValidator;
     private readonly IJournalEntryRepository _journalRepository;
     private readonly IJournalNumberGenerator _journalNumberGenerator;
     private readonly CreateJournalEntryService _createJournalService;
@@ -38,6 +42,8 @@ public sealed class ReverseFixedAssetTransferService
         IFixedAssetTransferAuditLogRepository auditLogRepository,
         IFixedAssetCategoryRepository categoryRepository,
         IFixedAssetDepreciationRepository depreciationRepository,
+        IFixedAssetIntercompanySettingsRepository settingsRepository,
+        IJournalAccountValidator journalAccountValidator,
         IJournalEntryRepository journalRepository,
         IJournalNumberGenerator journalNumberGenerator,
         CreateJournalEntryService createJournalService,
@@ -52,6 +58,8 @@ public sealed class ReverseFixedAssetTransferService
         _auditLogRepository = auditLogRepository;
         _categoryRepository = categoryRepository;
         _depreciationRepository = depreciationRepository;
+        _settingsRepository = settingsRepository;
+        _journalAccountValidator = journalAccountValidator;
         _journalRepository = journalRepository;
         _journalNumberGenerator = journalNumberGenerator;
         _createJournalService = createJournalService;
@@ -116,14 +124,26 @@ public sealed class ReverseFixedAssetTransferService
                     throw new InvalidOperationException(
                         "Reversal date cannot be earlier than the original transfer date.");
 
-                if (!transfer.SourceJournalEntryId.HasValue ||
-                    !transfer.DestinationJournalEntryId.HasValue)
+                var hasSourceJournal =
+                    transfer.SourceJournalEntryId.HasValue;
+
+                var hasDestinationJournal =
+                    transfer.DestinationJournalEntryId.HasValue;
+
+                if (hasSourceJournal != hasDestinationJournal)
                 {
                     throw new InvalidOperationException(
-                        "Both original transfer journal references are required.");
+                        "The transfer has incomplete original journal references. Both original journals must exist, or neither must exist.");
                 }
 
-                var destinationBookId = transfer.ToAccountingBookId.Value;
+                if (hasSourceJournal != transfer.JournalEntryId.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "The transfer's primary journal reference is inconsistent with its source and destination journal references.");
+                }
+
+                var destinationBookId =
+                    transfer.ToAccountingBookId.Value;
 
                 var asset = await _assetRepository.GetForUpdateAsync(
                     tenantId,
@@ -190,92 +210,198 @@ public sealed class ReverseFixedAssetTransferService
                     throw new InvalidOperationException(
                         "The original source asset category could not be found.");
 
-                var sourceJournal =
-                    await _journalRepository.GetForUpdateAsync(
-                        transfer.SourceJournalEntryId.Value,
+                var destinationCategory =
+                    await _categoryRepository.GetByIdAsync(
                         tenantId,
-                        ct);
-
-                var destinationJournal =
-                    await _journalRepository.GetForUpdateAsync(
-                        transfer.DestinationJournalEntryId.Value,
-                        tenantId,
-                        ct);
-
-                if (sourceJournal is null || destinationJournal is null)
-                    throw new InvalidOperationException(
-                        "One or both original transfer journals could not be found.");
-
-                ValidateOriginalJournal(
-                    sourceJournal,
-                    transfer.FromCompanyId,
-                    sourceAccountingBookId);
-
-                ValidateOriginalJournal(
-                    destinationJournal,
-                    transfer.ToCompanyId,
-                    destinationBookId);
-
-                if (sourceJournal.ReversedByJournalEntryId.HasValue ||
-                    destinationJournal.ReversedByJournalEntryId.HasValue)
-                {
-                    throw new InvalidOperationException(
-                        "One or both original transfer journals have already been reversed.");
-                }
-
-                var sourceReversalNumber =
-                    await _journalNumberGenerator.GenerateNextAsync(
-                        tenantId,
-                        sourceAccountingBookId,
-                        request.ReversalDate,
-                        ct);
-
-                var destinationReversalNumber =
-                    await _journalNumberGenerator.GenerateNextAsync(
-                        tenantId,
+                        transfer.ToCompanyId,
                         destinationBookId,
-                        request.ReversalDate,
+                        transfer.ToCategoryId.Value,
                         ct);
 
-                var sourceReversal = JournalEntry.CreateReversal(
-                    sourceJournal,
-                    sourceReversalNumber,
-                    request.ReversalDate);
+                if (destinationCategory is null)
+                    throw new InvalidOperationException(
+                        "The original destination asset category could not be found.");
 
-                var destinationReversal = JournalEntry.CreateReversal(
-                    destinationJournal,
-                    destinationReversalNumber,
-                    request.ReversalDate);
+                JournalEntry? sourceReversal = null;
+                JournalEntry? destinationReversal = null;
 
-                sourceReversal.UpdateDescription(
-                    $"Fixed asset transfer reversal: {request.Reason.Trim()}");
+                // Journal-backed transfers retain the normal journal reversal workflow.
+                if (hasSourceJournal && hasDestinationJournal)
+                {
+                    var sourceJournal =
+                        await _journalRepository.GetForUpdateAsync(
+                            transfer.SourceJournalEntryId!.Value,
+                            tenantId,
+                            ct);
 
-                destinationReversal.UpdateDescription(
-                    $"Fixed asset transfer reversal: {request.Reason.Trim()}");
+                    var destinationJournal =
+                        await _journalRepository.GetForUpdateAsync(
+                            transfer.DestinationJournalEntryId!.Value,
+                            tenantId,
+                            ct);
 
-                await CreateAndPostReversalAsync(
-                    sourceReversal,
-                    tenantId,
-                    userId,
-                    ct);
+                    if (sourceJournal is null ||
+                        destinationJournal is null)
+                    {
+                        throw new InvalidOperationException(
+                            "One or both original transfer journals could not be found.");
+                    }
 
-                await CreateAndPostReversalAsync(
-                    destinationReversal,
-                    tenantId,
-                    userId,
-                    ct);
+                    ValidateOriginalJournal(
+                        sourceJournal,
+                        transfer.FromCompanyId,
+                        sourceAccountingBookId);
+
+                    ValidateOriginalJournal(
+                        destinationJournal,
+                        transfer.ToCompanyId,
+                        destinationBookId);
+
+                    if (sourceJournal.ReversedByJournalEntryId.HasValue ||
+                        destinationJournal.ReversedByJournalEntryId.HasValue)
+                    {
+                        throw new InvalidOperationException(
+                            "One or both original transfer journals have already been reversed.");
+                    }
+
+                    // Retrieve the intercompany mappings used by the original transfer.
+                    var sourceSettings =
+                        await _settingsRepository.GetByCompanyAndBookAsync(
+                            tenantId,
+                            transfer.FromCompanyId,
+                            sourceAccountingBookId,
+                            ct);
+
+                    var destinationSettings =
+                        await _settingsRepository.GetByCompanyAndBookAsync(
+                            tenantId,
+                            transfer.ToCompanyId,
+                            destinationBookId,
+                            ct);
+
+                    if (sourceSettings is null || !sourceSettings.IsActive)
+                        throw new InvalidOperationException(
+                            "Active intercompany settings are required for the original source company and book.");
+
+                    if (destinationSettings is null ||
+                        !destinationSettings.IsActive)
+                    {
+                        throw new InvalidOperationException(
+                            "Active intercompany settings are required for the original destination company and book.");
+                    }
+
+                    // Validate all six original account mappings.
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.FromCompanyId,
+                        sourceAccountingBookId,
+                        sourceCategory.AssetAccountId,
+                        AccountType.Asset,
+                        "Source asset account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.FromCompanyId,
+                        sourceAccountingBookId,
+                        sourceCategory.AccumulatedDepreciationAccountId,
+                        AccountType.Asset,
+                        "Source accumulated depreciation account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.ToCompanyId,
+                        destinationBookId,
+                        destinationCategory.AssetAccountId,
+                        AccountType.Asset,
+                        "Destination asset account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.ToCompanyId,
+                        destinationBookId,
+                        destinationCategory.AccumulatedDepreciationAccountId,
+                        AccountType.Asset,
+                        "Destination accumulated depreciation account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.FromCompanyId,
+                        sourceAccountingBookId,
+                        sourceSettings.DueFromAccountId,
+                        AccountType.Asset,
+                        "Source intercompany Due From account",
+                        ct);
+
+                    await ValidateAccountTypeAsync(
+                        tenantId,
+                        transfer.ToCompanyId,
+                        destinationBookId,
+                        destinationSettings.DueToAccountId,
+                        AccountType.Liability,
+                        "Destination intercompany Due To account",
+                        ct);
+
+                    var sourceReversalNumber =
+                        await _journalNumberGenerator.GenerateNextAsync(
+                            tenantId,
+                            sourceAccountingBookId,
+                            request.ReversalDate,
+                            ct);
+
+                    var destinationReversalNumber =
+                        await _journalNumberGenerator.GenerateNextAsync(
+                            tenantId,
+                            destinationBookId,
+                            request.ReversalDate,
+                            ct);
+
+                    sourceReversal = JournalEntry.CreateReversal(
+                        sourceJournal,
+                        sourceReversalNumber,
+                        request.ReversalDate);
+
+                    destinationReversal = JournalEntry.CreateReversal(
+                        destinationJournal,
+                        destinationReversalNumber,
+                        request.ReversalDate);
+
+                    sourceReversal.UpdateDescription(
+                        $"Fixed asset transfer reversal: {request.Reason.Trim()}");
+
+                    destinationReversal.UpdateDescription(
+                        $"Fixed asset transfer reversal: {request.Reason.Trim()}");
+
+                    await CreateAndPostReversalAsync(
+                        sourceReversal,
+                        tenantId,
+                        userId,
+                        ct);
+
+                    await CreateAndPostReversalAsync(
+                        destinationReversal,
+                        tenantId,
+                        userId,
+                        ct);
+                }
 
                 var previousCompanyId = asset.CompanyId;
                 var previousAccountingBookId = asset.AccountingBookId;
                 var previousCategoryId = asset.CategoryId;
 
                 var previousAcquisitionCost = asset.AcquisitionCost;
-                var previousAccumulatedDepreciation = asset.AccumulatedDepreciation;
-                var previousAccumulatedImpairment = asset.AccumulatedImpairment;
-                var previousRevaluationAdjustment = asset.RevaluationAdjustment;
+                var previousAccumulatedDepreciation =
+                    asset.AccumulatedDepreciation;
+                var previousAccumulatedImpairment =
+                    asset.AccumulatedImpairment;
+                var previousRevaluationAdjustment =
+                    asset.RevaluationAdjustment;
                 var previousNetBookValue = asset.NetBookValue;
 
-                // Record the destination-book balance before ownership is restored.
+                // Record destination-book balance before ownership is restored.
                 await _balanceHistoryService.ExecuteAsync(
                     tenantId,
                     previousCompanyId,
@@ -283,7 +409,7 @@ public sealed class ReverseFixedAssetTransferService
                     asset.Id,
                     request.ReversalDate,
                     "TransferOut",
-                    destinationReversal.Id,
+                    destinationReversal?.Id,
                     ct);
 
                 asset.TransferOwnership(
@@ -292,11 +418,19 @@ public sealed class ReverseFixedAssetTransferService
                     transfer.FromCategoryId.Value,
                     request.ReversalDate);
 
-                transfer.Reverse(
-                    sourceReversal.Id,
-                    destinationReversal.Id);
+                if (sourceReversal is not null &&
+                    destinationReversal is not null)
+                {
+                    transfer.Reverse(
+                        sourceReversal.Id,
+                        destinationReversal.Id);
+                }
+                else
+                {
+                    transfer.ReverseWithoutJournalEntries();
+                }
 
-                // Record the restored source-book balance.
+                // Record restored source-book balance.
                 await _balanceHistoryService.ExecuteAsync(
                     tenantId,
                     transfer.FromCompanyId,
@@ -304,13 +438,16 @@ public sealed class ReverseFixedAssetTransferService
                     asset.Id,
                     request.ReversalDate,
                     "TransferIn",
-                    sourceReversal.Id,
+                    sourceReversal?.Id,
                     ct);
 
                 var newAcquisitionCost = asset.AcquisitionCost;
-                var newAccumulatedDepreciation = asset.AccumulatedDepreciation;
-                var newAccumulatedImpairment = asset.AccumulatedImpairment;
-                var newRevaluationAdjustment = asset.RevaluationAdjustment;
+                var newAccumulatedDepreciation =
+                    asset.AccumulatedDepreciation;
+                var newAccumulatedImpairment =
+                    asset.AccumulatedImpairment;
+                var newRevaluationAdjustment =
+                    asset.RevaluationAdjustment;
                 var newNetBookValue = asset.NetBookValue;
 
                 var auditLog = new FixedAssetTransferAuditLog(
@@ -327,8 +464,8 @@ public sealed class ReverseFixedAssetTransferService
                     newCategoryId: asset.CategoryId,
                     sourceJournalEntryId: transfer.SourceJournalEntryId,
                     destinationJournalEntryId: transfer.DestinationJournalEntryId,
-                    sourceReversalJournalEntryId: sourceReversal.Id,
-                    destinationReversalJournalEntryId: destinationReversal.Id,
+                    sourceReversalJournalEntryId: sourceReversal?.Id,
+                    destinationReversalJournalEntryId: destinationReversal?.Id,
                     previousValuationMethod: transfer.ValuationMethod,
                     newValuationMethod: transfer.ValuationMethod,
                     previousTransferValue: transfer.TransferValue,
@@ -352,6 +489,32 @@ public sealed class ReverseFixedAssetTransferService
                 return transfer.Id;
             },
             cancellationToken);
+    }
+
+    private async Task ValidateAccountTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid accountId,
+        AccountType expectedType,
+        string accountDescription,
+        CancellationToken cancellationToken)
+    {
+        var isValid = await _journalAccountValidator
+            .IsValidPostingAccountOfTypeAsync(
+                tenantId,
+                companyId,
+                accountingBookId,
+                accountId,
+                expectedType,
+                cancellationToken);
+
+        if (!isValid)
+        {
+            throw new InvalidOperationException(
+                $"{accountDescription} must be an active posting account " +
+                $"of type {expectedType} in the selected accounting book.");
+        }
     }
 
     private async Task CreateAndPostReversalAsync(

@@ -1,0 +1,66 @@
+
+<header class="topbar">
+    <div class="topbar-left">
+      <div class="workspace-selector">
+        <button
+          class="workspace-item"
+          type="button"
+          (click)="goToCompanies()">
+          <svg lucideBuilding2 [size]="17"></svg>
+          <span>
+            <small>Company</small>
+            <strong>
+              {{ workspace.selectedCompany()?.name || 'Select Company' }}
+            </strong>
+          </span>
+          <svg lucideChevronDown [size]="14"></svg>
+        </button>
+  
+        <span class="workspace-divider"></span>
+  
+        <button
+          class="workspace-item book-selector"
+          type="button"
+          (click)="goToAccountingBooks()"
+          [disabled]="!workspace.selectedCompany()">
+          <svg lucideBookOpen [size]="17"></svg>
+          <span>
+            <small>Accounting Book</small>
+            <strong>
+              {{ workspace.selectedAccountingBook()?.name || 'Select Book' }}
+            </strong>
+          </span>
+          <svg lucideChevronDown [size]="14"></svg>
+        </button>
+      </div>
+    </div>
+  
+    <div class="topbar-right">
+      <button class="icon-button search-button" type="button" aria-label="Search">
+        <svg lucideSearch [size]="19"></svg>
+      </button>
+  
+      <button class="icon-button" type="button" aria-label="Help">
+        <svg lucideHelpCircle [size]="19"></svg>
+      </button>
+  
+      <button class="icon-button notification-button"
+              type="button"
+              aria-label="Notifications">
+        <svg lucideBell [size]="19"></svg>
+        <span class="notification-dot"></span>
+      </button>
+  
+      <div class="user-profile">
+        <div class="user-avatar">{{ currentUser.initials }}</div>
+  
+        <div class="user-info">
+          <strong>{{ currentUser.name }}</strong>
+          <span>{{ currentUser.role }}</span>
+        </div>
+  
+        <svg lucideChevronDown [size]="15"></svg>
+      </div>
+    </div>
+  </header>
+  

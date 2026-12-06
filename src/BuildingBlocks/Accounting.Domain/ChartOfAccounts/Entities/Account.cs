@@ -7,27 +7,16 @@ namespace Accounting.Domain.ChartOfAccounts.Entities;
 public class Account : TenantEntity
 {
     public Guid ChartOfAccountsId { get; private set; }
-
     public Guid? ParentAccountId { get; private set; }
-
     public string Code { get; private set; } = string.Empty;
-
     public string Name { get; private set; } = string.Empty;
-
     public AccountType AccountType { get; private set; }
-
     public AccountCategory AccountCategory { get; private set; }
-
     public CashFlowCategory CashFlowCategory { get; private set; }
-
     public bool IsCashOrCashEquivalent { get; private set; }
-
     public bool IsPostingAllowed { get; private set; }
-
     public bool IsActive { get; private set; }
-
     public int Level { get; private set; }
-
     public DateTime CreatedAtUtc { get; private set; }
 
     private Account()
@@ -50,9 +39,6 @@ public class Account : TenantEntity
         if (chartOfAccountsId == Guid.Empty)
             throw new ArgumentException("Chart ID is required.");
 
-        if (parentAccountId == Guid.Empty)
-            throw new ArgumentException("Parent account ID cannot be empty.");
-
         if (string.IsNullOrWhiteSpace(code))
             throw new ArgumentException("Account code is required.");
 
@@ -71,15 +57,11 @@ public class Account : TenantEntity
         if (!Enum.IsDefined(cashFlowCategory))
             throw new ArgumentOutOfRangeException(nameof(cashFlowCategory));
 
-        if (parentAccountId.HasValue && parentAccountId.Value == Guid.Empty)
-            throw new ArgumentException(
-                "Parent account ID cannot be empty.",
-                nameof(parentAccountId));
+        if (parentAccountId == Guid.Empty)
+            throw new ArgumentException("Parent account ID cannot be empty.");
 
-        if (parentAccountId.HasValue && parentAccountId.Value == Id)
-            throw new ArgumentException(
-                "An account cannot be its own parent.",
-                nameof(parentAccountId));
+        if (parentAccountId == Id)
+            throw new ArgumentException("An account cannot be its own parent.");
 
         ChartOfAccountsId = chartOfAccountsId;
         ParentAccountId = parentAccountId;
@@ -100,6 +82,30 @@ public class Account : TenantEntity
             throw new ArgumentException("Account name is required.");
 
         Name = name.Trim();
+    }
+
+    public void MoveToParent(Guid? parentAccountId, int level)
+    {
+        if (parentAccountId == Guid.Empty)
+            throw new ArgumentException("Parent account ID cannot be empty.");
+
+        if (parentAccountId == Id)
+            throw new InvalidOperationException(
+                "An account cannot be its own parent.");
+
+        if (level < 1)
+            throw new ArgumentOutOfRangeException(nameof(level));
+
+        ParentAccountId = parentAccountId;
+        Level = level;
+    }
+
+    public void UpdateHierarchyLevel(int level)
+    {
+        if (level < 1)
+            throw new ArgumentOutOfRangeException(nameof(level));
+
+        Level = level;
     }
 
     public void Deactivate()
@@ -131,14 +137,14 @@ public class Account : TenantEntity
     }
 
     public void SetCashOrCashEquivalent(bool isCashOrCashEquivalent)
-{
-    if (isCashOrCashEquivalent &&
-        AccountType != AccountType.Asset)
     {
-        throw new InvalidOperationException(
-            "Only asset accounts can be classified as cash or cash equivalents.");
-    }
+        if (isCashOrCashEquivalent &&
+            AccountType != AccountType.Asset)
+        {
+            throw new InvalidOperationException(
+                "Only asset accounts can be classified as cash or cash equivalents.");
+        }
 
-    IsCashOrCashEquivalent = isCashOrCashEquivalent;
-}
+        IsCashOrCashEquivalent = isCashOrCashEquivalent;
+    }
 }

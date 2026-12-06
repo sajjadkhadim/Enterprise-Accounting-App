@@ -1,0 +1,266 @@
+
+.page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+  
+  .page-title {
+    margin: 0;
+    color: #172033;
+    font-size: 26px;
+    font-weight: 700;
+  }
+  
+  .page-description {
+    margin: 8px 0 0;
+    color: #64748b;
+    font-size: 14px;
+  }
+  
+  .refresh-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 1px solid #dbe2ea;
+    border-radius: 8px;
+    background: #fff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  
+    &:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+  
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+  
+  .company-summary {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 18px;
+    color: #64748b;
+    font-size: 13px;
+  }
+  
+  .company-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 20px;
+  }
+  
+  .company-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  
+    &:hover:not(.inactive) {
+      border-color: #a5b4fc;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+  
+    &.inactive {
+      opacity: 0.65;
+    }
+  }
+  
+  .company-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  .company-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
+    background: #eff6ff;
+    color: #1e40af;
+  }
+  
+  .status {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  
+  .status-active {
+    background: #dcfce7;
+    color: #166534;
+  }
+  
+  .status-inactive {
+    background: #f1f5f9;
+    color: #64748b;
+  }
+  
+  .company-information {
+    min-height: 115px;
+    margin-top: 20px;
+  
+    h3 {
+      margin: 0;
+      color: #172033;
+      font-size: 17px;
+      font-weight: 700;
+    }
+  }
+  
+  .company-code {
+    margin: 6px 0;
+    color: #3156a3;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  
+  .legal-name {
+    margin: 8px 0 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  
+  .company-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid #eef2f7;
+  
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+  
+    span {
+      color: #94a3b8;
+      font-size: 11px;
+    }
+  
+    strong {
+      color: #334155;
+      font-size: 13px;
+    }
+  }
+  
+  .select-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 8px;
+    padding: 11px 13px;
+    border: 0;
+    border-radius: 7px;
+    background: #1e3a8a;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  
+    &:hover:not(:disabled) {
+      background: #172f70;
+    }
+  
+    &:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+  }
+  
+  .loading-state,
+  .empty-state,
+  .error-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    padding: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    color: #64748b;
+    text-align: center;
+  }
+  
+  .empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: #eff6ff;
+    color: #1e40af;
+  }
+  
+  .empty-state h3 {
+    margin: 0;
+    color: #172033;
+    font-size: 17px;
+  }
+  
+  .empty-state p {
+    font-size: 13px;
+  }
+  
+  .error-state {
+    color: #b91c1c;
+    gap: 12px;
+  }
+  
+  .error-state button {
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 7px;
+    background: #1e3a8a;
+    color: #fff;
+    cursor: pointer;
+  }
+  
+  .spinner {
+    width: 22px;
+    height: 22px;
+    margin-bottom: 12px;
+    border: 2px solid #dbeafe;
+    border-top-color: #1e40af;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .page-header {
+      flex-direction: column;
+    }
+  
+    .company-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  

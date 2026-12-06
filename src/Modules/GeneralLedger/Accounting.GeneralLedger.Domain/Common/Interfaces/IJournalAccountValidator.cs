@@ -1,3 +1,4 @@
+
 using Accounting.Domain.ChartOfAccounts.Enums;
 
 namespace Accounting.GeneralLedger.Domain.Common.Interfaces;
@@ -9,6 +10,14 @@ public interface IJournalAccountValidator
         Guid companyId,
         Guid accountingBookId,
         Guid accountId,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> IsValidPostingAccountOfTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid accountId,
+        AccountType expectedAccountType,
         CancellationToken cancellationToken = default);
 
     Task<CashFlowCategory?> GetPostingAccountCashFlowCategoryAsync(

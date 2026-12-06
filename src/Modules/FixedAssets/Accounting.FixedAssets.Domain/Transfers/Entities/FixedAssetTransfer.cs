@@ -82,8 +82,7 @@ public sealed class FixedAssetTransfer : TenantEntity
             throw new ArgumentException(
                 "Accounting book IDs cannot be empty.");
 
-        if (fromAccountingBookId.HasValue !=
-            toAccountingBookId.HasValue)
+        if (fromAccountingBookId.HasValue != toAccountingBookId.HasValue)
             throw new ArgumentException(
                 "Both accounting book IDs must be provided for a book transfer.");
 
@@ -243,6 +242,24 @@ public sealed class FixedAssetTransfer : TenantEntity
         PostedAtUtc = DateTime.UtcNow;
     }
 
+    public void PostWithoutJournalEntries()
+    {
+        if (Status != FixedAssetTransferStatus.Approved)
+            throw new InvalidOperationException(
+                "Only approved transfers can be posted.");
+
+        if (SourceJournalEntryId.HasValue ||
+            DestinationJournalEntryId.HasValue ||
+            JournalEntryId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "Journal references already exist for this transfer.");
+        }
+
+        Status = FixedAssetTransferStatus.Posted;
+        PostedAtUtc = DateTime.UtcNow;
+    }
+
     public void Reverse(
         Guid sourceReversalJournalEntryId,
         Guid destinationReversalJournalEntryId)
@@ -261,9 +278,34 @@ public sealed class FixedAssetTransfer : TenantEntity
             throw new ArgumentException(
                 "Source and destination reversal journals must be different.");
 
+        if (!SourceJournalEntryId.HasValue ||
+            !DestinationJournalEntryId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "This transfer has no original journal entries. Use ReverseWithoutJournalEntries.");
+        }
+
         SourceReversalJournalEntryId = sourceReversalJournalEntryId;
         DestinationReversalJournalEntryId =
             destinationReversalJournalEntryId;
+
+        Status = FixedAssetTransferStatus.Reversed;
+        ReversedAtUtc = DateTime.UtcNow;
+    }
+
+    public void ReverseWithoutJournalEntries()
+    {
+        if (Status != FixedAssetTransferStatus.Posted)
+            throw new InvalidOperationException(
+                "Only posted transfers can be reversed.");
+
+        if (SourceJournalEntryId.HasValue ||
+            DestinationJournalEntryId.HasValue ||
+            JournalEntryId.HasValue)
+        {
+            throw new InvalidOperationException(
+                "This transfer has journal entries and requires journal-based reversal.");
+        }
 
         Status = FixedAssetTransferStatus.Reversed;
         ReversedAtUtc = DateTime.UtcNow;

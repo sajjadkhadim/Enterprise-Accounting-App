@@ -1,0 +1,150 @@
+
+<div class="page-container dashboard">
+    <div class="page-heading">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-description">
+          Welcome back! Here's what's happening with your business.
+        </p>
+      </div>
+  
+      <div class="period-selector">
+        <span>December 2026</span>
+        <span>⌄</span>
+      </div>
+    </div>
+  
+    <section class="summary-grid">
+      @for (card of summaryCards; track card.title) {
+        <article class="summary-card surface">
+          <div class="card-top">
+            <span class="card-title">{{ card.title }}</span>
+            <div class="card-icon">
+              <svg [class.positive-icon]="card.positive"
+                   [class.negative-icon]="!card.positive"
+                   [attr.data-lucide]="card.title">
+              </svg>
+            </div>
+          </div>
+  
+          <div class="card-amount">{{ card.amount }}</div>
+  
+          <div class="card-footer">
+            <span [class.positive]="card.positive"
+                  [class.negative]="!card.positive">
+              {{ card.change }}
+            </span>
+            <span class="muted">{{ card.description }}</span>
+          </div>
+        </article>
+      }
+    </section>
+  
+    <section class="content-grid">
+      <article class="chart-card surface">
+        <div class="section-heading">
+          <div>
+            <h2>Financial Overview</h2>
+            <p>Revenue and expenses throughout the year</p>
+          </div>
+          <span class="chart-period">This year</span>
+        </div>
+  
+        <div
+          echarts
+          [options]="chartOptions"
+          class="financial-chart">
+        </div>
+      </article>
+  
+      <article class="quick-stats surface">
+        <h2>Business Overview</h2>
+        <p class="section-description">Current business statistics</p>
+  
+        <div class="stat-row">
+          <div class="stat-icon blue">
+            <svg lucideBuilding2 [size]="19"></svg>
+          </div>
+          <div class="stat-info">
+            <span>Companies</span>
+            <strong>3</strong>
+          </div>
+        </div>
+  
+        <div class="stat-row">
+          <div class="stat-icon purple">
+            <svg lucideReceipt [size]="19"></svg>
+          </div>
+          <div class="stat-info">
+            <span>Pending Invoices</span>
+            <strong>18</strong>
+          </div>
+        </div>
+  
+        <div class="stat-row">
+          <div class="stat-icon green">
+            <svg lucideUsers [size]="19"></svg>
+          </div>
+          <div class="stat-info">
+            <span>Active Customers</span>
+            <strong>124</strong>
+          </div>
+        </div>
+  
+        <div class="stat-row">
+          <div class="stat-icon orange">
+            <svg lucideWallet [size]="19"></svg>
+          </div>
+          <div class="stat-info">
+            <span>Bank Accounts</span>
+            <strong>8</strong>
+          </div>
+        </div>
+      </article>
+    </section>
+  
+    <section class="transactions-card surface">
+      <div class="section-heading">
+        <div>
+          <h2>Recent Transactions</h2>
+          <p>Latest invoices and bills</p>
+        </div>
+        <a href="/general-ledger">View all</a>
+      </div>
+  
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Reference</th>
+              <th>Customer / Supplier</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+  
+          <tbody>
+            @for (transaction of transactions; track transaction.reference) {
+              <tr>
+                <td class="reference">{{ transaction.reference }}</td>
+                <td>{{ transaction.customer }}</td>
+                <td>{{ transaction.date }}</td>
+                <td class="amount">{{ transaction.amount }}</td>
+                <td>
+                  <span
+                    class="status"
+                    [class.paid]="transaction.status === 'Paid'"
+                    [class.pending]="transaction.status === 'Pending'"
+                    [class.overdue]="transaction.status === 'Overdue'">
+                    {{ transaction.status }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  

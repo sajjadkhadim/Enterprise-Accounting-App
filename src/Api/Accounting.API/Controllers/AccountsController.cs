@@ -16,19 +16,24 @@ public sealed class AccountsController : ControllerBase
     private readonly AppDbContext _context;
     private readonly CreateAccountService _createAccountService;
     private readonly UpdateAccountService _updateAccountService;
+    private readonly MoveAccountInHierarchyService _moveAccountService;
 
     public AccountsController(
         AppDbContext context,
         CreateAccountService createAccountService,
-        UpdateAccountService updateAccountService)
+        UpdateAccountService updateAccountService,
+        MoveAccountInHierarchyService moveAccountService)
     {
         _context = context;
         _createAccountService = createAccountService;
         _updateAccountService = updateAccountService;
+        _moveAccountService = moveAccountService;
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetById(Guid id, CancellationToken ct)
+    public async Task<IActionResult> GetById(
+        Guid id,
+        CancellationToken ct)
     {
         var account = await _context.Accounts
             .AsNoTracking()
@@ -53,7 +58,6 @@ public sealed class AccountsController : ControllerBase
 
         return account is null ? NotFound() : Ok(account);
     }
-
 
     [HttpPost]
     public async Task<IActionResult> Create(
@@ -103,7 +107,6 @@ public sealed class AccountsController : ControllerBase
             account);
     }
 
-
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(
         Guid id,
@@ -144,5 +147,54 @@ public sealed class AccountsController : ControllerBase
             .FirstOrDefaultAsync(ct);
 
         return Ok(account);
+    }
+
+    [HttpPut("{id:guid}/hierarchy")]
+    public async Task<IActionResult> MoveInHierarchy(
+        Guid id,
+        MoveAccountInHierarchyRequest request,
+        CancellationToken ct)
+    {
+        try
+        {
+            var updated = await _moveAccountService.ExecuteAsync(
+                id,
+                request.ParentAccountId,
+                ct);
+
+            if (!updated)
+                return NotFound("Account not found.");
+
+            var account = await _context.Accounts
+                .AsNoTracking()
+                .Where(x => x.Id == id)
+                .Select(x => new
+                {
+                    x.Id,
+                    x.ChartOfAccountsId,
+                    x.ParentAccountId,
+                    x.Code,
+                    x.Name,
+                    x.AccountType,
+                    x.AccountCategory,
+                    x.CashFlowCategory,
+                    x.IsCashOrCashEquivalent,
+                    x.IsPostingAllowed,
+                    x.IsActive,
+                    x.Level,
+                    x.CreatedAtUtc
+                })
+                .FirstOrDefaultAsync(ct);
+
+            return Ok(account);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
     }
 }

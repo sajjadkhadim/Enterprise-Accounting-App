@@ -13,6 +13,9 @@ public sealed class FixedAssetIntercompanySettings : TenantEntity
 
     public bool IsActive { get; private set; }
 
+    // PostgreSQL xmin-based optimistic concurrency token.
+    public uint Version { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
 
@@ -25,23 +28,16 @@ public sealed class FixedAssetIntercompanySettings : TenantEntity
         Guid companyId,
         Guid accountingBookId,
         Guid dueFromAccountId,
-        Guid dueToAccountId) 
+        Guid dueToAccountId)
         : base(tenantId)
     {
-
         if (companyId == Guid.Empty)
             throw new ArgumentException("Company is required.");
 
         if (accountingBookId == Guid.Empty)
             throw new ArgumentException("Accounting book is required.");
 
-        if (dueFromAccountId == Guid.Empty ||
-            dueToAccountId == Guid.Empty)
-            throw new ArgumentException("Intercompany accounts are required.");
-
-        if (dueFromAccountId == dueToAccountId)
-            throw new ArgumentException(
-                "Due-from and due-to accounts must be different.");
+        ValidateAccounts(dueFromAccountId, dueToAccountId);
 
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
@@ -55,13 +51,7 @@ public sealed class FixedAssetIntercompanySettings : TenantEntity
         Guid dueFromAccountId,
         Guid dueToAccountId)
     {
-        if (dueFromAccountId == Guid.Empty ||
-            dueToAccountId == Guid.Empty)
-            throw new ArgumentException("Intercompany accounts are required.");
-
-        if (dueFromAccountId == dueToAccountId)
-            throw new ArgumentException(
-                "Due-from and due-to accounts must be different.");
+        ValidateAccounts(dueFromAccountId, dueToAccountId);
 
         DueFromAccountId = dueFromAccountId;
         DueToAccountId = dueToAccountId;
@@ -70,13 +60,37 @@ public sealed class FixedAssetIntercompanySettings : TenantEntity
 
     public void Activate()
     {
+        if (IsActive)
+            return;
+
         IsActive = true;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
     public void Deactivate()
     {
+        if (!IsActive)
+            return;
+
         IsActive = false;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    private static void ValidateAccounts(
+        Guid dueFromAccountId,
+        Guid dueToAccountId)
+    {
+        if (dueFromAccountId == Guid.Empty ||
+            dueToAccountId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Intercompany accounts are required.");
+        }
+
+        if (dueFromAccountId == dueToAccountId)
+        {
+            throw new ArgumentException(
+                "Due-from and due-to accounts must be different.");
+        }
     }
 }
