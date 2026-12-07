@@ -1,0 +1,408 @@
+
+<div class="space-y-6 p-6">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Supplier Refunds</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Manage refunds received from suppliers against debit notes.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="openForm()"
+      class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+      + Record Refund
+    </button>
+  </div>
+
+  <!-- Messages -->
+  @if (successMessage()) {
+    <div class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage() && !showForm()) {
+    <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Total Refunds</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900">
+        {{ totalRefunds() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Received Refunds</p>
+      <p class="mt-2 text-2xl font-bold text-green-600">
+        {{ receivedRefunds().length }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Total Received</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900">
+        {{ totalReceivedAmount() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Draft Amount</p>
+      <p class="mt-2 text-2xl font-bold text-orange-600">
+        {{ totalDraftAmount() | number:'1.2-2' }}
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Refund Form -->
+  @if (showForm()) {
+    <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+
+      <div class="mb-6 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">
+            Record Supplier Refund
+          </h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Select an issued debit note and enter the refund details.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeForm()"
+          class="rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100">
+          Close
+        </button>
+      </div>
+
+      @if (errorMessage()) {
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+        <!-- Refund Date -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Refund Date *
+          </label>
+          <input
+            type="date"
+            [ngModel]="refundDate()"
+            (ngModelChange)="updateDate($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        </div>
+
+        <!-- Supplier -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Supplier *
+          </label>
+          <select
+            [ngModel]="supplierId()"
+            (ngModelChange)="updateSupplier($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+            <option [ngValue]="null">Select Supplier</option>
+            @for (supplier of suppliers(); track supplier.id) {
+              <option [ngValue]="supplier.id">
+                {{ supplier.code }} - {{ supplier.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <!-- Debit Note -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Issued Debit Note *
+          </label>
+          <select
+            [ngModel]="debitNoteId()"
+            (ngModelChange)="updateDebitNote($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+            <option [ngValue]="null">Select Debit Note</option>
+            @for (note of eligibleDebitNotes(); track note.id) {
+              <option [value]="note.id">
+                {{ note.debitNoteNumber }} -
+                {{ note.amount | number:'1.2-2' }}
+              </option>
+            }
+          </select>
+
+          @if (supplierId() !== null && eligibleDebitNotes().length === 0) {
+            <p class="mt-1.5 text-xs text-orange-600">
+              This supplier has no issued debit notes with a remaining refundable balance.
+            </p>
+          }
+        </div>
+
+        <!-- Payment Method -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Refund Method *
+          </label>
+          <select
+            [ngModel]="paymentMethod()"
+            (ngModelChange)="updatePaymentMethod($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+            <option value="Cash">Cash</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Cheque">Cheque</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <!-- Amount -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Refund Amount *
+          </label>
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            [ngModel]="amount()"
+            (ngModelChange)="updateAmount($event)"
+            placeholder="0.00"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+
+          <div class="mt-2 space-y-1 text-xs text-gray-500">
+            <p>
+              Debit Note Amount:
+              <strong>{{ selectedDebitNoteAmount() | number:'1.2-2' }}</strong>
+            </p>
+            <p>
+              Already Refunded:
+              <strong>{{ alreadyRefundedAmount() | number:'1.2-2' }}</strong>
+            </p>
+            <p class="text-green-700">
+              Remaining Refundable:
+              <strong>{{ remainingRefundableAmount() | number:'1.2-2' }}</strong>
+            </p>
+          </div>
+        </div>
+
+        <!-- Reference -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Transaction Reference
+          </label>
+          <input
+            type="text"
+            [ngModel]="reference()"
+            (ngModelChange)="updateReference($event)"
+            placeholder="Bank or cheque reference"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+        </div>
+
+        <!-- Notes -->
+        <div class="md:col-span-2">
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Notes
+          </label>
+          <textarea
+            rows="3"
+            [ngModel]="notes()"
+            (ngModelChange)="updateNotes($event)"
+            placeholder="Additional refund details..."
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500"></textarea>
+        </div>
+
+      </div>
+
+      <div class="mt-6 flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-5">
+        <button
+          type="button"
+          (click)="closeForm()"
+          class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          (click)="saveRefund('Draft')"
+          class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+          Save Draft
+        </button>
+
+        <button
+          type="button"
+          (click)="saveRefund('Received')"
+          class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+          Receive & Post
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+    <div class="flex flex-col gap-3 md:flex-row">
+
+      <input
+        type="text"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="updateSearch($event)"
+        placeholder="Search refund, supplier or debit note..."
+        class="min-w-0 flex-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+
+      <select
+        [ngModel]="selectedStatus()"
+        (ngModelChange)="updateStatus($event)"
+        class="rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+        <option value="All">All Statuses</option>
+        <option value="Draft">Draft</option>
+        <option value="Received">Received</option>
+        <option value="Void">Void</option>
+      </select>
+
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Clear
+      </button>
+
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Export CSV
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Refund Table -->
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+    <div class="border-b border-gray-200 px-5 py-4">
+      <h2 class="font-semibold text-gray-900">Refund History</h2>
+      <p class="mt-1 text-sm text-gray-500">
+        {{ filteredRefunds().length }} refund(s) found
+      </p>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[1000px] text-left text-sm">
+
+        <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+          <tr>
+            <th class="px-5 py-3 font-semibold">Refund Number</th>
+            <th class="px-5 py-3 font-semibold">Date</th>
+            <th class="px-5 py-3 font-semibold">Supplier</th>
+            <th class="px-5 py-3 font-semibold">Debit Note</th>
+            <th class="px-5 py-3 text-right font-semibold">Amount</th>
+            <th class="px-5 py-3 font-semibold">Method</th>
+            <th class="px-5 py-3 font-semibold">Status</th>
+            <th class="px-5 py-3 text-right font-semibold">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-gray-100">
+
+          @for (refund of filteredRefunds(); track refund.id) {
+            <tr class="hover:bg-gray-50">
+
+              <td class="px-5 py-4 font-semibold text-gray-900">
+                {{ refund.refundNumber }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-600">
+                {{ refund.refundDate | date:'mediumDate' }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-700">
+                {{ supplierName(refund.supplierId) }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-700">
+                {{ debitNoteNumber(refund.debitNoteId) }}
+              </td>
+
+              <td class="px-5 py-4 text-right font-semibold text-gray-900">
+                {{ refund.amount | number:'1.2-2' }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-600">
+                {{ refund.paymentMethod }}
+              </td>
+
+              <td class="px-5 py-4">
+                @if (refund.status === 'Received') {
+                  <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                    Received
+                  </span>
+                } @else if (refund.status === 'Draft') {
+                  <span class="rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
+                    Draft
+                  </span>
+                } @else {
+                  <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                    Void
+                  </span>
+                }
+              </td>
+
+              <td class="px-5 py-4">
+                <div class="flex justify-end gap-2">
+
+                  @if (refund.status === 'Draft') {
+                    <button
+                      type="button"
+                      (click)="updateRefundStatus(refund.id, 'Received')"
+                      class="rounded-md px-2.5 py-1.5 text-xs font-medium text-green-700 hover:bg-green-50">
+                      Receive
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="updateRefundStatus(refund.id, 'Void')"
+                      class="rounded-md px-2.5 py-1.5 text-xs font-medium text-orange-700 hover:bg-orange-50">
+                      Void
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="deleteDraft(refund.id)"
+                      class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">
+                      Delete
+                    </button>
+                  } @else {
+                    <span class="text-xs text-gray-400">No actions</span>
+                  }
+
+                </div>
+              </td>
+
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="px-5 py-12 text-center">
+                <p class="font-medium text-gray-700">No supplier refunds found</p>
+                <p class="mt-1 text-sm text-gray-500">
+                  Record a refund against an issued supplier debit note.
+                </p>
+              </td>
+            </tr>
+          }
+
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

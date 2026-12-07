@@ -13,8 +13,7 @@ import {
   selector: 'app-journal-entry',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './journal-entry.component.html',
-  styleUrl: './journal-entry.component.scss'
+  templateUrl: './journal-entry.component.html'
 })
 export class JournalEntryComponent {
 

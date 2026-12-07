@@ -1,0 +1,426 @@
+
+<div class="space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Balance Sheet</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        View your financial position, assets, liabilities, and equity.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="exportCsv()"
+      class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+      <svg lucideDownload [size]="18"></svg>
+      Export CSV
+    </button>
+  </div>
+
+  <!-- Reporting Date -->
+  <div class="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <label for="asOfDate" class="mb-2 block text-sm font-medium text-gray-700">
+        Statement As Of
+      </label>
+
+      <input
+        id="asOfDate"
+        type="date"
+        [value]="asOfDate()"
+        (change)="updateAsOfDate($any($event.target).value)"
+        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-64">
+    </div>
+
+    <button
+      type="button"
+      (click)="resetDate()"
+      class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+      <svg lucideRotateCcw [size]="16"></svg>
+      Reset Date
+    </button>
+  </div>
+
+  <!-- Balance Status -->
+  <div
+    class="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between"
+    [class.border-green-200]="isBalanced()"
+    [class.bg-green-50]="isBalanced()"
+    [class.border-red-200]="!isBalanced()"
+    [class.bg-red-50]="!isBalanced()">
+
+    <div class="flex items-center gap-3">
+      @if (isBalanced()) {
+        <svg lucideCircleCheck class="text-green-600" [size]="24"></svg>
+        <div>
+          <p class="font-semibold text-green-800">Balance Sheet is Balanced</p>
+          <p class="text-sm text-green-700">
+            Total assets equal total liabilities and equity.
+          </p>
+        </div>
+      } @else {
+        <svg lucideAlertTriangle class="text-red-600" [size]="24"></svg>
+        <div>
+          <p class="font-semibold text-red-800">Balance Sheet is Out of Balance</p>
+          <p class="text-sm text-red-700">
+            Assets and liabilities plus equity do not currently agree.
+          </p>
+        </div>
+      }
+    </div>
+
+    <span
+      class="rounded-full px-3 py-1 text-xs font-semibold"
+      [class.bg-green-100]="isBalanced()"
+      [class.text-green-700]="isBalanced()"
+      [class.bg-red-100]="!isBalanced()"
+      [class.text-red-700]="!isBalanced()">
+      {{ balanceStatus() }}
+    </span>
+  </div>
+
+  <!-- Financial Summary -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Total Assets</p>
+        <div class="rounded-lg bg-blue-50 p-2 text-blue-600">
+          <svg lucideLandmark [size]="20"></svg>
+        </div>
+      </div>
+      <p class="mt-3 text-2xl font-bold text-gray-900">
+        {{ totalAssets() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Total Liabilities</p>
+        <div class="rounded-lg bg-orange-50 p-2 text-orange-600">
+          <svg lucideCreditCard [size]="20"></svg>
+        </div>
+      </div>
+      <p class="mt-3 text-2xl font-bold text-gray-900">
+        {{ totalLiabilities() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Total Equity</p>
+        <div class="rounded-lg bg-purple-50 p-2 text-purple-600">
+          <svg lucidePieChart [size]="20"></svg>
+        </div>
+      </div>
+      <p class="mt-3 text-2xl font-bold text-gray-900">
+        {{ totalEquity() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Current Earnings</p>
+        <div class="rounded-lg bg-green-50 p-2 text-green-600">
+          <svg lucideChartNoAxesCombined [size]="20"></svg>
+        </div>
+      </div>
+      <p
+        class="mt-3 text-2xl font-bold"
+        [class.text-green-600]="currentEarnings() >= 0"
+        [class.text-red-600]="currentEarnings() < 0">
+        {{ currentEarnings() | number:'1.2-2' }}
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Balance Sheet Details -->
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+
+    <!-- Assets -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-gray-200 bg-blue-50 px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="rounded-lg bg-blue-100 p-2 text-blue-700">
+            <svg lucideLandmark [size]="20"></svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-gray-900">Assets</h2>
+            <p class="text-xs text-gray-500">What the business owns</p>
+          </div>
+        </div>
+        <span class="text-lg font-bold text-blue-700">
+          {{ assets().total | number:'1.2-2' }}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Account
+              </th>
+              <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Balance
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-100">
+            @for (row of assets().rows; track row.code) {
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3">
+                  <p class="text-sm font-medium text-gray-900">{{ row.name }}</p>
+                  <p class="mt-0.5 font-mono text-xs text-gray-500">{{ row.code }}</p>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-medium text-gray-900">
+                  {{ row.balance | number:'1.2-2' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="px-5 py-8 text-center text-sm text-gray-500">
+                  No asset balances for this date.
+                </td>
+              </tr>
+            }
+          </tbody>
+
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+            <tr>
+              <td class="px-5 py-4 text-sm font-bold text-gray-900">Total Assets</td>
+              <td class="px-5 py-4 text-right text-sm font-bold text-gray-900">
+                {{ assets().total | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Liabilities -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-gray-200 bg-orange-50 px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="rounded-lg bg-orange-100 p-2 text-orange-700">
+            <svg lucideReceipt [size]="20"></svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-gray-900">Liabilities</h2>
+            <p class="text-xs text-gray-500">What the business owes</p>
+          </div>
+        </div>
+        <span class="text-lg font-bold text-orange-700">
+          {{ liabilities().total | number:'1.2-2' }}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Account
+              </th>
+              <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Balance
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-100">
+            @for (row of liabilities().rows; track row.code) {
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3">
+                  <p class="text-sm font-medium text-gray-900">{{ row.name }}</p>
+                  <p class="mt-0.5 font-mono text-xs text-gray-500">{{ row.code }}</p>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-medium text-gray-900">
+                  {{ row.balance | number:'1.2-2' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="px-5 py-8 text-center text-sm text-gray-500">
+                  No liability balances for this date.
+                </td>
+              </tr>
+            }
+          </tbody>
+
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+            <tr>
+              <td class="px-5 py-4 text-sm font-bold text-gray-900">Total Liabilities</td>
+              <td class="px-5 py-4 text-right text-sm font-bold text-gray-900">
+                {{ liabilities().total | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Equity -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-gray-200 bg-purple-50 px-5 py-4">
+        <div class="flex items-center gap-3">
+          <div class="rounded-lg bg-purple-100 p-2 text-purple-700">
+            <svg lucidePieChart [size]="20"></svg>
+          </div>
+          <div>
+            <h2 class="font-semibold text-gray-900">Equity</h2>
+            <p class="text-xs text-gray-500">Owner's interest in the business</p>
+          </div>
+        </div>
+        <span class="text-lg font-bold text-purple-700">
+          {{ equity().total | number:'1.2-2' }}
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Account
+              </th>
+              <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Balance
+              </th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-100">
+            @for (row of equity().rows; track row.code) {
+              <tr class="hover:bg-gray-50">
+                <td class="px-5 py-3">
+                  <p class="text-sm font-medium text-gray-900">{{ row.name }}</p>
+                  <p class="mt-0.5 font-mono text-xs text-gray-500">{{ row.code }}</p>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-medium text-gray-900">
+                  {{ row.balance | number:'1.2-2' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="2" class="px-5 py-8 text-center text-sm text-gray-500">
+                  No equity balances for this date.
+                </td>
+              </tr>
+            }
+
+            <tr class="bg-gray-50">
+              <td class="px-5 py-3">
+                <p class="text-sm font-medium text-gray-900">Current Earnings</p>
+                <p class="mt-0.5 text-xs text-gray-500">Revenue less expenses</p>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-medium text-gray-900">
+                {{ currentEarnings() | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tbody>
+
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+            <tr>
+              <td class="px-5 py-4 text-sm font-bold text-gray-900">Total Equity</td>
+              <td class="px-5 py-4 text-right text-sm font-bold text-gray-900">
+                {{ totalEquity() | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Liabilities and Equity Summary -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="border-b border-gray-200 bg-gray-50 px-5 py-4">
+        <h2 class="font-semibold text-gray-900">Liabilities & Equity</h2>
+        <p class="mt-1 text-xs text-gray-500">Total claims against business assets</p>
+      </div>
+
+      <div class="space-y-4 p-5">
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-600">Total Liabilities</span>
+          <span class="text-sm font-semibold text-gray-900">
+            {{ totalLiabilities() | number:'1.2-2' }}
+          </span>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-sm text-gray-600">Total Equity</span>
+          <span class="text-sm font-semibold text-gray-900">
+            {{ totalEquity() | number:'1.2-2' }}
+          </span>
+        </div>
+
+        <div class="border-t border-gray-200 pt-4">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-gray-900">
+              Total Liabilities and Equity
+            </span>
+            <span class="text-lg font-bold text-gray-900">
+              {{ totalLiabilitiesAndEquity() | number:'1.2-2' }}
+            </span>
+          </div>
+        </div>
+
+        <div
+          class="flex items-center justify-between rounded-lg p-4"
+          [class.bg-green-50]="isBalanced()"
+          [class.bg-red-50]="!isBalanced()">
+          <span
+            class="text-sm font-semibold"
+            [class.text-green-800]="isBalanced()"
+            [class.text-red-800]="!isBalanced()">
+            Difference
+          </span>
+          <span
+            class="text-lg font-bold"
+            [class.text-green-700]="isBalanced()"
+            [class.text-red-700]="!isBalanced()">
+            {{ difference() | number:'1.2-2' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Accounting Equation -->
+  <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <h2 class="text-base font-semibold text-gray-900">Accounting Equation</h2>
+
+    <div class="mt-4 grid grid-cols-1 items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
+      <div class="rounded-lg bg-blue-50 p-4">
+        <p class="text-xs font-medium uppercase tracking-wide text-blue-700">Assets</p>
+        <p class="mt-1 text-xl font-bold text-blue-900">
+          {{ totalAssets() | number:'1.2-2' }}
+        </p>
+      </div>
+
+      <span class="text-xl font-semibold text-gray-400">=</span>
+
+      <div class="rounded-lg bg-orange-50 p-4">
+        <p class="text-xs font-medium uppercase tracking-wide text-orange-700">Liabilities</p>
+        <p class="mt-1 text-xl font-bold text-orange-900">
+          {{ totalLiabilities() | number:'1.2-2' }}
+        </p>
+      </div>
+
+      <span class="text-xl font-semibold text-gray-400">+</span>
+
+      <div class="rounded-lg bg-purple-50 p-4">
+        <p class="text-xs font-medium uppercase tracking-wide text-purple-700">Equity</p>
+        <p class="mt-1 text-xl font-bold text-purple-900">
+          {{ totalEquity() | number:'1.2-2' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div>

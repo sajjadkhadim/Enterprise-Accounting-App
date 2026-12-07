@@ -1,0 +1,401 @@
+
+<div class="space-y-6 p-4 md:p-6">
+
+  <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">
+        Financial Statement Notes
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Manage financial statement disclosures and supporting account balances.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Export CSV
+      </button>
+
+      <button
+        type="button"
+        (click)="printNotes()"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Print
+      </button>
+
+      <button
+        type="button"
+        (click)="startNewNote()"
+        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        + New Note
+      </button>
+    </div>
+  </div>
+
+  <!-- Reporting date -->
+  <div class="rounded-xl border border-gray-200 bg-white p-4">
+    <label class="mb-2 block text-sm font-medium text-gray-700">
+      Statement reporting date
+    </label>
+
+    <input
+      type="date"
+      [ngModel]="asOfDate()"
+      (ngModelChange)="updateAsOfDate($event)"
+      class="w-full max-w-xs rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+
+    <p class="mt-2 text-xs text-gray-500">
+      Linked account balances include opening balances and posted journal entries
+      up to this date.
+    </p>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Total Notes</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900">
+        {{ totalNotes() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Account-Linked Notes</p>
+      <p class="mt-2 text-2xl font-bold text-green-600">
+        {{ linkedNotes() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Unlinked Notes</p>
+      <p class="mt-2 text-2xl font-bold text-orange-600">
+        {{ unlinkedNotes() }}
+      </p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
+
+    <!-- Note list -->
+    <div class="space-y-4 xl:col-span-2">
+
+      <div class="rounded-xl border border-gray-200 bg-white p-4">
+        <h2 class="mb-3 font-semibold text-gray-900">
+          Disclosure Notes
+        </h2>
+
+        <div class="space-y-3">
+          <input
+            type="text"
+            placeholder="Search notes..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="updateSearch($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+
+          <select
+            [ngModel]="sectionFilter()"
+            (ngModelChange)="updateSectionFilter($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
+            <option value="All">All Sections</option>
+            @for (section of sections; track section) {
+              <option [value]="section">{{ section }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        @for (note of filteredNotes(); track note.id) {
+          <div
+            class="rounded-xl border bg-white p-4 transition"
+            [class.border-blue-500]="selectedNoteId() === note.id"
+            [class.ring-1]="selectedNoteId() === note.id"
+            [class.ring-blue-500]="selectedNoteId() === note.id"
+            [class.border-gray-200]="selectedNoteId() !== note.id">
+
+            <div class="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                (click)="editNote(note)"
+                class="min-w-0 flex-1 text-left">
+
+                <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                  Note {{ note.noteNumber }} · {{ note.section }}
+                </p>
+
+                <h3 class="mt-1 font-semibold text-gray-900">
+                  {{ note.title }}
+                </h3>
+
+                <p class="mt-2 line-clamp-2 text-sm text-gray-500">
+                  {{ note.narrative || 'No narrative entered.' }}
+                </p>
+              </button>
+
+              <button
+                type="button"
+                (click)="deleteNote(note)"
+                class="rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50">
+                Delete
+              </button>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+              <span class="text-xs text-gray-500">
+                {{ note.accountCodes.length }} linked account(s)
+              </span>
+
+              @if (note.accountCodes.length > 0) {
+                <span class="text-sm font-semibold text-gray-900">
+                  {{ noteBalance(note) | number:'1.2-2' }}
+                </span>
+              } @else {
+                <span class="text-xs text-orange-600">
+                  No linked accounts
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        @if (filteredNotes().length === 0) {
+          <div class="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center">
+            <p class="font-medium text-gray-700">No notes found</p>
+            <p class="mt-1 text-sm text-gray-500">
+              Try another search or create a new disclosure note.
+            </p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Editor -->
+    <div class="xl:col-span-3">
+      <div class="rounded-xl border border-gray-200 bg-white p-5">
+
+        <div class="mb-5 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="font-semibold text-gray-900">
+              {{ selectedNoteId() ? 'Edit Disclosure Note' : 'Create Disclosure Note' }}
+            </h2>
+            <p class="mt-1 text-xs text-gray-500">
+              Add narrative information and link relevant ledger accounts.
+            </p>
+          </div>
+
+          @if (selectedNoteId()) {
+            <button
+              type="button"
+              (click)="startNewNote()"
+              class="text-sm font-medium text-blue-600 hover:underline">
+              New note
+            </button>
+          }
+        </div>
+
+        <div class="space-y-5">
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Note title *
+            </label>
+            <input
+              type="text"
+              [ngModel]="draftTitle()"
+              (ngModelChange)="draftTitle.set($event)"
+              placeholder="e.g. Cash and Bank Balances"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Disclosure section
+            </label>
+            <select
+              [ngModel]="draftSection()"
+              (ngModelChange)="draftSection.set($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
+              @for (section of sections; track section) {
+                <option [value]="section">{{ section }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Linked account codes
+            </label>
+            <input
+              type="text"
+              [ngModel]="draftAccountCodes()"
+              (ngModelChange)="draftAccountCodes.set($event)"
+              placeholder="1001, 1010, 1101"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+
+            <p class="mt-1 text-xs text-gray-500">
+              Enter account codes separated by commas. Leave blank for narrative-only notes.
+            </p>
+          </div>
+
+          <div class="rounded-lg bg-gray-50 p-3">
+            <p class="mb-2 text-sm font-semibold text-gray-700">
+              Available accounts
+            </p>
+
+            <div class="max-h-44 space-y-1 overflow-y-auto">
+              @for (account of accountingAccounts(); track account.code) {
+                <button
+                  type="button"
+                  (click)="addAccountCode(account.code)"
+                  class="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs hover:bg-white">
+                  <span class="text-gray-700">
+                    <span class="font-semibold">{{ account.code }}</span>
+                    — {{ account.name }}
+                  </span>
+                  <span class="text-blue-600">Add</span>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Disclosure narrative
+            </label>
+            <textarea
+              rows="5"
+              [ngModel]="draftNarrative()"
+              (ngModelChange)="draftNarrative.set($event)"
+              placeholder="Explain the balances, movements, significant transactions and other relevant information..."
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"></textarea>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Accounting policy
+            </label>
+            <textarea
+              rows="4"
+              [ngModel]="draftAccountingPolicy()"
+              (ngModelChange)="draftAccountingPolicy.set($event)"
+              placeholder="Describe the accounting policy applied to this disclosure..."
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500"></textarea>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
+            <button
+              type="button"
+              (click)="startNewNote()"
+              class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              Clear
+            </button>
+
+            <button
+              type="button"
+              (click)="saveNote()"
+              class="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700">
+              {{ selectedNoteId() ? 'Update Note' : 'Save Note' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print-friendly disclosure preview -->
+  <div class="rounded-xl border border-gray-200 bg-white p-5 print:border-0 print:p-0">
+    <div class="mb-5 border-b border-gray-200 pb-4">
+      <h2 class="text-xl font-bold text-gray-900">
+        Notes to the Financial Statements
+      </h2>
+      <p class="mt-1 text-sm text-gray-500">
+        Reporting date: {{ asOfDate() }}
+      </p>
+    </div>
+
+    <div class="space-y-6">
+      @for (note of notes(); track note.id) {
+        <section class="break-inside-avoid">
+          <h3 class="font-semibold text-gray-900">
+            {{ note.noteNumber }}. {{ note.title }}
+          </h3>
+
+          <p class="mt-1 text-xs font-medium uppercase tracking-wide text-gray-500">
+            {{ note.section }}
+          </p>
+
+          @if (note.narrative) {
+            <p class="mt-3 whitespace-pre-line text-sm leading-6 text-gray-700">
+              {{ note.narrative }}
+            </p>
+          }
+
+          @if (note.accountCodes.length > 0) {
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="border-b border-gray-200 text-left text-gray-500">
+                    <th class="py-2 pr-3 font-medium">Account</th>
+                    <th class="py-2 text-right font-medium">Balance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (code of note.accountCodes; track code) {
+                    <tr class="border-b border-gray-100">
+                      <td class="py-2 pr-3 text-gray-700">
+                        {{ code }} — {{ accountName(code) }}
+                      </td>
+                      <td class="py-2 text-right tabular-nums text-gray-900">
+                        {{ normalBalance(code) | number:'1.2-2' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr class="font-semibold">
+                    <td class="py-2 pr-3">Total</td>
+                    <td class="py-2 text-right tabular-nums">
+                      {{ noteBalance(note) | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+
+          @if (note.accountingPolicy) {
+            <div class="mt-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Accounting policy
+              </p>
+              <p class="mt-1 whitespace-pre-line text-sm leading-6 text-gray-700">
+                {{ note.accountingPolicy }}
+              </p>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  </div>
+
+  <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+    <strong>Review before publication:</strong>
+    These notes are a working disclosure schedule, not automatically compliant
+    financial statements. Verify account classifications, reporting-period
+    movements, supporting schedules, tax disclosures and applicable accounting
+    standards before issuing the statements.
+  </div>
+
+  <div class="flex justify-end">
+    <button
+      type="button"
+      (click)="resetDefaultNotes()"
+      class="text-sm text-red-600 hover:underline">
+      Restore default notes
+    </button>
+  </div>
+
+</div>

@@ -1,0 +1,354 @@
+
+<div class="space-y-6 p-4 md:p-6">
+    <!-- Page heading -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Supplier Payments</h1>
+        <p class="mt-1 text-sm text-gray-500">
+          Record payments and monitor outstanding supplier bills.
+        </p>
+      </div>
+  
+      <button
+        type="button"
+        (click)="openForm()"
+        [disabled]="outstandingBills().length === 0"
+        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+        <span class="mr-2 text-lg">+</span>
+        Record Payment
+      </button>
+    </div>
+  
+    <!-- Messages -->
+    @if (successMessage()) {
+      <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        {{ successMessage() }}
+      </div>
+    }
+  
+    @if (errorMessage() && !showForm()) {
+      <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        {{ errorMessage() }}
+      </div>
+    }
+  
+    <!-- Summary cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Total Payments Recorded</p>
+        <p class="mt-2 text-2xl font-bold text-gray-900">
+          {{ totalPaid() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">
+          {{ payments().length }} payment(s)
+        </p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Outstanding Payables</p>
+        <p class="mt-2 text-2xl font-bold text-orange-600">
+          {{ totalOutstanding() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">
+          Across all posted purchase bills
+        </p>
+      </div>
+    </div>
+  
+    <!-- Outstanding bills -->
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="border-b border-gray-200 px-5 py-4">
+        <h2 class="font-semibold text-gray-900">Outstanding Purchase Bills</h2>
+        <p class="mt-1 text-sm text-gray-500">
+          Balances are calculated from posted bills less recorded payments.
+        </p>
+      </div>
+  
+      @if (outstandingBills().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Bill Number</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Supplier</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Due Date</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Bill Total</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Paid</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Balance Due</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Status</th>
+              </tr>
+            </thead>
+  
+            <tbody class="divide-y divide-gray-100">
+              @for (bill of outstandingBills(); track bill.id) {
+                <tr class="hover:bg-gray-50">
+                  <td class="whitespace-nowrap px-5 py-3 text-sm font-medium text-blue-600">
+                    {{ bill.billNumber }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-700">
+                    {{ supplierName(bill.supplierId) }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
+                    {{ bill.dueDate | date:'mediumDate' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm text-gray-700">
+                    {{ billTotal(bill) | number:'1.2-2' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm text-gray-700">
+                    {{ paymentService.getPaidAmount(bill.id) | number:'1.2-2' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-semibold text-orange-600">
+                    {{ billBalance(bill) | number:'1.2-2' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right">
+                    <span class="rounded-full px-2.5 py-1 text-xs font-medium"
+                      [ngClass]="paymentStatus(bill) === 'Partially Paid'
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-red-50 text-red-700'">
+                      {{ paymentStatus(bill) }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="px-5 py-10 text-center">
+          <p class="font-medium text-gray-700">No outstanding posted bills</p>
+          <p class="mt-1 text-sm text-gray-500">
+            Bills with an unpaid balance will appear here.
+          </p>
+        </div>
+      }
+    </section>
+  
+    <!-- Payment history -->
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="flex flex-col gap-3 border-b border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="font-semibold text-gray-900">Payment History</h2>
+          <p class="mt-1 text-sm text-gray-500">All recorded supplier payments.</p>
+        </div>
+  
+        <input
+          type="search"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="updateSearch($event)"
+          placeholder="Search payment, bill or supplier..."
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:max-w-xs">
+      </div>
+  
+      @if (filteredPayments().length > 0) {
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Payment No.</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Date</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Supplier</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Bill</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Method</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Reference</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Amount</th>
+              </tr>
+            </thead>
+  
+            <tbody class="divide-y divide-gray-100">
+              @for (payment of filteredPayments(); track payment.id) {
+                <tr class="hover:bg-gray-50">
+                  <td class="whitespace-nowrap px-5 py-3 text-sm font-semibold text-blue-600">
+                    {{ payment.paymentNumber }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
+                    {{ payment.paymentDate | date:'mediumDate' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-700">
+                    {{ supplierName(payment.supplierId) }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-700">
+                    {{ billNumber(payment.billId) }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
+                    {{ payment.paymentMethod }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
+                    {{ payment.reference || '—' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-semibold text-gray-900">
+                    {{ payment.amount | number:'1.2-2' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="px-5 py-10 text-center">
+          <p class="font-medium text-gray-700">No payments found</p>
+          <p class="mt-1 text-sm text-gray-500">
+            Record a supplier payment to see it listed here.
+          </p>
+        </div>
+      }
+    </section>
+  </div>
+  
+  <!-- Record payment modal -->
+  @if (showForm()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+      <div class="my-8 w-full max-w-2xl rounded-xl bg-white shadow-xl">
+        <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">Record Supplier Payment</h2>
+            <p class="mt-1 text-sm text-gray-500">Enter the payment details below.</p>
+          </div>
+  
+          <button
+            type="button"
+            (click)="closeForm()"
+            class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            aria-label="Close">
+            ✕
+          </button>
+        </div>
+  
+        <div class="space-y-5 p-6">
+          @if (errorMessage()) {
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              {{ errorMessage() }}
+            </div>
+          }
+  
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">
+              Purchase Bill <span class="text-red-500">*</span>
+            </label>
+            <select
+              [ngModel]="selectedBillId()"
+              (ngModelChange)="updateBill($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+              <option [ngValue]="null">Select an outstanding bill</option>
+              @for (bill of outstandingBills(); track bill.id) {
+                <option [ngValue]="bill.id">
+                  {{ bill.billNumber }} — {{ supplierName(bill.supplierId) }}
+                  ({{ billBalance(bill) | number:'1.2-2' }} due)
+                </option>
+              }
+            </select>
+          </div>
+  
+          @if (selectedBill(); as bill) {
+            <div class="grid grid-cols-1 gap-3 rounded-lg border border-blue-100 bg-blue-50 p-4 sm:grid-cols-3">
+              <div>
+                <p class="text-xs text-gray-500">Supplier</p>
+                <p class="mt-1 text-sm font-semibold text-gray-900">{{ selectedSupplierName() }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Bill Total</p>
+                <p class="mt-1 text-sm font-semibold text-gray-900">
+                  {{ selectedBillTotal() | number:'1.2-2' }}
+                </p>
+              </div>
+              <div>
+                <p class="text-xs text-gray-500">Outstanding Balance</p>
+                <p class="mt-1 text-sm font-bold text-orange-600">
+                  {{ selectedBillBalance() | number:'1.2-2' }}
+                </p>
+              </div>
+            </div>
+          }
+  
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                Payment Date <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="date"
+                [ngModel]="paymentDate()"
+                (ngModelChange)="updatePaymentDate($event)"
+                class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+            </div>
+  
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                Payment Method
+              </label>
+              <select
+                [ngModel]="paymentMethod()"
+                (ngModelChange)="updatePaymentMethod($event)"
+                class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Card">Card</option>
+                <option value="Cheque">Cheque</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+  
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                Payment Amount <span class="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="0.01"
+                step="0.01"
+                [ngModel]="amount()"
+                (ngModelChange)="updateAmount($event)"
+                placeholder="0.00"
+                class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+              @if (selectedBill()) {
+                <button
+                  type="button"
+                  (click)="amount.set(selectedBillBalance())"
+                  class="mt-1 text-xs font-medium text-blue-600 hover:text-blue-700">
+                  Pay full outstanding balance
+                </button>
+              }
+            </div>
+  
+            <div>
+              <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                Reference Number
+              </label>
+              <input
+                type="text"
+                [ngModel]="reference()"
+                (ngModelChange)="updateReference($event)"
+                placeholder="Bank or cheque reference"
+                class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+            </div>
+          </div>
+  
+          <div>
+            <label class="mb-1.5 block text-sm font-medium text-gray-700">Notes</label>
+            <textarea
+              rows="3"
+              [ngModel]="notes()"
+              (ngModelChange)="updateNotes($event)"
+              placeholder="Optional payment notes..."
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+          </div>
+        </div>
+  
+        <div class="flex flex-col-reverse gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:justify-end">
+          <button
+            type="button"
+            (click)="closeForm()"
+            class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+          <button
+            type="button"
+            (click)="savePayment()"
+            [disabled]="!selectedBill() || amount() === null || amount()! <= 0"
+            class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
+            Save Payment
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+  

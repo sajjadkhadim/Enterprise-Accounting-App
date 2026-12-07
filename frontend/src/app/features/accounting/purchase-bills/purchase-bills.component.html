@@ -1,0 +1,410 @@
+
+<div class="space-y-6 p-4 md:p-6">
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Purchase Bills</h1>
+        <p class="mt-1 text-sm text-gray-500">
+          Manage supplier bills, purchase costs and VAT.
+        </p>
+      </div>
+  
+      <button
+        type="button"
+        (click)="openAddForm()"
+        [disabled]="suppliers().length === 0"
+        class="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300">
+        + Create Purchase Bill
+      </button>
+    </div>
+  
+    @if (successMessage()) {
+      <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+        {{ successMessage() }}
+      </div>
+    }
+  
+    @if (suppliers().length === 0) {
+      <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        You need at least one active supplier before creating a purchase bill.
+        Add or activate a supplier in Supplier Management first.
+      </div>
+    }
+  
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div class="rounded-xl border border-gray-200 bg-white p-5">
+        <p class="text-sm text-gray-500">Total Bills</p>
+        <p class="mt-2 text-2xl font-bold text-gray-900">{{ totalBills() }}</p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5">
+        <p class="text-sm text-gray-500">Posted Bills</p>
+        <p class="mt-2 text-2xl font-bold text-green-700">{{ postedBills() }}</p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5">
+        <p class="text-sm text-gray-500">Draft Bills</p>
+        <p class="mt-2 text-2xl font-bold text-amber-600">{{ draftBills() }}</p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5">
+        <p class="text-sm text-gray-500">Posted Bill Value</p>
+        <p class="mt-2 text-2xl font-bold text-blue-700">
+          {{ postedBillTotal() | currency }}
+        </p>
+      </div>
+    </div>
+  
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+  
+      <div class="flex flex-col gap-3 border-b border-gray-200 p-4 md:flex-row md:items-center md:justify-between">
+        <h2 class="font-semibold text-gray-900">Purchase Bill Register</h2>
+  
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <input
+            type="text"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="updateSearch($event)"
+            placeholder="Search bill or supplier..."
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 sm:w-64" />
+  
+          <select
+            [ngModel]="selectedStatus()"
+            (ngModelChange)="updateStatus($event)"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
+            <option value="All">All Statuses</option>
+            <option value="Draft">Draft</option>
+            <option value="Posted">Posted</option>
+            <option value="Void">Void</option>
+          </select>
+        </div>
+      </div>
+  
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[950px] text-left text-sm">
+          <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+            <tr>
+              <th class="px-4 py-3 font-semibold">Bill Number</th>
+              <th class="px-4 py-3 font-semibold">Supplier</th>
+              <th class="px-4 py-3 font-semibold">Supplier Invoice</th>
+              <th class="px-4 py-3 font-semibold">Bill Date</th>
+              <th class="px-4 py-3 font-semibold">Due Date</th>
+              <th class="px-4 py-3 text-right font-semibold">Total</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+  
+          <tbody class="divide-y divide-gray-100">
+            @for (bill of filteredBills(); track bill.id) {
+              <tr class="hover:bg-gray-50">
+                <td class="whitespace-nowrap px-4 py-3 font-semibold text-blue-700">
+                  {{ bill.billNumber }}
+                </td>
+  
+                <td class="px-4 py-3 font-medium text-gray-900">
+                  {{ supplierName(bill.supplierId) }}
+                </td>
+  
+                <td class="px-4 py-3 text-gray-600">
+                  {{ bill.supplierInvoiceNumber || '—' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-gray-600">
+                  {{ bill.billDate | date:'mediumDate' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-gray-600">
+                  {{ bill.dueDate | date:'mediumDate' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
+                  {{ billServiceTotal(bill) | currency }}
+                </td>
+  
+                <td class="px-4 py-3">
+                  <span
+                    class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class.bg-green-50]="bill.status === 'Posted'"
+                    [class.text-green-700]="bill.status === 'Posted'"
+                    [class.bg-amber-50]="bill.status === 'Draft'"
+                    [class.text-amber-700]="bill.status === 'Draft'"
+                    [class.bg-gray-100]="bill.status === 'Void'"
+                    [class.text-gray-600]="bill.status === 'Void'">
+                    {{ bill.status }}
+                  </span>
+                </td>
+  
+                <td class="px-4 py-3">
+                  <div class="flex justify-end">
+                    @if (bill.status === 'Draft') {
+                      <button
+                        type="button"
+                        (click)="openEditForm(bill)"
+                        class="rounded-md px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50">
+                        Edit
+                      </button>
+                    } @else {
+                      <span class="px-3 py-1.5 text-xs text-gray-400">—</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="px-4 py-12 text-center text-gray-500">
+                  No purchase bills found.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+  
+      <div class="border-t border-gray-200 px-4 py-3 text-xs text-gray-500">
+        Showing {{ filteredBills().length }} of {{ totalBills() }} bills
+      </div>
+    </div>
+  
+    @if (showForm()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+        <div class="my-8 w-full max-w-4xl rounded-2xl bg-white shadow-xl">
+  
+          <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+            <div>
+              <h2 class="text-lg font-bold text-gray-900">
+                {{ editingBill() ? 'Edit Purchase Bill' : 'Create Purchase Bill' }}
+              </h2>
+              <p class="mt-1 text-sm text-gray-500">
+                Enter supplier invoice details and purchase lines.
+              </p>
+            </div>
+  
+            <button
+              type="button"
+              (click)="closeForm()"
+              class="rounded-lg px-3 py-2 text-gray-500 hover:bg-gray-100">
+              ✕
+            </button>
+          </div>
+  
+          <div class="max-h-[70vh] space-y-6 overflow-y-auto p-6">
+  
+            @if (errorMessage()) {
+              <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ errorMessage() }}
+              </div>
+            }
+  
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                  Supplier <span class="text-red-500">*</span>
+                </label>
+  
+                <select
+                  [ngModel]="supplierId()"
+                  (ngModelChange)="updateSupplier($event)"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500">
+                  <option [ngValue]="null">Select supplier</option>
+  
+                  @for (supplier of suppliers(); track supplier.id) {
+                    <option [ngValue]="supplier.id">
+                      {{ supplier.code }} — {{ supplier.name }}
+                    </option>
+                  }
+                </select>
+              </div>
+  
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                  Supplier Invoice Number
+                </label>
+                <input
+                  type="text"
+                  [ngModel]="supplierInvoiceNumber()"
+                  (ngModelChange)="supplierInvoiceNumber.set($event)"
+                  placeholder="Supplier's invoice reference"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+              </div>
+  
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                  Bill Date <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  [ngModel]="billDate()"
+                  (ngModelChange)="updateBillDate($event)"
+                  [max]="dueDate() || null"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+              </div>
+  
+              <div>
+                <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                  Due Date <span class="text-red-500">*</span>
+                </label>
+                <input
+                  type="date"
+                  [ngModel]="dueDate()"
+                  (ngModelChange)="updateDueDate($event)"
+                  [min]="billDate() || null"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+              </div>
+  
+              <div class="md:col-span-2">
+                <label class="mb-1.5 block text-sm font-medium text-gray-700">
+                  Bill Description
+                </label>
+                <input
+                  type="text"
+                  [ngModel]="description()"
+                  (ngModelChange)="description.set($event)"
+                  placeholder="Optional description"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500" />
+              </div>
+            </div>
+  
+            <div>
+              <div class="mb-3 flex items-center justify-between">
+                <h3 class="font-semibold text-gray-900">Purchase Lines</h3>
+  
+                <button
+                  type="button"
+                  (click)="addLine()"
+                  class="rounded-lg border border-blue-200 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50">
+                  + Add Line
+                </button>
+              </div>
+  
+              <div class="space-y-3">
+                @for (line of lines(); track $index; let i = $index) {
+                  <div class="rounded-lg border border-gray-200 p-4">
+                    <div class="mb-3 flex items-center justify-between">
+                      <span class="text-sm font-semibold text-gray-700">
+                        Line {{ i + 1 }}
+                      </span>
+  
+                      <button
+                        type="button"
+                        (click)="removeLine(i)"
+                        [disabled]="lines().length <= 1"
+                        class="text-xs font-semibold text-red-600 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-40">
+                        Remove
+                      </button>
+                    </div>
+  
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      <div class="sm:col-span-2 lg:col-span-4">
+                        <label class="mb-1 block text-xs font-medium text-gray-600">
+                          Description
+                        </label>
+                        <input
+                          type="text"
+                          [ngModel]="line.description"
+                          (ngModelChange)="updateLine(i, 'description', $event)"
+                          placeholder="Expense or item description"
+                          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                      </div>
+  
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-600">
+                          Quantity
+                        </label>
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="any"
+                          [ngModel]="line.quantity"
+                          (ngModelChange)="updateLine(i, 'quantity', $event)"
+                          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                      </div>
+  
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-600">
+                          Unit Price
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="line.unitPrice"
+                          (ngModelChange)="updateLine(i, 'unitPrice', $event)"
+                          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                      </div>
+  
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-600">
+                          VAT Rate (%)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          [ngModel]="line.taxRate"
+                          (ngModelChange)="updateLine(i, 'taxRate', $event)"
+                          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+                      </div>
+  
+                      <div>
+                        <label class="mb-1 block text-xs font-medium text-gray-600">
+                          Line Total
+                        </label>
+                        <div class="rounded-lg bg-gray-50 px-3 py-2 text-sm font-semibold text-gray-900">
+                          {{ lineTotal(line) | currency }}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+  
+            <div class="ml-auto max-w-sm space-y-2 rounded-xl bg-gray-50 p-4">
+              <div class="flex justify-between text-sm text-gray-600">
+                <span>Subtotal</span>
+                <span>{{ subtotal() | currency }}</span>
+              </div>
+  
+              <div class="flex justify-between text-sm text-gray-600">
+                <span>VAT</span>
+                <span>{{ taxTotal() | currency }}</span>
+              </div>
+  
+              <div class="flex justify-between border-t border-gray-200 pt-3 text-base font-bold text-gray-900">
+                <span>Total</span>
+                <span>{{ grandTotal() | currency }}</span>
+              </div>
+            </div>
+  
+          </div>
+  
+          <div class="flex flex-col-reverse gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              (click)="closeForm()"
+              class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+              Cancel
+            </button>
+  
+            <button
+              type="button"
+              (click)="saveBill('Draft')"
+              class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              Save Draft
+            </button>
+  
+            <button
+              type="button"
+              (click)="saveBill('Posted')"
+              class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+              Post Bill
+            </button>
+          </div>
+  
+        </div>
+      </div>
+    }
+  
+  </div>
+  

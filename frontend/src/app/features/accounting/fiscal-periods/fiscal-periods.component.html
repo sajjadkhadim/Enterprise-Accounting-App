@@ -1,0 +1,316 @@
+
+<div class="space-y-6 p-4 md:p-6">
+
+  <!-- Header -->
+  <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">
+        Fiscal Period Management
+      </h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Configure financial years and control accounting period status.
+      </p>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  @if (message()) {
+    <div class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+      {{ message() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Total Periods</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900">
+        {{ totalPeriods() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Open Periods</p>
+      <p class="mt-2 text-2xl font-bold text-green-600">
+        {{ openPeriods() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Closed Periods</p>
+      <p class="mt-2 text-2xl font-bold text-orange-600">
+        {{ closedPeriods() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5">
+      <p class="text-sm text-gray-500">Locked Periods</p>
+      <p class="mt-2 text-2xl font-bold text-red-600">
+        {{ lockedPeriods() }}
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Current period -->
+  <div class="rounded-xl border border-blue-200 bg-blue-50 p-5">
+    <p class="text-sm font-medium text-blue-700">
+      Current Fiscal Period
+    </p>
+
+    @if (currentPeriod(); as current) {
+      <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-gray-900">
+            {{ current.name }}
+          </h2>
+          <p class="text-sm text-gray-600">
+            {{ current.fiscalYear }} ·
+            {{ current.startDate }} to {{ current.endDate }}
+          </p>
+        </div>
+
+        <span
+          class="w-fit rounded-full px-3 py-1 text-xs font-semibold"
+          [ngClass]="statusClass(current.status)">
+          {{ current.status }}
+        </span>
+      </div>
+    } @else {
+      <p class="mt-2 text-sm text-gray-600">
+        No fiscal period currently covers today's date.
+      </p>
+    }
+  </div>
+
+  <!-- Create fiscal year -->
+  <div class="rounded-xl border border-gray-200 bg-white p-5">
+    <div class="mb-5">
+      <h2 class="font-semibold text-gray-900">
+        Create Fiscal Year and Periods
+      </h2>
+      <p class="mt-1 text-sm text-gray-500">
+        Generate monthly or quarterly periods within a selected date range.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">
+          Fiscal Year Name
+        </label>
+        <input
+          type="text"
+          [ngModel]="fiscalYearName()"
+          (ngModelChange)="updateFiscalYearName($event)"
+          placeholder="FY 2026"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">
+          Period Start Date
+        </label>
+        <input
+          type="date"
+          [ngModel]="startDate()"
+          (ngModelChange)="updateStartDate($event)"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">
+          Period End Date
+        </label>
+        <input
+          type="date"
+          [ngModel]="endDate()"
+          (ngModelChange)="updateEndDate($event)"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500" />
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-gray-700">
+          Period Frequency
+        </label>
+        <select
+          [ngModel]="frequency()"
+          (ngModelChange)="updateFrequency($event)"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500">
+          <option value="Monthly">Monthly</option>
+          <option value="Quarterly">Quarterly</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="mt-5 flex justify-end">
+      <button
+        type="button"
+        (click)="generatePeriods()"
+        class="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700">
+        Generate Fiscal Periods
+      </button>
+    </div>
+  </div>
+
+  <!-- Period list -->
+  <div class="rounded-xl border border-gray-200 bg-white">
+
+    <div class="flex flex-col gap-3 border-b border-gray-200 p-5 md:flex-row md:items-center md:justify-between">
+      <div>
+        <h2 class="font-semibold text-gray-900">
+          Fiscal Period Register
+        </h2>
+        <p class="mt-1 text-sm text-gray-500">
+          Review periods and manage their posting status.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <select
+          [ngModel]="yearFilter()"
+          (ngModelChange)="updateYearFilter($event)"
+          class="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          <option value="All">All Fiscal Years</option>
+          @for (year of fiscalYears(); track year) {
+            <option [value]="year">{{ year }}</option>
+          }
+        </select>
+
+        <select
+          [ngModel]="statusFilter()"
+          (ngModelChange)="updateStatusFilter($event)"
+          class="rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          <option value="All">All Statuses</option>
+          <option value="Open">Open</option>
+          <option value="Closed">Closed</option>
+          <option value="Locked">Locked</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[850px] text-sm">
+        <thead class="bg-gray-50 text-left text-gray-600">
+          <tr>
+            <th class="px-5 py-3 font-medium">Period</th>
+            <th class="px-5 py-3 font-medium">Fiscal Year</th>
+            <th class="px-5 py-3 font-medium">Start Date</th>
+            <th class="px-5 py-3 font-medium">End Date</th>
+            <th class="px-5 py-3 font-medium">Status</th>
+            <th class="px-5 py-3 text-right font-medium">Actions</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-gray-100">
+          @for (period of filteredPeriods(); track period.id) {
+            <tr class="hover:bg-gray-50">
+              <td class="px-5 py-4 font-medium text-gray-900">
+                {{ period.name }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-600">
+                {{ period.fiscalYear }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-600">
+                {{ period.startDate }}
+              </td>
+
+              <td class="px-5 py-4 text-gray-600">
+                {{ period.endDate }}
+              </td>
+
+              <td class="px-5 py-4">
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  [ngClass]="statusClass(period.status)">
+                  {{ period.status }}
+                </span>
+              </td>
+
+              <td class="px-5 py-4">
+                <div class="flex justify-end gap-2">
+
+                  @if (period.status === 'Open') {
+                    <button
+                      type="button"
+                      (click)="changeStatus(period, 'Closed')"
+                      class="rounded-lg border border-orange-200 px-3 py-1.5 text-xs font-medium text-orange-700 hover:bg-orange-50">
+                      Close
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="changeStatus(period, 'Locked')"
+                      class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">
+                      Lock
+                    </button>
+                  }
+
+                  @if (period.status === 'Closed') {
+                    <button
+                      type="button"
+                      (click)="changeStatus(period, 'Open')"
+                      class="rounded-lg border border-green-200 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-50">
+                      Reopen
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="changeStatus(period, 'Locked')"
+                      class="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50">
+                      Lock
+                    </button>
+                  }
+
+                  @if (period.status === 'Locked') {
+                    <span class="px-3 py-1.5 text-xs text-gray-400">
+                      Permanently locked
+                    </span>
+                  }
+
+                </div>
+              </td>
+            </tr>
+          }
+
+          @if (filteredPeriods().length === 0) {
+            <tr>
+              <td colspan="6" class="px-5 py-12 text-center">
+                <p class="font-medium text-gray-700">
+                  No fiscal periods found
+                </p>
+                <p class="mt-1 text-sm text-gray-500">
+                  Create a fiscal year to get started.
+                </p>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Posting control explanation -->
+  <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+    <h3 class="font-semibold text-amber-900">
+      Posting Control
+    </h3>
+    <p class="mt-1 text-sm leading-6 text-amber-800">
+      Journal entries can be posted only when their transaction date falls
+      within an Open fiscal period. Draft entries can still be saved.
+      Locked periods cannot be reopened through this screen.
+    </p>
+  </div>
+
+</div>

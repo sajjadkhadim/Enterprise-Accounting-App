@@ -1,0 +1,368 @@
+
+<div class="space-y-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Customers</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Manage your customers and their contact information.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="openAddForm()"
+      class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+      <svg lucidePlus [size]="18"></svg>
+      Add Customer
+    </button>
+  </div>
+
+  <!-- Error Message -->
+  @if (errorMessage() && !showForm()) {
+    <div class="flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+      <svg lucideCircleAlert [size]="20"></svg>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Total Customers</p>
+        <div class="rounded-lg bg-blue-50 p-2 text-blue-600">
+          <svg lucideUsers [size]="20"></svg>
+        </div>
+      </div>
+      <p class="mt-3 text-2xl font-bold text-gray-900">
+        {{ totalCustomers() }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500">Customers in the current list</p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="flex items-center justify-between">
+        <p class="text-sm font-medium text-gray-500">Filtered Results</p>
+        <div class="rounded-lg bg-purple-50 p-2 text-purple-600">
+          <svg lucideListFilter [size]="20"></svg>
+        </div>
+      </div>
+      <p class="mt-3 text-2xl font-bold text-gray-900">
+        {{ filteredCustomers().length }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500">Customers matching your filters</p>
+    </div>
+  </div>
+
+  <!-- Customer List -->
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+    <!-- Search and Filters -->
+    <div class="flex flex-col gap-4 border-b border-gray-200 p-5 lg:flex-row lg:items-center lg:justify-between">
+      <div class="relative w-full lg:max-w-md">
+        <svg
+          lucideSearch [size]="18"
+          class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+        </svg>
+
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="updateSearch($event)"
+          placeholder="Search by customer code, name, email or phone..."
+          class="w-full rounded-lg border border-gray-300 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+      </div>
+
+      <div class="flex items-center gap-3">
+        <label for="customerStatus" class="whitespace-nowrap text-sm font-medium text-gray-600">
+          Status
+        </label>
+
+        <select
+          id="customerStatus"
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="updateStatus($event)"
+          class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 sm:w-40">
+          <option value="All">All Customers</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[850px] divide-y divide-gray-200">
+
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Customer
+            </th>
+            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Contact Information
+            </th>
+            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Phone
+            </th>
+            <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Status
+            </th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-gray-100 bg-white">
+
+          @if (loading()) {
+            <tr>
+              <td colspan="4" class="px-5 py-12 text-center">
+                <div class="flex flex-col items-center">
+                  <svg lucideLoaderCircle [size]="28" class="animate-spin text-blue-600" ></svg>
+                  <p class="mt-3 text-sm font-medium text-gray-700">Loading customers...</p>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (customer of filteredCustomers(); track customer.id) {
+              <tr class="hover:bg-gray-50">
+
+                <td class="px-5 py-4">
+                  <div class="flex items-center gap-3">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">
+                      {{ customer.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div>
+                      <p class="text-sm font-semibold text-gray-900">
+                        {{ customer.name }}
+                      </p>
+                      <p class="mt-0.5 font-mono text-xs text-gray-500">
+                        {{ customer.code }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+
+                <td class="px-5 py-4">
+                  <p class="text-sm text-gray-700">
+                    {{ customer.email || '—' }}
+                  </p>
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-700">
+                  {{ customer.phone || '—' }}
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold"
+                    [class.bg-green-100]="customer.status === 'Active'"
+                    [class.text-green-700]="customer.status === 'Active'"
+                    [class.bg-gray-100]="customer.status === 'Inactive'"
+                    [class.text-gray-600]="customer.status === 'Inactive'">
+                    {{ customer.status }}
+                  </span>
+                </td>
+
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="px-5 py-12 text-center">
+                  <div class="flex flex-col items-center">
+                    <svg lucideUsers [size]="32" class="text-gray-400" ></svg>
+                    <p class="mt-3 font-medium text-gray-900">No customers found</p>
+                    <p class="mt-1 text-sm text-gray-500">
+                      Try changing your search or status filter.
+                    </p>
+                    <button
+                      type="button"
+                      (click)="openAddForm()"
+                      class="mt-4 text-sm font-semibold text-blue-600 hover:text-blue-700">
+                      Add your first customer
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table Footer -->
+    <div class="flex flex-col gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm text-gray-500">
+        Showing {{ filteredCustomers().length }} of {{ totalCustomers() }} customers
+      </p>
+      <p class="text-xs text-gray-400">
+        Customer directory
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+@if (showForm()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-gray-900/50 p-4"
+    (click)="closeForm()">
+
+    <div
+      class="my-auto w-full max-w-2xl overflow-hidden rounded-xl bg-white shadow-xl"
+      (click)="$event.stopPropagation()">
+
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between border-b border-gray-200 px-6 py-4">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">Add Customer</h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Enter the customer's details below.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeForm()"
+          class="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-700">
+          <svg lucideX [size]="20"></svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="space-y-5 p-6">
+
+        @if (errorMessage()) {
+          <div class="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <svg lucideCircleAlert [size]="18"></svg>
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
+          <!-- Customer Code -->
+          <div>
+            <label for="customerCode" class="mb-2 block text-sm font-medium text-gray-700">
+              Customer Code <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="customerCode"
+              type="text"
+              [ngModel]="customerCodeValue()"
+              (ngModelChange)="customerCodeValue.set($event)"
+              name="customerCode"
+              placeholder="CUS-001"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Customer Name -->
+          <div>
+            <label for="customerName" class="mb-2 block text-sm font-medium text-gray-700">
+              Customer Name <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="customerName"
+              type="text"
+              [ngModel]="customerName()"
+              (ngModelChange)="customerName.set($event)"
+              name="customerName"
+              placeholder="Enter customer name"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Email -->
+          <div>
+            <label for="customerEmail" class="mb-2 block text-sm font-medium text-gray-700">
+              Email Address
+            </label>
+            <input
+              id="customerEmail"
+              type="email"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+              name="customerEmail"
+              placeholder="customer@example.com"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Phone -->
+          <div>
+            <label for="customerPhone" class="mb-2 block text-sm font-medium text-gray-700">
+              Phone Number
+            </label>
+            <input
+              id="customerPhone"
+              type="tel"
+              [ngModel]="phone()"
+              (ngModelChange)="phone.set($event)"
+              name="customerPhone"
+              placeholder="+971 50 000 0000"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Tax Number -->
+          <div class="sm:col-span-2">
+            <label for="customerTaxNumber" class="mb-2 block text-sm font-medium text-gray-700">
+              Tax Registration Number (TRN)
+            </label>
+            <input
+              id="customerTaxNumber"
+              type="text"
+              [ngModel]="taxNumber()"
+              (ngModelChange)="taxNumber.set($event)"
+              name="customerTaxNumber"
+              placeholder="Enter tax registration number"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Address -->
+          <div class="sm:col-span-2">
+            <label for="customerAddress" class="mb-2 block text-sm font-medium text-gray-700">
+              Address
+            </label>
+            <textarea
+              id="customerAddress"
+              rows="3"
+              [ngModel]="address()"
+              (ngModelChange)="address.set($event)"
+              name="customerAddress"
+              placeholder="Enter customer address"
+              class="w-full resize-y rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"></textarea>
+          </div>
+
+        </div>
+
+        <div class="rounded-lg bg-blue-50 px-4 py-3">
+          <p class="text-xs text-blue-800">
+            New customers are created with AED currency, UAE country code,
+            30-day payment terms, and a zero credit limit.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="flex flex-col-reverse gap-3 border-t border-gray-200 bg-gray-50 px-6 py-4 sm:flex-row sm:justify-end">
+        <button
+          type="button"
+          (click)="closeForm()"
+          class="rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50">
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          (click)="saveCustomer()"
+          class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+          <svg lucideSave [size]="17"></svg>
+          Save Customer
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

@@ -1,0 +1,371 @@
+
+<div class="space-y-6 p-6">
+
+  <!-- Page Header -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Customer Statement</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        View customer account activity, invoices, receipts and outstanding balances.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="exportCsv()"
+      [disabled]="!selectedCustomer()"
+      class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      <svg xmlns="http://www.w3.org/2000/svg"
+        width="18" height="18" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <path d="m7 10 5 5 5-5"/>
+        <path d="M12 15V3"/>
+      </svg>
+      Export CSV
+    </button>
+  </div>
+
+  <!-- Customer and Period Filters -->
+  <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+    <h2 class="mb-4 text-base font-semibold text-gray-900">
+      Statement Filters
+    </h2>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+
+      <!-- Customer -->
+      <div>
+        <label for="customer" class="mb-1.5 block text-sm font-medium text-gray-700">
+          Customer
+        </label>
+
+        <select
+          id="customer"
+          [ngModel]="selectedCustomerId()"
+          (ngModelChange)="updateCustomer($event)"
+          name="customer"
+          class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        >
+          <option [ngValue]="null">Select a customer</option>
+
+          @for (customer of customers(); track customer.id) {
+            <option [ngValue]="customer.id">
+              {{ customer.code }} - {{ customer.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <!-- Start Date -->
+      <div>
+        <label for="startDate" class="mb-1.5 block text-sm font-medium text-gray-700">
+          Period Start
+        </label>
+
+        <input
+          id="startDate"
+          type="date"
+          [ngModel]="startDate()"
+          (ngModelChange)="updateStartDate($event)"
+          name="startDate"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+      </div>
+
+      <!-- End Date -->
+      <div>
+        <label for="endDate" class="mb-1.5 block text-sm font-medium text-gray-700">
+          Period End
+        </label>
+
+        <input
+          id="endDate"
+          type="date"
+          [min]="startDate() || null"
+          [ngModel]="endDate()"
+          (ngModelChange)="updateEndDate($event)"
+          name="endDate"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        />
+      </div>
+
+    </div>
+
+    <div class="mt-4 flex justify-end">
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+      >
+        Clear Period Filters
+      </button>
+    </div>
+  </div>
+
+  <!-- Selected Customer Information -->
+  @if (selectedCustomer(); as customer) {
+    <div class="rounded-xl border border-blue-100 bg-blue-50 p-5">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">
+            Customer Account
+          </p>
+          <h2 class="mt-1 text-xl font-bold text-gray-900">
+            {{ customer.name }}
+          </h2>
+          <p class="mt-1 text-sm text-gray-600">
+            Customer Code: {{ customer.code }}
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-blue-100 bg-white px-4 py-3">
+          <p class="text-xs font-medium text-gray-500">Statement Period</p>
+          <p class="mt-1 text-sm font-semibold text-gray-900">
+            {{ startDate() ? (startDate() | date:'dd MMM yyyy') : 'Beginning' }}
+            -
+            {{ endDate() ? (endDate() | date:'dd MMM yyyy') : 'Present' }}
+          </p>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Summary Cards -->
+  @if (selectedCustomer()) {
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Opening Balance</p>
+        <p class="mt-3 text-xl font-bold text-gray-900">
+          {{ openingBalance() | currency:'AED ':'symbol':'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">Balance brought forward</p>
+      </div>
+
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Total Invoiced</p>
+        <p class="mt-3 text-xl font-bold text-blue-700">
+          {{ totalDebit() | currency:'AED ':'symbol':'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">Invoices in selected period</p>
+      </div>
+
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Total Received</p>
+        <p class="mt-3 text-xl font-bold text-green-700">
+          {{ totalCredit() | currency:'AED ':'symbol':'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">Receipts in selected period</p>
+      </div>
+
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Closing Balance</p>
+        <p class="mt-3 text-xl font-bold"
+          [class.text-red-700]="closingBalance() > 0"
+          [class.text-green-700]="closingBalance() < 0"
+          [class.text-gray-900]="closingBalance() === 0">
+          {{ closingBalance() | currency:'AED ':'symbol':'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">Balance at period end</p>
+      </div>
+
+    </div>
+
+    <!-- Statement Transactions -->
+    <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+      <div class="flex flex-col gap-2 border-b border-gray-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">
+            Statement Transactions
+          </h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Chronological record of invoices and customer receipts.
+          </p>
+        </div>
+
+        <span class="inline-flex w-fit rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
+          {{ transactionCount() }} transactions
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[1000px] text-left text-sm">
+
+          <thead class="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
+            <tr>
+              <th class="px-5 py-3 font-semibold">Date</th>
+              <th class="px-5 py-3 font-semibold">Reference</th>
+              <th class="px-5 py-3 font-semibold">Type</th>
+              <th class="px-5 py-3 font-semibold">Description</th>
+              <th class="px-5 py-3 text-right font-semibold">Debit</th>
+              <th class="px-5 py-3 text-right font-semibold">Credit</th>
+              <th class="px-5 py-3 text-right font-semibold">Balance</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-gray-100">
+
+            <!-- Opening Balance -->
+            <tr class="bg-blue-50/60">
+              <td class="whitespace-nowrap px-5 py-4 text-gray-500">—</td>
+              <td class="px-5 py-4 text-gray-500">—</td>
+              <td class="px-5 py-4">
+                <span class="rounded-full bg-blue-100 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                  Opening
+                </span>
+              </td>
+              <td class="px-5 py-4 font-medium text-gray-800">
+                Opening Balance
+              </td>
+              <td class="px-5 py-4 text-right text-gray-500">—</td>
+              <td class="px-5 py-4 text-right text-gray-500">—</td>
+              <td class="whitespace-nowrap px-5 py-4 text-right font-semibold text-gray-900">
+                {{ openingBalance() | currency:'AED ':'symbol':'1.2-2' }}
+              </td>
+            </tr>
+
+            @for (row of statementRows(); track row.id) {
+              <tr class="transition hover:bg-gray-50">
+
+                <td class="whitespace-nowrap px-5 py-4 text-gray-600">
+                  {{ row.date | date:'dd MMM yyyy' }}
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 font-semibold text-blue-600">
+                  {{ row.reference }}
+                </td>
+
+                <td class="px-5 py-4">
+                  @if (row.type === 'Invoice') {
+                    <span class="inline-flex rounded-full bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-700">
+                      Invoice
+                    </span>
+                  } @else {
+                    <span class="inline-flex rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700">
+                      Receipt
+                    </span>
+                  }
+                </td>
+
+                <td class="max-w-xs px-5 py-4 text-gray-600">
+                  {{ row.description }}
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-right font-medium text-gray-800">
+                  @if (row.debit > 0) {
+                    {{ row.debit | currency:'AED ':'symbol':'1.2-2' }}
+                  } @else {
+                    —
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-right font-medium text-green-700">
+                  @if (row.credit > 0) {
+                    {{ row.credit | currency:'AED ':'symbol':'1.2-2' }}
+                  } @else {
+                    —
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-right font-semibold text-gray-900">
+                  {{ row.balance | currency:'AED ':'symbol':'1.2-2' }}
+                </td>
+
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="px-5 py-12 text-center">
+                  <div class="flex flex-col items-center">
+                    <div class="mb-3 rounded-full bg-gray-100 p-4 text-gray-400">
+                      <svg xmlns="http://www.w3.org/2000/svg"
+                        width="28" height="28" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M8 2v4M16 2v4M3 10h18"/>
+                        <rect width="18" height="18" x="3" y="4" rx="2"/>
+                      </svg>
+                    </div>
+                    <p class="font-medium text-gray-900">
+                      No transactions found
+                    </p>
+                    <p class="mt-1 text-sm text-gray-500">
+                      No invoices or receipts exist for this customer in the selected period.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+          <!-- Statement Totals -->
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+            <tr>
+              <td colspan="4" class="px-5 py-4 text-right font-bold text-gray-900">
+                Period Totals
+              </td>
+
+              <td class="whitespace-nowrap px-5 py-4 text-right font-bold text-gray-900">
+                {{ totalDebit() | currency:'AED ':'symbol':'1.2-2' }}
+              </td>
+
+              <td class="whitespace-nowrap px-5 py-4 text-right font-bold text-green-700">
+                {{ totalCredit() | currency:'AED ':'symbol':'1.2-2' }}
+              </td>
+
+              <td class="whitespace-nowrap px-5 py-4 text-right font-bold text-gray-900">
+                {{ closingBalance() | currency:'AED ':'symbol':'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+
+      <!-- Statement Footer -->
+      <div class="flex flex-col gap-2 border-t border-gray-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-xs text-gray-500">
+          {{ transactionCount() }} transactions displayed
+        </p>
+
+        <div class="text-sm">
+          <span class="font-medium text-gray-600">Closing Balance:</span>
+          <span class="ml-2 font-bold text-gray-900">
+            {{ closingBalance() | currency:'AED ':'symbol':'1.2-2' }}
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+  } @else {
+
+    <!-- No Customer Selected -->
+    <div class="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center shadow-sm">
+      <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+        <svg xmlns="http://www.w3.org/2000/svg"
+          width="30" height="30" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="1.7"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="10" cy="7" r="4"/>
+          <path d="M20 8v6M23 11h-6"/>
+        </svg>
+      </div>
+
+      <h2 class="text-lg font-semibold text-gray-900">
+        Select a Customer
+      </h2>
+
+      <p class="mx-auto mt-2 max-w-md text-sm text-gray-500">
+        Choose a customer from the statement filters above to view their invoices, receipts and account balance.
+      </p>
+    </div>
+
+  }
+
+</div>

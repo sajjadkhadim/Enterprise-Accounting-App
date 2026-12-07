@@ -1,0 +1,230 @@
+
+<div class="space-y-6 p-4 md:p-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Supplier Statement</h1>
+        <p class="mt-1 text-sm text-gray-500">
+          View supplier bills, payments and outstanding balances.
+        </p>
+      </div>
+  
+      <button
+        type="button"
+        (click)="exportCsv()"
+        [disabled]="!selectedSupplier()"
+        class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">
+        Export CSV
+      </button>
+    </div>
+  
+    <!-- Filters -->
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Supplier
+          </label>
+          <select
+            [ngModel]="selectedSupplierId()"
+            (ngModelChange)="updateSupplier($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+            <option [ngValue]="null">Select supplier</option>
+            @for (supplier of suppliers(); track supplier.id) {
+              <option [ngValue]="supplier.id">
+                {{ supplier.code }} - {{ supplier.name }}
+              </option>
+            }
+          </select>
+        </div>
+  
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            From Date
+          </label>
+          <input
+            type="date"
+            [ngModel]="startDate()"
+            [max]="endDate() || null"
+            (ngModelChange)="updateStartDate($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        </div>
+  
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            To Date
+          </label>
+          <input
+            type="date"
+            [ngModel]="endDate()"
+            [min]="startDate() || null"
+            (ngModelChange)="updateEndDate($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        </div>
+      </div>
+  
+      <div class="mt-4 flex justify-end">
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-sm font-medium text-blue-600 hover:text-blue-700">
+          Clear date filters
+        </button>
+      </div>
+    </section>
+  
+    @if (selectedSupplier(); as supplier) {
+      <!-- Supplier details -->
+      <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-gray-900">{{ supplier.name }}</h2>
+            <p class="mt-1 text-sm text-gray-500">{{ supplier.code }}</p>
+            <p class="mt-1 text-sm text-gray-500">{{ supplier.email }}</p>
+            <p class="text-sm text-gray-500">{{ supplier.address }}</p>
+          </div>
+  
+          <div class="text-left sm:text-right">
+            <p class="text-xs font-medium uppercase tracking-wide text-gray-500">
+              Statement Period
+            </p>
+            <p class="mt-1 text-sm font-medium text-gray-800">
+              {{ startDate() ? (startDate() | date:'mediumDate') : 'All dates' }}
+              –
+              {{ endDate() ? (endDate() | date:'mediumDate') : 'Present' }}
+            </p>
+          </div>
+        </div>
+      </section>
+  
+      <!-- Summary cards -->
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">Opening Balance</p>
+          <p class="mt-2 text-xl font-bold text-gray-900">
+            {{ openingBalance() | number:'1.2-2' }}
+          </p>
+        </div>
+  
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">Bills</p>
+          <p class="mt-2 text-xl font-bold text-gray-900">
+            {{ totalBills() | number:'1.2-2' }}
+          </p>
+        </div>
+  
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">Payments</p>
+          <p class="mt-2 text-xl font-bold text-green-600">
+            {{ totalPayments() | number:'1.2-2' }}
+          </p>
+        </div>
+  
+        <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">Closing Balance</p>
+          <p class="mt-2 text-xl font-bold"
+            [ngClass]="closingBalance() > 0 ? 'text-orange-600' : 'text-green-600'">
+            {{ closingBalance() | number:'1.2-2' }}
+          </p>
+          <p class="mt-1 text-xs text-gray-500">
+            {{ closingBalance() > 0 ? 'Payable to supplier' : 'No amount payable' }}
+          </p>
+        </div>
+      </div>
+  
+      <!-- Statement table -->
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div class="border-b border-gray-200 px-5 py-4">
+          <h2 class="font-semibold text-gray-900">Statement Transactions</h2>
+          <p class="mt-1 text-sm text-gray-500">
+            {{ transactionCount() }} transaction(s)
+          </p>
+        </div>
+  
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Date</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Reference</th>
+                <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Description</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Debit</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Credit</th>
+                <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Balance</th>
+              </tr>
+            </thead>
+  
+            <tbody class="divide-y divide-gray-100">
+              <tr class="bg-gray-50">
+                <td colspan="5" class="px-5 py-3 text-sm font-semibold text-gray-700">
+                  Opening Balance
+                </td>
+                <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-semibold text-gray-900">
+                  {{ openingBalance() | number:'1.2-2' }}
+                </td>
+              </tr>
+  
+              @for (row of statementRows(); track row.id) {
+                <tr class="hover:bg-gray-50">
+                  <td class="whitespace-nowrap px-5 py-3 text-sm text-gray-600">
+                    {{ row.date | date:'mediumDate' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-sm font-medium text-blue-600">
+                    {{ row.reference }}
+                  </td>
+                  <td class="min-w-48 px-5 py-3 text-sm text-gray-700">
+                    <div>{{ row.description }}</div>
+                    <span class="mt-1 inline-block rounded-full px-2 py-0.5 text-xs"
+                      [ngClass]="row.type === 'Bill'
+                        ? 'bg-blue-50 text-blue-700'
+                        : 'bg-green-50 text-green-700'">
+                      {{ row.type }}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm text-gray-700">
+                    {{ row.debit ? (row.debit | number:'1.2-2') : '—' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm text-gray-700">
+                    {{ row.credit ? (row.credit | number:'1.2-2') : '—' }}
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3 text-right text-sm font-semibold text-gray-900">
+                    {{ row.balance | number:'1.2-2' }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="px-5 py-10 text-center text-sm text-gray-500">
+                    No transactions found for this supplier and period.
+                  </td>
+                </tr>
+              }
+            </tbody>
+  
+            <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+              <tr>
+                <td colspan="3" class="px-5 py-3 text-sm font-bold text-gray-900">
+                  Period Totals
+                </td>
+                <td class="px-5 py-3 text-right text-sm font-bold text-gray-900">
+                  {{ totalPayments() | number:'1.2-2' }}
+                </td>
+                <td class="px-5 py-3 text-right text-sm font-bold text-gray-900">
+                  {{ totalBills() | number:'1.2-2' }}
+                </td>
+                <td class="px-5 py-3 text-right text-sm font-bold text-gray-900">
+                  {{ closingBalance() | number:'1.2-2' }}
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <div class="rounded-xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
+        <h2 class="font-semibold text-gray-800">Select a supplier</h2>
+        <p class="mt-2 text-sm text-gray-500">
+          Choose a supplier above to view their statement.
+        </p>
+      </div>
+    }
+  </div>
+  

@@ -1,0 +1,481 @@
+
+@if (!hasWorkspace()) {
+  <div class="m-4 rounded-xl border border-amber-200 bg-amber-50 p-6 md:m-6">
+    <h2 class="font-semibold text-amber-900">
+      Select an accounting workspace
+    </h2>
+    <p class="mt-1 text-sm text-amber-800">
+      Select a company and accounting book to view financial ratios
+      and KPIs for that workspace.
+    </p>
+  </div>
+} @else {
+  <div class="space-y-6 p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">
+          Financial Ratios & KPI Dashboard
+        </h1>
+        <p class="mt-1 text-sm text-gray-500">
+          Monitor profitability, liquidity, solvency and financial performance.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        Export CSV
+      </button>
+    </div>
+
+    <!-- Reporting period -->
+    <div class="rounded-xl border border-gray-200 bg-white p-4">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              From date
+            </label>
+            <input
+              type="date"
+              [ngModel]="startDate()"
+              (ngModelChange)="setStartDate($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              To date
+            </label>
+            <input
+              type="date"
+              [ngModel]="endDate()"
+              (ngModelChange)="setEndDate($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            type="button"
+            (click)="setPreset('month')"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">
+            This Month
+          </button>
+
+          <button
+            type="button"
+            (click)="setPreset('quarter')"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">
+            This Quarter
+          </button>
+
+          <button
+            type="button"
+            (click)="setPreset('year')"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">
+            This Year
+          </button>
+
+          <button
+            type="button"
+            (click)="setPreset('lastYear')"
+            class="rounded-lg border border-gray-300 px-3 py-2 text-sm hover:bg-gray-50">
+            Last Year
+          </button>
+        </div>
+      </div>
+
+      @if (!periodIsValid()) {
+        <p class="mt-3 text-sm text-red-600">
+          Please select a valid reporting period.
+        </p>
+      }
+    </div>
+
+    @if (periodIsValid()) {
+
+      <!-- Profitability KPIs -->
+      <section class="space-y-3">
+        <h2 class="font-semibold text-gray-900">
+          Profitability
+        </h2>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Total Revenue</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ revenue() | number:'1.2-2' }}
+            </p>
+            @if (revenueChange() !== null) {
+              <p
+                class="mt-2 text-xs"
+                [class.text-green-600]="revenueChange()! >= 0"
+                [class.text-red-600]="revenueChange()! < 0">
+                {{ revenueChange()! >= 0 ? '+' : '' }}
+                {{ revenueChange()! | number:'1.1-1' }}% vs previous period
+              </p>
+            }
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Total Expenses</p>
+            <p class="mt-2 text-2xl font-bold text-red-600">
+              {{ totalExpenses() | number:'1.2-2' }}
+            </p>
+            @if (expenseChange() !== null) {
+              <p
+                class="mt-2 text-xs"
+                [class.text-red-600]="expenseChange()! > 0"
+                [class.text-green-600]="expenseChange()! <= 0">
+                {{ expenseChange()! >= 0 ? '+' : '' }}
+                {{ expenseChange()! | number:'1.1-1' }}% vs previous period
+              </p>
+            }
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Net Profit / Loss</p>
+            <p
+              class="mt-2 text-2xl font-bold"
+              [class.text-green-600]="netProfit() >= 0"
+              [class.text-red-600]="netProfit() < 0">
+              {{ netProfit() | number:'1.2-2' }}
+            </p>
+            @if (profitChange() !== null) {
+              <p
+                class="mt-2 text-xs"
+                [class.text-green-600]="profitChange()! >= 0"
+                [class.text-red-600]="profitChange()! < 0">
+                {{ profitChange()! >= 0 ? '+' : '' }}
+                {{ profitChange()! | number:'1.1-1' }}% vs previous period
+              </p>
+            }
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Net Profit Margin</p>
+            @if (netProfitMargin() !== null) {
+              <p class="mt-2 text-2xl font-bold text-gray-900">
+                {{ netProfitMargin()! | number:'1.2-2' }}%
+              </p>
+            } @else {
+              <p class="mt-2 text-xl font-semibold text-gray-400">N/A</p>
+            }
+            <p class="mt-2 text-xs text-gray-400">
+              Net profit divided by revenue
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Liquidity -->
+      <section class="space-y-3">
+        <h2 class="font-semibold text-gray-900">
+          Liquidity Ratios
+        </h2>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Current Ratio</p>
+            @if (currentRatio() !== null) {
+              <p class="mt-2 text-2xl font-bold text-gray-900">
+                {{ currentRatio()! | number:'1.2-2' }} : 1
+              </p>
+            } @else {
+              <p class="mt-2 text-xl font-semibold text-gray-400">N/A</p>
+            }
+            <p class="mt-2 text-xs text-gray-400">
+              Current assets / current liabilities
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Working Capital</p>
+            <p
+              class="mt-2 text-2xl font-bold"
+              [class.text-green-600]="workingCapital() >= 0"
+              [class.text-red-600]="workingCapital() < 0">
+              {{ workingCapital() | number:'1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-gray-400">
+              Current assets less current liabilities
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Current Assets</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ currentAssets() | number:'1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-gray-400">
+              Cash, bank, clearing, undeposited funds and receivables
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Solvency -->
+      <section class="space-y-3">
+        <h2 class="font-semibold text-gray-900">
+          Solvency Ratios
+        </h2>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Total Assets</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ totalAssets() | number:'1.2-2' }}
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Total Liabilities</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ totalLiabilities() | number:'1.2-2' }}
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Debt Ratio</p>
+            @if (debtRatio() !== null) {
+              <p class="mt-2 text-2xl font-bold text-gray-900">
+                {{ debtRatio()! | number:'1.2-2' }}%
+              </p>
+            } @else {
+              <p class="mt-2 text-xl font-semibold text-gray-400">N/A</p>
+            }
+            <p class="mt-2 text-xs text-gray-400">
+              Liabilities / assets
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Debt-to-Equity</p>
+            @if (debtToEquity() !== null) {
+              <p class="mt-2 text-2xl font-bold text-gray-900">
+                {{ debtToEquity()! | number:'1.2-2' }} : 1
+              </p>
+            } @else {
+              <p class="mt-2 text-xl font-semibold text-gray-400">N/A</p>
+            }
+            <p class="mt-2 text-xs text-gray-400">
+              Liabilities / total equity
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Efficiency -->
+      <section class="space-y-3">
+        <h2 class="font-semibold text-gray-900">
+          Efficiency & Performance
+        </h2>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Receivables</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ receivablesBalance() | number:'1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-gray-400">
+              Outstanding Accounts Receivable
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Payables</p>
+            <p class="mt-2 text-2xl font-bold text-gray-900">
+              {{ payablesBalance() | number:'1.2-2' }}
+            </p>
+            <p class="mt-2 text-xs text-gray-400">
+              Outstanding Accounts Payable
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-gray-200 bg-white p-4">
+            <p class="text-sm text-gray-500">Approx. Receivable Days</p>
+            @if (receivableDays() !== null) {
+              <p class="mt-2 text-2xl font-bold text-gray-900">
+                {{ receivableDays()! | number:'1.1-1' }} days
+              </p>
+            } @else {
+              <p class="mt-2 text-xl font-semibold text-gray-400">N/A</p>
+            }
+            <p class="mt-2 text-xs text-gray-400">
+              Ending receivables / average daily revenue
+            </p>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Monthly performance chart -->
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div class="border-b border-gray-200 p-4">
+          <h2 class="font-semibold text-gray-900">
+            Revenue & Expense Trend
+          </h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Monthly performance for the selected reporting period.
+          </p>
+        </div>
+
+        <div class="space-y-5 p-4">
+          <div class="flex flex-wrap gap-5 text-xs text-gray-600">
+            <div class="flex items-center gap-2">
+              <span class="h-3 w-3 rounded-sm bg-blue-600"></span>
+              Revenue
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="h-3 w-3 rounded-sm bg-orange-500"></span>
+              Expenses
+            </div>
+          </div>
+
+          @for (item of monthlyPerformance(); track item.month) {
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-sm font-medium text-gray-700">
+                  {{ item.month }}
+                </span>
+                <span class="text-xs text-gray-500">
+                  Profit:
+                  <strong
+                    [class.text-green-600]="item.profit >= 0"
+                    [class.text-red-600]="item.profit < 0">
+                    {{ item.profit | number:'1.2-2' }}
+                  </strong>
+                </span>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="h-3 overflow-hidden rounded-full bg-gray-100">
+                  <div
+                    class="h-full rounded-full bg-blue-600"
+                    [style.width.%]="(item.revenue / maxMonthlyValue()) * 100">
+                  </div>
+                </div>
+
+                <div class="h-3 overflow-hidden rounded-full bg-gray-100">
+                  <div
+                    class="h-full rounded-full bg-orange-500"
+                    [style.width.%]="(item.expenses / maxMonthlyValue()) * 100">
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-between text-xs text-gray-500">
+                <span>
+                  Revenue: {{ item.revenue | number:'1.2-2' }}
+                </span>
+                <span>
+                  Expenses: {{ item.expenses | number:'1.2-2' }}
+                </span>
+              </div>
+            </div>
+          } @empty {
+            <p class="py-8 text-center text-sm text-gray-500">
+              No posted journal activity for this period.
+            </p>
+          }
+        </div>
+      </section>
+
+      <!-- Balance sheet summary -->
+      <section class="overflow-hidden rounded-xl border border-gray-200 bg-white">
+        <div class="border-b border-gray-200 p-4">
+          <h2 class="font-semibold text-gray-900">
+            Balance Sheet Summary
+          </h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Account balances as at {{ endDate() }}.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 p-4 md:grid-cols-2">
+          <div>
+            <h3 class="mb-3 text-sm font-semibold text-gray-800">
+              Assets
+            </h3>
+
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Current Assets</span>
+                <span class="font-medium">
+                  {{ currentAssets() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div class="flex justify-between">
+                <span class="text-gray-600">Net Fixed Assets</span>
+                <span class="font-medium">
+                  {{ totalFixedAssets() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div class="flex justify-between border-t border-gray-200 pt-3 font-bold">
+                <span>Total Assets</span>
+                <span>{{ totalAssets() | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="mb-3 text-sm font-semibold text-gray-800">
+              Liabilities & Equity
+            </h3>
+
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between">
+                <span class="text-gray-600">Current Liabilities</span>
+                <span class="font-medium">
+                  {{ totalLiabilities() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div class="flex justify-between">
+                <span class="text-gray-600">Owner Equity</span>
+                <span class="font-medium">
+                  {{ ownerEquity() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div class="flex justify-between">
+                <span class="text-gray-600">Accumulated Profit</span>
+                <span class="font-medium">
+                  {{ accumulatedProfit() | number:'1.2-2' }}
+                </span>
+              </div>
+
+              <div class="flex justify-between border-t border-gray-200 pt-3 font-bold">
+                <span>Total Equity</span>
+                <span>{{ totalEquity() | number:'1.2-2' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    }
+
+    <p class="text-xs leading-relaxed text-gray-500">
+      Ratios are calculated from posted journal entries and account
+      opening balances. Results depend on the completeness and correct
+      classification of your chart of accounts. Receivable days are an
+      approximate indicator, not a full average-balance turnover
+      calculation.
+    </p>
+
+  </div>
+}

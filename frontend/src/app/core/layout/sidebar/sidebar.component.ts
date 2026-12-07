@@ -14,7 +14,15 @@ import {
   LucideLandmark,
   LucideChevronDown,
   LucideSettings,
-  LucidePanelLeftClose
+  LucidePanelLeftClose,
+  LucideChartNoAxesCombined,
+  LucideHistory,
+  LucideFileText,
+  LucideFileSpreadsheet,
+  LucideTruck,
+  LucideReceipt,
+  LucideWalletCards,
+  LucideChartNoAxesColumn
 } from '@lucide/angular';
 
 @Component({
@@ -34,7 +42,15 @@ import {
     LucideLandmark,
     LucideChevronDown,
     LucideSettings,
-    LucidePanelLeftClose
+    LucidePanelLeftClose,
+    LucideChartNoAxesCombined,
+    LucideHistory,
+    LucideFileText,
+    LucideFileSpreadsheet,
+    LucideTruck,
+    LucideReceipt,
+    LucideWalletCards,
+    LucideChartNoAxesColumn
   ],
   templateUrl: './sidebar.component.html',
   styleUrl: './sidebar.component.scss'

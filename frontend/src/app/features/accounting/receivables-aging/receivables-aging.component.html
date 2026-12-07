@@ -1,0 +1,217 @@
+
+<div class="space-y-6 p-4 md:p-6">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-900">Accounts Receivable Aging</h1>
+        <p class="mt-1 text-sm text-gray-500">
+          Monitor unpaid customer invoices by overdue period.
+        </p>
+      </div>
+  
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+        Export CSV
+      </button>
+    </div>
+  
+    <!-- Filters -->
+    <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Aging As Of
+          </label>
+          <input
+            type="date"
+            [ngModel]="asOfDate()"
+            (ngModelChange)="updateAsOfDate($event)"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        </div>
+  
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-gray-700">
+            Search Customer or Invoice
+          </label>
+          <input
+            type="search"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="updateSearch($event)"
+            placeholder="Enter customer name or invoice number..."
+            class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+        </div>
+      </div>
+  
+      <div class="mt-4 flex justify-end">
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-sm font-medium text-blue-600 hover:text-blue-700">
+          Reset filters
+        </button>
+      </div>
+    </section>
+  
+    <!-- Summary -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Total Outstanding</p>
+        <p class="mt-2 text-2xl font-bold text-gray-900">
+          {{ totalOutstanding() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">
+          {{ invoiceCount() }} invoice(s) across {{ customerCount() }} customer(s)
+        </p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Current</p>
+        <p class="mt-2 text-2xl font-bold text-green-600">
+          {{ totalCurrent() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-500">Not yet overdue</p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">1–30 Days Overdue</p>
+        <p class="mt-2 text-2xl font-bold text-amber-600">
+          {{ total1To30() | number:'1.2-2' }}
+        </p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">31–60 Days Overdue</p>
+        <p class="mt-2 text-2xl font-bold text-orange-600">
+          {{ total31To60() | number:'1.2-2' }}
+        </p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">61–90 Days Overdue</p>
+        <p class="mt-2 text-2xl font-bold text-red-600">
+          {{ total61To90() | number:'1.2-2' }}
+        </p>
+      </div>
+  
+      <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-gray-500">Over 90 Days</p>
+        <p class="mt-2 text-2xl font-bold text-red-700">
+          {{ totalOver90() | number:'1.2-2' }}
+        </p>
+      </div>
+    </div>
+  
+    <!-- Aging report -->
+    <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+      <div class="border-b border-gray-200 px-5 py-4">
+        <h2 class="font-semibold text-gray-900">Aging Details</h2>
+        <p class="mt-1 text-sm text-gray-500">
+          Outstanding balances as of {{ asOfDate() | date:'mediumDate' }}.
+        </p>
+      </div>
+  
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Customer / Invoice</th>
+              <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">Due Date</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Balance</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Current</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">1–30</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">31–60</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">61–90</th>
+              <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">Over 90</th>
+            </tr>
+          </thead>
+  
+          <tbody class="divide-y divide-gray-100">
+            @for (row of filteredRows(); track row.invoiceId) {
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3">
+                  <p class="text-sm font-semibold text-gray-900">
+                    {{ row.customerName }}
+                  </p>
+                  <p class="mt-1 text-xs text-blue-600">
+                    {{ row.invoiceNumber }}
+                  </p>
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
+                  {{ row.dueDate | date:'mediumDate' }}
+                  @if (row.daysOverdue > 0) {
+                    <p class="mt-1 text-xs text-red-600">
+                      {{ row.daysOverdue }} days overdue
+                    </p>
+                  } @else {
+                    <p class="mt-1 text-xs text-green-600">Not overdue</p>
+                  }
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900">
+                  {{ row.balanceDue | number:'1.2-2' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-700">
+                  {{ row.current ? (row.current | number:'1.2-2') : '—' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-700">
+                  {{ row.days1To30 ? (row.days1To30 | number:'1.2-2') : '—' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-700">
+                  {{ row.days31To60 ? (row.days31To60 | number:'1.2-2') : '—' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-700">
+                  {{ row.days61To90 ? (row.days61To90 | number:'1.2-2') : '—' }}
+                </td>
+  
+                <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-red-600">
+                  {{ row.over90Days ? (row.over90Days | number:'1.2-2') : '—' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="px-5 py-12 text-center">
+                  <p class="font-medium text-gray-700">No outstanding invoices found</p>
+                  <p class="mt-1 text-sm text-gray-500">
+                    Issued invoices with unpaid balances will appear here.
+                  </p>
+                </td>
+              </tr>
+            }
+          </tbody>
+  
+          <tfoot class="border-t-2 border-gray-200 bg-gray-50">
+            <tr>
+              <td colspan="2" class="px-4 py-3 text-sm font-bold text-gray-900">
+                Total
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{ totalOutstanding() | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{ totalCurrent() | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{ total1To30() | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{ total31To60() | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{ total61To90() | number:'1.2-2' }}
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-red-700">
+                {{ totalOver90() | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+  

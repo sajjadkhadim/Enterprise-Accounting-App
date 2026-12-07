@@ -1,0 +1,394 @@
+
+<div class="min-h-screen bg-slate-50 p-4 sm:p-6">
+  <div class="mx-auto max-w-7xl space-y-6">
+
+    <!-- Header -->
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Journal History</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        View journal entries, review transaction details and monitor posting status.
+      </p>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Entries</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalEntries() }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Matching journal entries</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Posted Entries</p>
+        <p class="mt-2 text-2xl font-bold text-green-600">
+          {{ postedEntries() }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Successfully posted</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Draft Entries</p>
+        <p class="mt-2 text-2xl font-bold text-amber-600">
+          {{ draftEntries() }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Awaiting posting</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Debit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalDebit() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">
+          Total credit: {{ totalCredit() | number:'1.2-2' }}
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Filters -->
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">Journal Register</h2>
+          <p class="text-sm text-slate-500">
+            Search and filter your journal entries.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-sm font-medium text-blue-600 hover:text-blue-800"
+        >
+          Clear filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Search
+          </label>
+          <input
+            type="text"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="updateSearch($event)"
+            name="searchTerm"
+            placeholder="Search reference or description..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Journal Status
+          </label>
+          <select
+            [ngModel]="selectedStatus()"
+            (ngModelChange)="updateStatus($event)"
+            name="selectedStatus"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Posted">Posted</option>
+            <option value="Draft">Draft</option>
+          </select>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Journal Entries Table -->
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <div class="border-b border-slate-200 p-5">
+        <h2 class="text-lg font-semibold text-slate-800">
+          Journal Entries
+        </h2>
+        <p class="text-sm text-slate-500">
+          {{ totalEntries() }} matching entries
+        </p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[850px] text-left text-sm">
+
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th class="px-5 py-3 font-semibold">Date</th>
+              <th class="px-5 py-3 font-semibold">Reference</th>
+              <th class="px-5 py-3 font-semibold">Description</th>
+              <th class="px-5 py-3 text-right font-semibold">Debit</th>
+              <th class="px-5 py-3 text-right font-semibold">Credit</th>
+              <th class="px-5 py-3 text-center font-semibold">Lines</th>
+              <th class="px-5 py-3 text-center font-semibold">Status</th>
+              <th class="px-5 py-3 text-center font-semibold">Action</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+
+            @for (entry of filteredEntries(); track trackEntry($index, entry)) {
+              <tr class="transition hover:bg-slate-50">
+
+                <td class="whitespace-nowrap px-5 py-4 text-slate-600">
+                  {{ entry.date | date:'dd MMM yyyy' }}
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4">
+                  <span class="font-semibold text-blue-600">
+                    {{ entry.reference }}
+                  </span>
+                </td>
+
+                <td class="max-w-xs px-5 py-4 text-slate-700">
+                  <span class="line-clamp-2">
+                    {{ entry.description }}
+                  </span>
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-right font-medium text-slate-800">
+                  {{ entryDebit(entry) | number:'1.2-2' }}
+                </td>
+
+                <td class="whitespace-nowrap px-5 py-4 text-right font-medium text-slate-800">
+                  {{ entryCredit(entry) | number:'1.2-2' }}
+                </td>
+
+                <td class="px-5 py-4 text-center text-slate-600">
+                  {{ entry.lines.length }}
+                </td>
+
+                <td class="px-5 py-4 text-center">
+                  @if (entry.status === 'Posted') {
+                    <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                      Posted
+                    </span>
+                  } @else {
+                    <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+                      Draft
+                    </span>
+                  }
+                </td>
+
+                <td class="px-5 py-4 text-center">
+                  <button
+                    type="button"
+                    (click)="selectEntry(entry)"
+                    class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-blue-600 transition hover:border-blue-200 hover:bg-blue-50"
+                  >
+                    View
+                  </button>
+                </td>
+
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" class="px-5 py-14 text-center">
+                  <div class="flex flex-col items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                      width="36" height="36" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor"
+                      stroke-width="1.5" stroke-linecap="round"
+                      stroke-linejoin="round"
+                      class="mb-3 text-slate-300">
+                      <path d="M8 6h13"/>
+                      <path d="M8 12h13"/>
+                      <path d="M8 18h13"/>
+                      <path d="M3 6h.01"/>
+                      <path d="M3 12h.01"/>
+                      <path d="M3 18h.01"/>
+                    </svg>
+                    <p class="font-medium text-slate-700">
+                      No journal entries found
+                    </p>
+                    <p class="mt-1 text-sm text-slate-500">
+                      Try changing your search or status filter.
+                    </p>
+                  </div>
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+          @if (filteredEntries().length > 0) {
+            <tfoot class="border-t border-slate-200 bg-slate-50">
+              <tr>
+                <td colspan="3" class="px-5 py-4 font-semibold text-slate-700">
+                  Filtered Totals
+                </td>
+                <td class="px-5 py-4 text-right font-bold text-slate-900">
+                  {{ totalDebit() | number:'1.2-2' }}
+                </td>
+                <td class="px-5 py-4 text-right font-bold text-slate-900">
+                  {{ totalCredit() | number:'1.2-2' }}
+                </td>
+                <td colspan="3"></td>
+              </tr>
+            </tfoot>
+          }
+
+        </table>
+      </div>
+    </section>
+
+    <!-- Entry Details -->
+    @if (selectedEntry(); as entry) {
+      <div
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+        (click)="closeDetails()"
+      >
+        <section
+          class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl"
+          (click)="$event.stopPropagation()"
+        >
+
+          <!-- Modal Header -->
+          <div class="flex items-start justify-between border-b border-slate-200 p-5">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                Journal Entry Details
+              </p>
+              <h2 class="mt-1 text-xl font-bold text-slate-900">
+                {{ entry.reference }}
+              </h2>
+              <p class="mt-1 text-sm text-slate-500">
+                {{ entry.date | date:'dd MMMM yyyy' }}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              (click)="closeDetails()"
+              class="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
+              aria-label="Close details"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg"
+                width="20" height="20" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M18 6 6 18"/>
+                <path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Entry Information -->
+          <div class="grid grid-cols-1 gap-4 border-b border-slate-200 bg-slate-50 p-5 sm:grid-cols-2">
+
+            <div>
+              <p class="text-xs font-medium uppercase text-slate-500">
+                Reference
+              </p>
+              <p class="mt-1 font-semibold text-slate-800">
+                {{ entry.reference }}
+              </p>
+            </div>
+
+            <div>
+              <p class="text-xs font-medium uppercase text-slate-500">
+                Status
+              </p>
+              <div class="mt-1">
+                @if (entry.status === 'Posted') {
+                  <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                    Posted
+                  </span>
+                } @else {
+                  <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+                    Draft
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="sm:col-span-2">
+              <p class="text-xs font-medium uppercase text-slate-500">
+                Description
+              </p>
+              <p class="mt-1 text-sm text-slate-800">
+                {{ entry.description }}
+              </p>
+            </div>
+
+          </div>
+
+          <!-- Lines -->
+          <div class="p-5">
+            <h3 class="mb-4 font-semibold text-slate-800">
+              Journal Lines
+            </h3>
+
+            <div class="overflow-x-auto">
+              <table class="w-full min-w-[600px] text-left text-sm">
+
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3">Account</th>
+                    <th class="px-4 py-3">Description</th>
+                    <th class="px-4 py-3 text-right">Debit</th>
+                    <th class="px-4 py-3 text-right">Credit</th>
+                  </tr>
+                </thead>
+
+                <tbody class="divide-y divide-slate-100">
+                  @for (line of entry.lines; track $index) {
+                    <tr>
+                      <td class="px-4 py-3 font-medium text-slate-800">
+                        {{ line.accountCode }}
+                      </td>
+                      <td class="px-4 py-3 text-slate-600">
+                        {{ line.description || '—' }}
+                      </td>
+                      <td class="px-4 py-3 text-right text-slate-800">
+                        {{ line.debit | number:'1.2-2' }}
+                      </td>
+                      <td class="px-4 py-3 text-right text-slate-800">
+                        {{ line.credit | number:'1.2-2' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+
+                <tfoot class="border-t border-slate-200 bg-slate-50">
+                  <tr>
+                    <td colspan="2" class="px-4 py-3 font-semibold text-slate-700">
+                      Totals
+                    </td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900">
+                      {{ entryDebit(entry) | number:'1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-900">
+                      {{ entryCredit(entry) | number:'1.2-2' }}
+                    </td>
+                  </tr>
+                </tfoot>
+
+              </table>
+            </div>
+          </div>
+
+          <div class="flex justify-end border-t border-slate-200 p-5">
+            <button
+              type="button"
+              (click)="closeDetails()"
+              class="rounded-lg bg-slate-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+            >
+              Close
+            </button>
+          </div>
+
+        </section>
+      </div>
+    }
+
+  </div>
+</div>

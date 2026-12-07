@@ -1,0 +1,575 @@
+
+<div class="space-y-6 p-4 md:p-6">
+
+  <!-- Header -->
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900">Supplier Debit Notes</h1>
+      <p class="mt-1 text-sm text-gray-500">
+        Record purchase returns, supplier adjustments and reductions in supplier balances.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+        Export CSV
+      </button>
+
+      <button
+        type="button"
+        (click)="openForm()"
+        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+        + New Debit Note
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages -->
+  @if (successMessage()) {
+    <div class="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700">
+      {{ successMessage() }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Total Debit Notes</p>
+      <p class="mt-2 text-2xl font-bold text-gray-900">
+        {{ totalDebitNotes() }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Issued Debit Notes</p>
+      <p class="mt-2 text-2xl font-bold text-green-700">
+        {{ issuedDebitNotes().length }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500">
+        {{ totalIssuedAmount() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Draft Debit Notes</p>
+      <p class="mt-2 text-2xl font-bold text-amber-600">
+        {{ draftDebitNotes().length }}
+      </p>
+      <p class="mt-1 text-xs text-gray-500">
+        {{ totalDraftAmount() | number:'1.2-2' }}
+      </p>
+    </div>
+
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+      <p class="text-sm text-gray-500">Voided Debit Notes</p>
+      <p class="mt-2 text-2xl font-bold text-gray-500">
+        {{ voidDebitNotes().length }}
+      </p>
+    </div>
+
+  </div>
+
+  <!-- Create form -->
+  @if (showForm()) {
+    <div class="rounded-xl border border-gray-200 bg-white shadow-sm">
+
+      <div class="flex items-center justify-between border-b border-gray-200 p-5">
+        <div>
+          <h2 class="text-lg font-semibold text-gray-900">
+            Create Supplier Debit Note
+          </h2>
+          <p class="mt-1 text-sm text-gray-500">
+            Select a posted purchase bill to create the adjustment.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="closeForm()"
+          class="rounded-lg px-3 py-2 text-sm text-gray-500 hover:bg-gray-100">
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-5 p-5">
+
+        @if (errorMessage()) {
+          <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+          <!-- Supplier -->
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Supplier *
+            </label>
+
+            <select
+              [ngModel]="supplierId()"
+              (ngModelChange)="updateSupplier($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+
+              <option [ngValue]="null">Select supplier</option>
+
+              @for (supplier of suppliers(); track supplier.id) {
+                <option [ngValue]="supplier.id">
+                  {{ supplier.code }} - {{ supplier.name }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <!-- Purchase bill -->
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Original Purchase Bill *
+            </label>
+
+            <select
+              [ngModel]="billId()"
+              (ngModelChange)="updateBill($event)"
+              [disabled]="supplierId() === null"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+
+              <option [ngValue]="null">Select purchase bill</option>
+
+              @for (bill of supplierBills(); track bill.id) {
+                <option [ngValue]="bill.id">
+                  {{ bill.billNumber }} -
+                  {{ billTotal(bill) | number:'1.2-2' }}
+                </option>
+              }
+            </select>
+
+            @if (supplierId() !== null && supplierBills().length === 0) {
+              <p class="mt-1 text-xs text-amber-600">
+                This supplier has no posted purchase bills available.
+              </p>
+            }
+          </div>
+
+          <!-- Date -->
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Debit Note Date *
+            </label>
+
+            <input
+              type="date"
+              [ngModel]="debitNoteDate()"
+              (ngModelChange)="updateDate($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </div>
+
+          <!-- Reason -->
+          <div>
+            <label class="mb-1 block text-sm font-medium text-gray-700">
+              Reason *
+            </label>
+
+            <select
+              [ngModel]="reason()"
+              (ngModelChange)="updateReason($event)"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+
+              <option value="Purchase return">Purchase return</option>
+              <option value="Damaged goods">Damaged goods</option>
+              <option value="Price adjustment">Price adjustment</option>
+              <option value="Overbilling">Supplier overbilling</option>
+              <option value="Quality issue">Quality issue</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Original bill information -->
+        @if (selectedBill(); as bill) {
+          <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+
+            <h3 class="mb-3 text-sm font-semibold text-blue-900">
+              Original Purchase Bill Information
+            </h3>
+
+            <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+
+              <div>
+                <p class="text-xs text-blue-700">Bill Number</p>
+                <p class="mt-1 font-semibold text-gray-900">
+                  {{ bill.billNumber }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-blue-700">Bill Date</p>
+                <p class="mt-1 font-semibold text-gray-900">
+                  {{ bill.billDate | date:'mediumDate' }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-blue-700">Original Bill Total</p>
+                <p class="mt-1 font-semibold text-gray-900">
+                  {{ selectedBillTotal() | number:'1.2-2' }}
+                </p>
+              </div>
+
+              <div>
+                <p class="text-xs text-blue-700">Previously Debited</p>
+                <p class="mt-1 font-semibold text-gray-900">
+                  {{ alreadyDebitedAmount() | number:'1.2-2' }}
+                </p>
+              </div>
+
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-blue-200 pt-3">
+              <span class="text-sm font-medium text-blue-900">
+                Remaining Debit Note Limit
+              </span>
+
+              <span class="text-lg font-bold text-blue-900">
+                {{ remainingDebitLimit() | number:'1.2-2' }}
+              </span>
+            </div>
+
+          </div>
+        }
+
+        <!-- Description -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-gray-700">
+            Description
+          </label>
+
+          <textarea
+            rows="3"
+            [ngModel]="description()"
+            (ngModelChange)="updateDescription($event)"
+            placeholder="Enter additional details about this debit note..."
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+          </textarea>
+        </div>
+
+        <!-- Amount -->
+        <div class="max-w-md">
+          <label class="mb-1 block text-sm font-medium text-gray-700">
+            Debit Note Amount *
+          </label>
+
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            [max]="remainingDebitLimit()"
+            [ngModel]="amount()"
+            (ngModelChange)="updateAmount($event)"
+            placeholder="0.00"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+
+          <p class="mt-1 text-xs text-gray-500">
+            Maximum available:
+            {{ remainingDebitLimit() | number:'1.2-2' }}
+          </p>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap justify-end gap-3 border-t border-gray-200 pt-5">
+
+          <button
+            type="button"
+            (click)="closeForm()"
+            class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            (click)="saveDebitNote('Draft')"
+            class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+            Save as Draft
+          </button>
+
+          <button
+            type="button"
+            (click)="saveDebitNote('Issued')"
+            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+            Issue Debit Note
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+  }
+
+  <!-- Filters -->
+  <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+
+    <div class="grid grid-cols-1 gap-3 md:grid-cols-3">
+
+      <div class="md:col-span-2">
+        <label class="mb-1 block text-xs font-medium text-gray-500">
+          Search
+        </label>
+
+        <input
+          type="text"
+          [ngModel]="searchTerm()"
+          (ngModelChange)="updateSearch($event)"
+          placeholder="Search debit note, supplier or bill..."
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+      </div>
+
+      <div>
+        <label class="mb-1 block text-xs font-medium text-gray-500">
+          Status
+        </label>
+
+        <select
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="updateStatus($event)"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+
+          <option value="All">All statuses</option>
+          <option value="Draft">Draft</option>
+          <option value="Issued">Issued</option>
+          <option value="Void">Void</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="mt-3 flex justify-end">
+      <button
+        type="button"
+        (click)="clearFilters()"
+        class="text-sm font-medium text-blue-600 hover:text-blue-800">
+        Clear filters
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Debit note table -->
+  <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+    <div class="border-b border-gray-200 px-5 py-4">
+      <h2 class="font-semibold text-gray-900">
+        Supplier Debit Note History
+      </h2>
+      <p class="mt-1 text-sm text-gray-500">
+        {{ filteredDebitNotes().length }} record(s) found
+      </p>
+    </div>
+
+    <div class="overflow-x-auto">
+
+      <table class="min-w-full divide-y divide-gray-200">
+
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+              Debit Note
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+              Date
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+              Supplier
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+              Purchase Bill
+            </th>
+            <th class="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">
+              Reason
+            </th>
+            <th class="px-4 py-3 text-right text-xs font-semibold uppercase text-gray-500">
+              Amount
+            </th>
+            <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500">
+              Status
+            </th>
+            <th class="px-4 py-3 text-center text-xs font-semibold uppercase text-gray-500">
+              Actions
+            </th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y divide-gray-100">
+
+          @for (note of filteredDebitNotes(); track note.id) {
+            <tr class="hover:bg-gray-50">
+
+              <td class="whitespace-nowrap px-4 py-3">
+                <span class="font-semibold text-gray-900">
+                  {{ note.debitNoteNumber }}
+                </span>
+                @if (note.description) {
+                  <p class="mt-1 max-w-xs truncate text-xs text-gray-500">
+                    {{ note.description }}
+                  </p>
+                }
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
+                {{ note.debitNoteDate | date:'mediumDate' }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-700">
+                {{ supplierName(note.supplierId) }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-700">
+                {{ billNumber(note.billId) }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-sm text-gray-600">
+                {{ note.reason }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold text-gray-900">
+                {{ note.amount | number:'1.2-2' }}
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-center">
+                @if (note.status === 'Issued') {
+                  <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                    Issued
+                  </span>
+                } @else if (note.status === 'Draft') {
+                  <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+                    Draft
+                  </span>
+                } @else {
+                  <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                    Void
+                  </span>
+                }
+              </td>
+
+              <td class="whitespace-nowrap px-4 py-3 text-center">
+                @if (note.status === 'Draft') {
+                  <div class="flex justify-center gap-2">
+
+                    <button
+                      type="button"
+                      (click)="updateDebitNoteStatus(note.id, 'Issued')"
+                      class="rounded-md bg-green-50 px-2.5 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100">
+                      Issue
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="updateDebitNoteStatus(note.id, 'Void')"
+                      class="rounded-md bg-gray-100 px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-200">
+                      Void
+                    </button>
+
+                    <button
+                      type="button"
+                      (click)="deleteDraft(note.id)"
+                      class="rounded-md bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100">
+                      Delete
+                    </button>
+
+                  </div>
+                } @else {
+                  <span class="text-xs text-gray-400">No actions</span>
+                }
+              </td>
+
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="px-4 py-12 text-center">
+                <p class="font-medium text-gray-700">
+                  No supplier debit notes found
+                </p>
+                <p class="mt-1 text-sm text-gray-500">
+                  Create a debit note or change your search filters.
+                </p>
+              </td>
+            </tr>
+          }
+
+        </tbody>
+
+        @if (filteredDebitNotes().length > 0) {
+          <tfoot class="bg-gray-50">
+            <tr>
+              <td colspan="5" class="px-4 py-3 text-right text-sm font-semibold text-gray-700">
+                Total issued amount in current results
+              </td>
+              <td class="px-4 py-3 text-right text-sm font-bold text-gray-900">
+                {{
+                  filteredDebitNotes()
+                    .filter(note => note.status === 'Issued')
+                    .reduce((total, note) => total + note.amount, 0)
+                    | number:'1.2-2'
+                }}
+              </td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        }
+
+      </table>
+    </div>
+  </div>
+
+  <!-- Accounting information -->
+  <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
+    <h3 class="font-semibold text-blue-900">
+      Accounting Treatment
+    </h3>
+
+    <p class="mt-1 text-sm text-blue-800">
+      When a debit note is issued, the system posts a journal entry to reduce
+      Accounts Payable and reverse the purchase expense and associated VAT.
+    </p>
+
+    <div class="mt-3 overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="border-b border-blue-200 text-left text-blue-900">
+            <th class="py-2 pr-4">Account</th>
+            <th class="py-2 pr-4">Debit</th>
+            <th class="py-2">Credit</th>
+          </tr>
+        </thead>
+        <tbody class="text-blue-800">
+          <tr>
+            <td class="py-2 pr-4">Accounts Payable (2001)</td>
+            <td class="py-2 pr-4">Debit note total</td>
+            <td class="py-2">-</td>
+          </tr>
+          <tr>
+            <td class="py-2 pr-4">Office Expenses (5001)</td>
+            <td class="py-2 pr-4">-</td>
+            <td class="py-2">Net amount</td>
+          </tr>
+          <tr>
+            <td class="py-2 pr-4">VAT Control (2101)</td>
+            <td class="py-2 pr-4">-</td>
+            <td class="py-2">VAT amount</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

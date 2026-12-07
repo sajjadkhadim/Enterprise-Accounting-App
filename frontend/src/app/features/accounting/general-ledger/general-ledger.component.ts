@@ -8,7 +8,7 @@ import { AccountingDataService } from '../services/accounting-data.service';
 type TransactionStatus = 'Posted' | 'Draft';
 
 interface LedgerTransaction {
-  id: number;
+  id: string;
   date: string;
   journalNumber: string;
   reference: string;
@@ -23,9 +23,6 @@ interface LedgerTransaction {
 interface LedgerAccount {
   code: string;
   name: string;
-
-  // Debit-positive convention:
-  // Debit balances are positive; credit balances are negative.
   openingBalance: number;
 }
 
@@ -37,38 +34,23 @@ interface LedgerTransactionWithBalance extends LedgerTransaction {
   selector: 'app-general-ledger',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './general-ledger.component.html',
-  styleUrl: './general-ledger.component.scss'
+  templateUrl: './general-ledger.component.html'
 })
 export class GeneralLedgerComponent {
 
   private accountingService = inject(AccountingDataService);
+
   // --------------------------------------------------
   // Account opening balances
   // --------------------------------------------------
 
-  accountOpeningBalances = signal<LedgerAccount[]>([
-    {
-      code: '1001',
-      name: 'Cash',
-      openingBalance: 10000
-    },
-    {
-      code: '1101',
-      name: 'Accounts Receivable',
-      openingBalance: 0
-    },
-    {
-      code: '4001',
-      name: 'Sales Revenue',
-      openingBalance: 0
-    },
-    {
-      code: '5001',
-      name: 'Office Expenses',
-      openingBalance: 0
-    }
-  ]);
+  accountOpeningBalances = computed<LedgerAccount[]>(() =>
+    this.accountingService.accounts().map(account => ({
+      code: account.code,
+      name: account.name,
+      openingBalance: this.accountingService.getOpeningBalance(account.code)
+    }))
+  );
 
   // --------------------------------------------------
   // Filters
@@ -90,18 +72,18 @@ export class GeneralLedgerComponent {
   pageSize = signal(10);
 
   // --------------------------------------------------
-  // Sample ledger transactions
+  // Transactions from shared accounting service
   // --------------------------------------------------
 
-  transactions = computed<LedgerTransaction[]>(() => {
-    return this.accountingService.journalEntries().flatMap(entry =>
+  transactions = computed<LedgerTransaction[]>(() =>
+    this.accountingService.journalEntries().flatMap(entry =>
       entry.lines.map((line, index) => {
         const account = this.accountingService.getAccount(
           line.accountCode
         );
-  
+
         return {
-          id: entry.id * 1000 + index,
+          id: crypto.randomUUID(),
           date: entry.date,
           journalNumber: entry.reference,
           reference: entry.reference,
@@ -113,8 +95,8 @@ export class GeneralLedgerComponent {
           status: entry.status
         };
       })
-    );
-  });
+    )
+  );
 
   // --------------------------------------------------
   // Account dropdown options
@@ -129,13 +111,12 @@ export class GeneralLedgerComponent {
   allTransactionsWithBalance = computed<
     LedgerTransactionWithBalance[]
   >(() => {
-    const openingBalances = new Map<string, number>();
+
+    const balanceByAccount = new Map<string, number>();
 
     this.accountOpeningBalances().forEach(account => {
-      openingBalances.set(account.code, account.openingBalance);
+      balanceByAccount.set(account.code, account.openingBalance);
     });
-
-    const balanceByAccount = new Map(openingBalances);
 
     const eligibleTransactions = this.transactions()
       .filter(transaction =>
@@ -143,12 +124,14 @@ export class GeneralLedgerComponent {
       )
       .sort((a, b) => {
         const dateComparison = a.date.localeCompare(b.date);
+
         return dateComparison !== 0
           ? dateComparison
-          : a.id - b.id;
+          : a.id.localeCompare(b.id);
       });
 
     return eligibleTransactions.map(transaction => {
+
       const previousBalance =
         balanceByAccount.get(transaction.accountCode) ?? 0;
 
@@ -174,10 +157,12 @@ export class GeneralLedgerComponent {
   filteredTransactions = computed<
     LedgerTransactionWithBalance[]
   >(() => {
+
     const search = this.searchTerm().toLowerCase().trim();
 
     return this.allTransactionsWithBalance()
       .filter(transaction => {
+
         const matchesSearch =
           !search ||
           transaction.journalNumber.toLowerCase().includes(search) ||
@@ -237,6 +222,7 @@ export class GeneralLedgerComponent {
   // --------------------------------------------------
 
   selectedAccountDetails = computed(() => {
+
     if (this.selectedAccount() === 'all') {
       return null;
     }
@@ -247,6 +233,7 @@ export class GeneralLedgerComponent {
   });
 
   accountPeriodTransactions = computed(() => {
+
     const accountCode = this.selectedAccount();
 
     if (accountCode === 'all') {
@@ -254,7 +241,9 @@ export class GeneralLedgerComponent {
     }
 
     return this.allTransactionsWithBalance().filter(transaction => {
-      const matchesAccount = transaction.accountCode === accountCode;
+
+      const matchesAccount =
+        transaction.accountCode === accountCode;
 
       const matchesStartDate =
         !this.startDate() ||
@@ -264,22 +253,32 @@ export class GeneralLedgerComponent {
         !this.endDate() ||
         transaction.date <= this.endDate();
 
-      return matchesAccount && matchesStartDate && matchesEndDate;
+      return matchesAccount &&
+        matchesStartDate &&
+        matchesEndDate;
     });
   });
 
   openingBalance = computed<number | null>(() => {
+
     const account = this.selectedAccountDetails();
 
     if (!account) {
       return null;
     }
 
+    const periodStart = this.startDate();
+
+    // Without a start date, all transactions belong to the period.
+    if (!periodStart) {
+      return account.openingBalance;
+    }
+
+    // Include transactions dated before the selected period.
     const transactionsBeforePeriod =
       this.allTransactionsWithBalance().filter(transaction =>
         transaction.accountCode === account.code &&
-        !!this.startDate() &&
-        transaction.date < this.startDate()
+        transaction.date < periodStart
       );
 
     return transactionsBeforePeriod.reduce(
@@ -304,6 +303,7 @@ export class GeneralLedgerComponent {
   );
 
   closingBalance = computed<number | null>(() => {
+
     const opening = this.openingBalance();
 
     if (opening === null) {
@@ -316,7 +316,7 @@ export class GeneralLedgerComponent {
   });
 
   // --------------------------------------------------
-  // Pagination
+  // Pagination calculations
   // --------------------------------------------------
 
   totalRecords = computed(() =>
@@ -331,7 +331,9 @@ export class GeneralLedgerComponent {
   );
 
   paginatedTransactions = computed(() => {
-    const start = (this.currentPage() - 1) * this.pageSize();
+
+    const start =
+      (this.currentPage() - 1) * this.pageSize();
 
     return this.filteredTransactions().slice(
       start,
@@ -422,6 +424,7 @@ export class GeneralLedgerComponent {
   // --------------------------------------------------
 
   exportCsv(): void {
+
     const headers = [
       'Date',
       'Journal Number',

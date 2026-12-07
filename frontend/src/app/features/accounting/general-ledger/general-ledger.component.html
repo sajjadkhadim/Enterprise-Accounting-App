@@ -1,103 +1,121 @@
 
-<div class="general-ledger-page">
+<div class="min-h-screen bg-slate-50 p-4 sm:p-6">
+  <div class="mx-auto max-w-7xl space-y-6">
 
     <!-- Page Header -->
-    <header class="page-header">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1>General Ledger</h1>
-        <p>View and manage your accounting ledger transactions.</p>
+        <h1 class="text-2xl font-bold text-slate-900">General Ledger</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          View account transactions, running balances and account activity.
+        </p>
       </div>
-  
-      <div class="header-actions">
-        <button
-          type="button"
-          class="btn btn-outline"
-          (click)="clearFilters()"
-        >
-          Clear Filters
-        </button>
-  
-        <button
-          type="button"
-          class="btn btn-primary"
-          (click)="exportCsv()"
-        >
-          Export CSV
-        </button>
-      </div>
-    </header>
-  
+
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" x2="12" y1="15" y2="3"/>
+        </svg>
+        Export CSV
+      </button>
+    </div>
+
     <!-- Summary Cards -->
-    <section class="summary-grid">
-  
-      <article class="summary-card">
-        <div class="summary-icon transactions-icon">GL</div>
-        <div>
-          <span class="summary-label">Transactions</span>
-          <h2>{{ totalRecords() }}</h2>
-        </div>
-      </article>
-  
-      <article class="summary-card">
-        <div class="summary-icon debit-icon">DR</div>
-        <div>
-          <span class="summary-label">Total Debit</span>
-          <h2>{{ totalDebit() | number:'1.2-2' }}</h2>
-        </div>
-      </article>
-  
-      <article class="summary-card">
-        <div class="summary-icon credit-icon">CR</div>
-        <div>
-          <span class="summary-label">Total Credit</span>
-          <h2>{{ totalCredit() | number:'1.2-2' }}</h2>
-        </div>
-      </article>
-  
-      <article class="summary-card">
-        <div class="summary-icon movement-icon">=</div>
-        <div>
-          <span class="summary-label">Net Movement</span>
-          <h2 [class.negative]="netMovement() < 0">
-            {{ netMovement() | number:'1.2-2' }}
-          </h2>
-        </div>
-      </article>
-  
-    </section>
-  
-    <!-- Filters -->
-    <section class="panel filter-section">
-  
-      <div class="section-heading">
-        <div>
-          <h2>Filter Transactions</h2>
-          <p>Search and narrow down ledger entries.</p>
-        </div>
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Debit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalDebit() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Filtered transactions</p>
       </div>
-  
-      <div class="filter-grid">
-  
-        <div class="form-group search-group">
-          <label for="ledgerSearch">Search</label>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Credit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalCredit() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Filtered transactions</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Net Movement</p>
+        <p
+          class="mt-2 text-2xl font-bold"
+          [class.text-green-600]="netMovement() >= 0"
+          [class.text-red-600]="netMovement() < 0"
+        >
+          {{ netMovement() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Debit minus credit</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Transactions</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalRecords() }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Matching records</p>
+      </div>
+
+    </div>
+
+    <!-- Filters -->
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">Transaction Filters</h2>
+          <p class="text-sm text-slate-500">
+            Search and filter ledger transactions.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-sm font-medium text-blue-600 hover:text-blue-800"
+        >
+          Clear all filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+
+        <!-- Search -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Search
+          </label>
           <input
-            id="ledgerSearch"
             type="text"
-            placeholder="Journal, reference, account..."
             [ngModel]="searchTerm()"
             (ngModelChange)="updateSearch($event)"
+            name="searchTerm"
+            placeholder="Journal, account or description..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
-  
-        <div class="form-group">
-          <label for="ledgerAccount">Account</label>
+
+        <!-- Account -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Account
+          </label>
           <select
-            id="ledgerAccount"
             [ngModel]="selectedAccount()"
             (ngModelChange)="updateAccount($event)"
+            name="selectedAccount"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="all">All Accounts</option>
-  
             @for (account of accounts(); track account.code) {
               <option [value]="account.code">
                 {{ account.code }} - {{ account.name }}
@@ -105,323 +123,324 @@
             }
           </select>
         </div>
-  
-        <div class="form-group">
-          <label for="ledgerStatus">Status</label>
+
+        <!-- Status -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Journal Status
+          </label>
           <select
-            id="ledgerStatus"
             [ngModel]="selectedStatus()"
             (ngModelChange)="updateStatus($event)"
+            name="selectedStatus"
+            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="all">All Statuses</option>
             <option value="Posted">Posted</option>
             <option value="Draft">Draft</option>
           </select>
         </div>
-  
-        <div class="form-group">
-          <label for="startDate">From Date</label>
+
+        <!-- Start Date -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Start Date
+          </label>
           <input
-            id="startDate"
             type="date"
             [ngModel]="startDate()"
             (ngModelChange)="updateStartDate($event)"
+            name="startDate"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
-  
-        <div class="form-group">
-          <label for="endDate">To Date</label>
+
+        <!-- End Date -->
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            End Date
+          </label>
           <input
-            id="endDate"
             type="date"
             [ngModel]="endDate()"
             (ngModelChange)="updateEndDate($event)"
+            name="endDate"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
         </div>
-  
+
+        <!-- Posted Only -->
+        <div class="flex items-end">
+          <label class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3 py-3">
+            <input
+              type="checkbox"
+              [ngModel]="postedOnly()"
+              (ngModelChange)="updatePostedOnly($event)"
+              name="postedOnly"
+              class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span class="text-sm font-medium text-slate-700">
+              Show posted transactions only
+            </span>
+          </label>
+        </div>
+
       </div>
-  
-      <div class="posted-filter">
-        <label>
-          <input
-            type="checkbox"
-            [ngModel]="postedOnly()"
-            (ngModelChange)="updatePostedOnly($event)"
-          />
-          Show posted transactions only
-        </label>
-      </div>
-  
     </section>
-  
+
     <!-- Selected Account Summary -->
-    <section class="panel account-summary">
-  
-      <div class="section-heading">
-        <div>
-          <h2>Account Balance Summary</h2>
-          <p>Opening and closing balances for the selected account.</p>
+    @if (selectedAccountDetails(); as account) {
+      <section class="rounded-xl border border-blue-100 bg-blue-50/50 p-5">
+        <div class="mb-4">
+          <p class="text-xs font-semibold uppercase tracking-wide text-blue-600">
+            Selected Account
+          </p>
+          <h2 class="mt-1 text-lg font-bold text-slate-900">
+            {{ account.code }} - {{ account.name }}
+          </h2>
         </div>
-      </div>
-  
-      @if (selectedAccountDetails(); as account) {
-  
-        <div class="selected-account-heading">
-          <span class="account-code">{{ account.code }}</span>
-          <strong>{{ account.name }}</strong>
-        </div>
-  
-        <div class="account-balance-grid">
-  
-          <div class="balance-box">
-            <span>Opening Balance</span>
-            <strong>
-              {{ openingBalance() | number:'1.2-2' }}
-            </strong>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <p class="text-sm text-slate-500">Opening Balance</p>
+            <p class="mt-2 text-lg font-bold text-slate-900">
+              {{ openingBalance()! | number:'1.2-2' }}
+            </p>
           </div>
-  
-          <div class="balance-box">
-            <span>Period Debit</span>
-            <strong class="debit-text">
+
+          <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <p class="text-sm text-slate-500">Period Debit</p>
+            <p class="mt-2 text-lg font-bold text-slate-900">
               {{ accountPeriodDebit() | number:'1.2-2' }}
-            </strong>
+            </p>
           </div>
-  
-          <div class="balance-box">
-            <span>Period Credit</span>
-            <strong class="credit-text">
+
+          <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <p class="text-sm text-slate-500">Period Credit</p>
+            <p class="mt-2 text-lg font-bold text-slate-900">
               {{ accountPeriodCredit() | number:'1.2-2' }}
-            </strong>
+            </p>
           </div>
-  
-          <div class="balance-box closing-box">
-            <span>Closing Balance</span>
-            <strong>
-              {{ closingBalance() | number:'1.2-2' }}
-            </strong>
+
+          <div class="rounded-lg border border-slate-200 bg-white p-4">
+            <p class="text-sm text-slate-500">Closing Balance</p>
+            <p
+              class="mt-2 text-lg font-bold"
+              [class.text-green-600]="closingBalance()! >= 0"
+              [class.text-red-600]="closingBalance()! < 0"
+            >
+              {{ closingBalance()! | number:'1.2-2' }}
+            </p>
           </div>
-  
+
         </div>
-  
-      } @else {
-  
-        <div class="account-summary-empty">
-          Select an account above to view its opening balance,
-          period movements, and closing balance.
-        </div>
-  
-      }
-  
-    </section>
-  
-    <!-- Ledger Transactions -->
-    <section class="panel ledger-table-section">
-  
-      <div class="table-header">
+
+        <p class="mt-3 text-xs text-slate-500">
+          Positive balances are debit balances; negative balances are credit balances.
+        </p>
+      </section>
+    }
+
+    <!-- Ledger Table -->
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <div class="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2>Ledger Transactions</h2>
-          <p>Detailed debit, credit, and running balance history.</p>
+          <h2 class="text-lg font-semibold text-slate-800">Ledger Transactions</h2>
+          <p class="text-sm text-slate-500">
+            Detailed transaction history with running balances.
+          </p>
         </div>
-  
-        <span class="record-count">
-          {{ totalRecords() }} records
-        </span>
+
+        <div class="text-sm text-slate-500">
+          {{ startRecord() }}–{{ endRecord() }} of {{ totalRecords() }} records
+        </div>
       </div>
-  
-      <div class="table-responsive">
-  
-        <table class="ledger-table">
-  
-          <thead>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[1100px] text-left text-sm">
+
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              <th>Date</th>
-              <th>Journal No.</th>
-              <th>Reference</th>
-              <th>Account</th>
-              <th>Description</th>
-              <th class="text-right">Debit</th>
-              <th class="text-right">Credit</th>
-              <th class="text-right">Running Balance</th>
-              <th>Status</th>
+              <th class="px-4 py-3 font-semibold">Date</th>
+              <th class="px-4 py-3 font-semibold">Journal No.</th>
+              <th class="px-4 py-3 font-semibold">Account</th>
+              <th class="px-4 py-3 font-semibold">Description</th>
+              <th class="px-4 py-3 text-right font-semibold">Debit</th>
+              <th class="px-4 py-3 text-right font-semibold">Credit</th>
+              <th class="px-4 py-3 text-right font-semibold">Running Balance</th>
+              <th class="px-4 py-3 text-center font-semibold">Status</th>
             </tr>
           </thead>
-  
-          <tbody>
-  
-            @for (
-              transaction of paginatedTransactions();
-              track transaction.id
-            ) {
-  
-              <tr>
-                <td>
+
+          <tbody class="divide-y divide-slate-100">
+
+            @for (transaction of paginatedTransactions(); track transaction.id) {
+              <tr class="transition hover:bg-slate-50">
+
+                <td class="whitespace-nowrap px-4 py-3 text-slate-600">
                   {{ transaction.date | date:'dd MMM yyyy' }}
                 </td>
-  
-                <td class="journal-number">
-                  {{ transaction.journalNumber }}
+
+                <td class="whitespace-nowrap px-4 py-3">
+                  <span class="font-medium text-blue-600">
+                    {{ transaction.journalNumber }}
+                  </span>
                 </td>
-  
-                <td>
-                  {{ transaction.reference }}
+
+                <td class="px-4 py-3">
+                  <p class="font-medium text-slate-800">
+                    {{ transaction.accountCode }}
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    {{ transaction.accountName }}
+                  </p>
                 </td>
-  
-                <td>
-                  <div class="account-cell">
-                    <strong>{{ transaction.accountCode }}</strong>
-                    <span>{{ transaction.accountName }}</span>
-                  </div>
+
+                <td class="max-w-xs px-4 py-3 text-slate-600">
+                  <span class="line-clamp-2">
+                    {{ transaction.description }}
+                  </span>
                 </td>
-  
-                <td class="description-cell">
-                  {{ transaction.description }}
-                </td>
-  
-                <td class="text-right debit-text">
+
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-800">
                   @if (transaction.debit > 0) {
                     {{ transaction.debit | number:'1.2-2' }}
                   } @else {
-                    —
+                    <span class="text-slate-300">—</span>
                   }
                 </td>
-  
-                <td class="text-right credit-text">
+
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-800">
                   @if (transaction.credit > 0) {
                     {{ transaction.credit | number:'1.2-2' }}
                   } @else {
-                    —
+                    <span class="text-slate-300">—</span>
                   }
                 </td>
-  
-                <td class="text-right balance-text">
+
+                <td
+                  class="whitespace-nowrap px-4 py-3 text-right font-semibold"
+                  [class.text-green-600]="transaction.runningBalance >= 0"
+                  [class.text-red-600]="transaction.runningBalance < 0"
+                >
                   {{ transaction.runningBalance | number:'1.2-2' }}
                 </td>
-  
-                <td>
-                  <span
-                    class="status-badge"
-                    [class.status-posted]="transaction.status === 'Posted'"
-                    [class.status-draft]="transaction.status === 'Draft'"
-                  >
-                    {{ transaction.status }}
-                  </span>
+
+                <td class="whitespace-nowrap px-4 py-3 text-center">
+                  @if (transaction.status === 'Posted') {
+                    <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                      Posted
+                    </span>
+                  } @else {
+                    <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+                      Draft
+                    </span>
+                  }
                 </td>
+
               </tr>
-  
             } @empty {
-  
               <tr>
-                <td colspan="9" class="empty-state">
-                  <div class="empty-content">
-                    <h3>No transactions found</h3>
-                    <p>
-                      Try adjusting your filters or search criteria.
+                <td colspan="8" class="px-4 py-14 text-center">
+                  <div class="flex flex-col items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                      class="mb-3 text-slate-300">
+                      <path d="M8 6h13"/>
+                      <path d="M8 12h13"/>
+                      <path d="M8 18h13"/>
+                      <path d="M3 6h.01"/>
+                      <path d="M3 12h.01"/>
+                      <path d="M3 18h.01"/>
+                    </svg>
+                    <p class="font-medium text-slate-700">No transactions found</p>
+                    <p class="mt-1 text-sm text-slate-500">
+                      Try changing your search or filter criteria.
                     </p>
-  
-                    <button
-                      type="button"
-                      class="btn btn-outline"
-                      (click)="clearFilters()"
-                    >
-                      Clear Filters
-                    </button>
                   </div>
                 </td>
               </tr>
-  
             }
-  
+
           </tbody>
-  
-          @if (totalRecords() > 0) {
-            <tfoot>
+
+          @if (paginatedTransactions().length > 0) {
+            <tfoot class="border-t border-slate-200 bg-slate-50">
               <tr>
-                <td colspan="5">
-                  <strong>Filtered Totals</strong>
+                <td colspan="4" class="px-4 py-4 font-semibold text-slate-700">
+                  Filtered Totals
                 </td>
-  
-                <td class="text-right debit-text">
-                  <strong>
-                    {{ totalDebit() | number:'1.2-2' }}
-                  </strong>
+                <td class="px-4 py-4 text-right font-bold text-slate-900">
+                  {{ totalDebit() | number:'1.2-2' }}
                 </td>
-  
-                <td class="text-right credit-text">
-                  <strong>
-                    {{ totalCredit() | number:'1.2-2' }}
-                  </strong>
+                <td class="px-4 py-4 text-right font-bold text-slate-900">
+                  {{ totalCredit() | number:'1.2-2' }}
                 </td>
-  
-                <td class="text-right balance-text">
-                  <strong>
-                    {{ netMovement() | number:'1.2-2' }}
-                  </strong>
+                <td
+                  class="px-4 py-4 text-right font-bold"
+                  [class.text-green-600]="netMovement() >= 0"
+                  [class.text-red-600]="netMovement() < 0"
+                >
+                  {{ netMovement() | number:'1.2-2' }}
                 </td>
-  
                 <td></td>
               </tr>
             </tfoot>
           }
-  
+
         </table>
-  
       </div>
-  
+
       <!-- Pagination -->
-      <div class="pagination-container">
-  
-        <div class="pagination-info">
-          Showing
-          <strong>{{ startRecord() }}</strong>
-          to
-          <strong>{{ endRecord() }}</strong>
-          of
-          <strong>{{ totalRecords() }}</strong>
-          records
-        </div>
-  
-        <div class="pagination-controls">
-  
-          <label for="pageSize">Rows:</label>
-  
+      <div class="flex flex-col gap-4 border-t border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+
+        <div class="flex items-center gap-2 text-sm text-slate-600">
+          <span>Rows per page</span>
+
           <select
-            id="pageSize"
             [ngModel]="pageSize()"
-            (ngModelChange)="changePageSize($event)"
+            (ngModelChange)="changePageSize(+$event)"
+            name="pageSize"
+            class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 outline-none focus:border-blue-500"
           >
             <option [ngValue]="5">5</option>
             <option [ngValue]="10">10</option>
             <option [ngValue]="25">25</option>
             <option [ngValue]="50">50</option>
           </select>
-  
-          <button
-            type="button"
-            class="pagination-btn"
-            [disabled]="currentPage() <= 1"
-            (click)="previousPage()"
-          >
-            Previous
-          </button>
-  
-          <span class="page-indicator">
-            {{ currentPage() }} / {{ totalPages() }}
-          </span>
-  
-          <button
-            type="button"
-            class="pagination-btn"
-            [disabled]="currentPage() >= totalPages()"
-            (click)="nextPage()"
-          >
-            Next
-          </button>
-  
         </div>
-  
+
+        <div class="flex items-center justify-between gap-3 sm:justify-end">
+          <span class="text-sm text-slate-500">
+            Page {{ currentPage() }} of {{ totalPages() }}
+          </span>
+
+          <div class="flex gap-2">
+            <button
+              type="button"
+              (click)="previousPage()"
+              [disabled]="currentPage() <= 1"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              (click)="nextPage()"
+              [disabled]="currentPage() >= totalPages()"
+              class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+
       </div>
-  
     </section>
-  
+
   </div>
-  
+</div>

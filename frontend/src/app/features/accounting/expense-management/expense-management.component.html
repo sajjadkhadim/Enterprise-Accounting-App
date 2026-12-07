@@ -1,0 +1,475 @@
+
+@if (!hasWorkspace()) {
+    <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-800">
+        Select a company and accounting book to manage expenses.
+    </div>
+} @else {
+    <div class="space-y-6 p-4 md:p-6">
+
+        <!-- Header -->
+        <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">
+                    Expense Management
+                </h1>
+                <p class="mt-1 text-sm text-gray-500">
+                    Record and manage business expenses and post them to the General Ledger.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    (click)="exportCsv()"
+                    class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Export CSV
+                </button>
+
+                <button
+                    type="button"
+                    (click)="openForm()"
+                    class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                    Add Expense
+                </button>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        @if (errorMessage()) {
+            <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {{ errorMessage() }}
+            </div>
+        }
+
+        @if (successMessage()) {
+            <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+                {{ successMessage() }}
+            </div>
+        }
+
+        <!-- Summary -->
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm text-gray-500">Total Posted Expenses</p>
+                <p class="mt-2 text-2xl font-bold text-gray-900">
+                    {{ totalExpenses() | number:'1.2-2' }}
+                </p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm text-gray-500">Draft Expenses</p>
+                <p class="mt-2 text-2xl font-bold text-amber-600">
+                    {{ draftCount() }}
+                </p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm text-gray-500">Draft Amount</p>
+                <p class="mt-2 text-2xl font-bold text-gray-900">
+                    {{ draftTotal() | number:'1.2-2' }}
+                </p>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+                <p class="text-sm text-gray-500">Posted Transactions</p>
+                <p class="mt-2 text-2xl font-bold text-green-600">
+                    {{ postedCount() }}
+                </p>
+            </div>
+
+        </section>
+
+        <!-- Expense Form -->
+        @if (showForm()) {
+            <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+
+                <div class="mb-5 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-lg font-semibold text-gray-900">
+                            {{ editingId() ? 'Edit Expense Draft' : 'New Expense' }}
+                        </h2>
+
+                        <p class="mt-1 text-sm text-gray-500">
+                            Expense Number: {{ getEditingExpenseNumber() }}
+                        </p>
+                    </div>
+
+                    <button
+                        type="button"
+                        (click)="closeForm()"
+                        class="text-sm font-medium text-gray-500 hover:text-gray-800">
+                        Close
+                    </button>
+                </div>
+
+                <form class="space-y-4" (ngSubmit)="saveDraft()">
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+                        <!-- Expense Date -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Expense Date *
+                            </label>
+
+                            <input
+                                type="date"
+                                name="expenseDate"
+                                [ngModel]="expenseDate()"
+                                (ngModelChange)="updateExpenseDate($event)"
+                                required
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+
+                        <!-- Category -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Expense Category *
+                            </label>
+
+                            <select
+                                name="category"
+                                [ngModel]="category()"
+                                (ngModelChange)="updateCategory($event)"
+                                required
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+
+                                <option value="Office Expenses">Office Expenses</option>
+                                <option value="Utilities">Utilities</option>
+                                <option value="Rent">Rent</option>
+                                <option value="Travel">Travel</option>
+                                <option value="Transport">Transport</option>
+                                <option value="Maintenance">Maintenance</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="md:col-span-2">
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Description *
+                            </label>
+
+                            <input
+                                type="text"
+                                name="description"
+                                [ngModel]="description()"
+                                (ngModelChange)="updateDescription($event)"
+                                required
+                                placeholder="Describe the expense"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+
+                        <!-- Payment Method -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Payment Method *
+                            </label>
+
+                            <select
+                                name="paymentMethod"
+                                [ngModel]="paymentMethod()"
+                                (ngModelChange)="updatePaymentMethod($event)"
+                                required
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+
+                                <option value="Cash">Cash</option>
+                                <option value="Bank Transfer">Bank Transfer</option>
+                                <option value="Card">Card</option>
+                            </select>
+                        </div>
+
+                        <!-- Amount -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Amount *
+                            </label>
+
+                            <input
+                                type="number"
+                                name="amount"
+                                min="0.01"
+                                step="0.01"
+                                [ngModel]="amount()"
+                                (ngModelChange)="updateAmount($event)"
+                                required
+                                placeholder="0.00"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+
+                        <!-- Reference -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Payment Reference
+                            </label>
+
+                            <input
+                                type="text"
+                                name="reference"
+                                [ngModel]="reference()"
+                                (ngModelChange)="updateReference($event)"
+                                placeholder="Transaction or cheque reference"
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                        </div>
+
+                        <!-- Expense Account -->
+                        <div>
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Expense Account
+                            </label>
+
+                            <input
+                                type="text"
+                                value="5001 - Office Expenses"
+                                readonly
+                                class="w-full rounded-lg border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="md:col-span-2">
+                            <label class="mb-1 block text-sm font-medium text-gray-700">
+                                Notes
+                            </label>
+
+                            <textarea
+                                name="notes"
+                                rows="3"
+                                [ngModel]="notes()"
+                                (ngModelChange)="updateNotes($event)"
+                                placeholder="Additional information..."
+                                class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"></textarea>
+                        </div>
+
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
+
+                        <button
+                            type="button"
+                            (click)="closeForm()"
+                            class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            Cancel
+                        </button>
+
+                        <button
+                            type="submit"
+                            class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                            Save Draft
+                        </button>
+
+                        <button
+                            type="button"
+                            (click)="saveAndPost()"
+                            class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                            Save and Post
+                        </button>
+
+                    </div>
+                </form>
+            </section>
+        }
+
+        <!-- Filters -->
+        <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div class="flex flex-col gap-3 md:flex-row">
+
+                <div class="flex-1">
+                    <input
+                        type="text"
+                        placeholder="Search expense number, description, category or reference..."
+                        [ngModel]="searchTerm()"
+                        (ngModelChange)="updateSearch($event)"
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+                </div>
+
+                <div class="w-full md:w-48">
+                    <select
+                        [ngModel]="selectedStatus()"
+                        (ngModelChange)="updateStatus($event)"
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm">
+
+                        <option value="All">All Statuses</option>
+                        <option value="Draft">Draft</option>
+                        <option value="Posted">Posted</option>
+                        <option value="Void">Void</option>
+                    </select>
+                </div>
+
+                <button
+                    type="button"
+                    (click)="clearFilters()"
+                    class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">
+                    Clear Filters
+                </button>
+
+            </div>
+        </section>
+
+        <!-- Expenses Table -->
+        <section class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+
+            <div class="border-b border-gray-200 p-5">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    Expense Records
+                </h2>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Manage drafts and review posted expenses.
+                </p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Expense No.
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Date
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Category
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Description
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Payment
+                            </th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-600">
+                                Amount
+                            </th>
+                            <th class="px-4 py-3 text-left font-semibold text-gray-600">
+                                Status
+                            </th>
+                            <th class="px-4 py-3 text-right font-semibold text-gray-600">
+                                Actions
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-gray-100">
+                        @for (expense of filteredExpenses(); track expense.id) {
+                            <tr class="hover:bg-gray-50">
+
+                                <td class="whitespace-nowrap px-4 py-3 font-medium text-blue-700">
+                                    {{ expense.expenseNumber }}
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-3 text-gray-700">
+                                    {{ expense.expenseDate | date:'dd MMM yyyy' }}
+                                </td>
+
+                                <td class="px-4 py-3 text-gray-700">
+                                    {{ expense.category }}
+                                </td>
+
+                                <td class="max-w-xs px-4 py-3 text-gray-700">
+                                    <p class="truncate font-medium text-gray-900">
+                                        {{ expense.description }}
+                                    </p>
+
+                                    @if (expense.reference) {
+                                        <p class="mt-1 text-xs text-gray-500">
+                                            Ref: {{ expense.reference }}
+                                        </p>
+                                    }
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-3 text-gray-700">
+                                    {{ expense.paymentMethod }}
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-gray-900">
+                                    {{ expense.amount | number:'1.2-2' }}
+                                </td>
+
+                                <td class="px-4 py-3">
+                                    @if (expense.status === 'Posted') {
+                                        <span class="rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                                            Posted
+                                        </span>
+                                    } @else if (expense.status === 'Draft') {
+                                        <span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-700">
+                                            Draft
+                                        </span>
+                                    } @else {
+                                        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
+                                            Void
+                                        </span>
+                                    }
+                                </td>
+
+                                <td class="whitespace-nowrap px-4 py-3 text-right">
+                                    <div class="flex flex-wrap justify-end gap-2">
+
+                                        @if (expense.status === 'Draft') {
+                                            <button
+                                                type="button"
+                                                (click)="editExpense(expense)"
+                                                class="rounded-md bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100">
+                                                Edit
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                (click)="postDraft(expense)"
+                                                class="rounded-md bg-green-50 px-3 py-1.5 text-xs font-medium text-green-700 hover:bg-green-100">
+                                                Post
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                (click)="voidExpense(expense)"
+                                                class="rounded-md bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100">
+                                                Void
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                (click)="deleteDraft(expense)"
+                                                class="rounded-md bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100">
+                                                Delete
+                                            </button>
+                                        } @else if (expense.status === 'Posted') {
+                                            <span class="text-xs text-green-700">
+                                                Journal #{{ expense.journalEntryId ?? 'Link unavailable' }}
+                                            </span>
+                                        } @else {
+                                            <span class="text-xs text-gray-400">
+                                                No actions
+                                            </span>
+                                        }
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                        } @empty {
+                            <tr>
+                                <td colspan="8" class="px-4 py-10 text-center text-gray-500">
+                                    @if (searchTerm() || selectedStatus() !== 'All') {
+                                        No expenses match your search or selected filters.
+                                    } @else {
+                                        No expenses have been recorded in this accounting book yet.
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+
+            <div class="border-t border-gray-200 px-5 py-3 text-sm text-gray-500">
+                Showing {{ filteredExpenses().length }} expense records
+            </div>
+
+        </section>
+
+    </div>
+}

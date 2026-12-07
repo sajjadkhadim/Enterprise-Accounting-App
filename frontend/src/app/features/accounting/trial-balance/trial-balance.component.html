@@ -1,0 +1,371 @@
+
+@if (!hasWorkspace()) {
+    <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-amber-800">
+        Please select a company and accounting book to view the Trial Balance.
+    </div>
+} @else {
+<div class="min-h-screen bg-slate-50 p-4 sm:p-6">
+  <div class="mx-auto max-w-7xl space-y-6">
+
+    <!-- Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Trial Balance</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Review account balances and verify that total debits equal total credits.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="exportCsv()"
+        class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg"
+          width="18" height="18" viewBox="0 0 24 24"
+          fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" x2="12" y1="15" y2="3"/>
+        </svg>
+        Export CSV
+      </button>
+    </div>
+
+    <!-- Balance Status -->
+    <div
+      class="flex flex-col gap-3 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between"
+      [class.border-green-200]="isBalanced()"
+      [class.bg-green-50]="isBalanced()"
+      [class.border-red-200]="!isBalanced()"
+      [class.bg-red-50]="!isBalanced()"
+    >
+      <div>
+        <div class="flex items-center gap-2">
+          @if (isBalanced()) {
+            <svg xmlns="http://www.w3.org/2000/svg"
+              width="22" height="22" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"
+              class="text-green-600">
+              <path d="m5 12 4 4L19 6"/>
+            </svg>
+          } @else {
+            <svg xmlns="http://www.w3.org/2000/svg"
+              width="22" height="22" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"
+              class="text-red-600">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="m15 9-6 6"/>
+              <path d="m9 9 6 6"/>
+            </svg>
+          }
+
+          <h2
+            class="text-lg font-bold"
+            [class.text-green-800]="isBalanced()"
+            [class.text-red-800]="!isBalanced()"
+          >
+            {{ isBalanced() ? 'Trial Balance is Balanced' : 'Trial Balance is Not Balanced' }}
+          </h2>
+        </div>
+
+        <p class="mt-1 text-sm text-slate-600">
+          {{ isBalanced()
+            ? 'Total closing debits equal total closing credits.'
+            : 'There is a difference between total closing debits and credits.' }}
+        </p>
+      </div>
+
+      <div class="sm:text-right">
+        <p class="text-xs font-medium uppercase tracking-wide text-slate-500">
+          Difference
+        </p>
+        <p
+          class="mt-1 text-2xl font-bold"
+          [class.text-green-700]="isBalanced()"
+          [class.text-red-700]="!isBalanced()"
+        >
+          {{ difference() | number:'1.2-2' }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Opening Debit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalOpeningDebit() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Opening balances</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Opening Credit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalOpeningCredit() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Opening balances</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Debit Movement</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalDebitMovement() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Posted transactions</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Total Credit Movement</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalCreditMovement() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Posted transactions</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Closing Debit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalDebitBalance() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Closing balances</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p class="text-sm font-medium text-slate-500">Closing Credit</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900">
+          {{ totalCreditBalance() | number:'1.2-2' }}
+        </p>
+        <p class="mt-1 text-xs text-slate-400">Closing balances</p>
+      </div>
+
+    </div>
+
+    <!-- Filters -->
+    <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">
+            Trial Balance Accounts
+          </h2>
+          <p class="text-sm text-slate-500">
+            Account balances as of the selected date.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="text-sm font-medium text-blue-600 hover:text-blue-800"
+        >
+          Clear filters
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            Search Account
+          </label>
+          <input
+            type="text"
+            [ngModel]="searchTerm()"
+            (ngModelChange)="updateSearch($event)"
+            name="searchTerm"
+            placeholder="Search account code or name..."
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+
+        <div>
+          <label class="mb-1.5 block text-sm font-medium text-slate-700">
+            As of Date
+          </label>
+          <input
+            type="date"
+            [ngModel]="asOfDate()"
+            (ngModelChange)="updateAsOfDate($event)"
+            name="asOfDate"
+            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+          />
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Trial Balance Table -->
+    <section class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+
+      <div class="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-800">Trial Balance Report</h2>
+          <p class="text-sm text-slate-500">
+            As of {{ asOfDate() | date:'dd MMM yyyy' }}
+          </p>
+        </div>
+
+        <span class="text-sm text-slate-500">
+          {{ trialBalanceRows().length }} accounts displayed
+        </span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[1150px] text-left text-sm">
+
+          <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th rowspan="2" class="border-b border-slate-200 px-4 py-3 font-semibold">
+                Account
+              </th>
+              <th colspan="2" class="border-b border-slate-200 px-4 py-3 text-center font-semibold">
+                Opening Balance
+              </th>
+              <th colspan="2" class="border-b border-slate-200 px-4 py-3 text-center font-semibold">
+                Period Movement
+              </th>
+              <th colspan="2" class="border-b border-slate-200 px-4 py-3 text-center font-semibold">
+                Closing Balance
+              </th>
+            </tr>
+            <tr>
+              <th class="px-4 py-3 text-right font-semibold">Debit</th>
+              <th class="px-4 py-3 text-right font-semibold">Credit</th>
+              <th class="px-4 py-3 text-right font-semibold">Debit</th>
+              <th class="px-4 py-3 text-right font-semibold">Credit</th>
+              <th class="px-4 py-3 text-right font-semibold">Debit</th>
+              <th class="px-4 py-3 text-right font-semibold">Credit</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+
+            @for (row of trialBalanceRows(); track row.code) {
+              <tr class="transition hover:bg-slate-50">
+
+                <td class="px-4 py-3">
+                  <p class="font-semibold text-slate-800">
+                    {{ row.code }}
+                  </p>
+                  <p class="text-xs text-slate-500">
+                    {{ row.name }}
+                  </p>
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right text-slate-700">
+                  @if (row.openingBalance > 0) {
+                    {{ row.openingBalance | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right text-slate-700">
+                  @if (row.openingBalance < 0) {
+                    {{ -row.openingBalance | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right text-slate-700">
+                  @if (row.debitMovement > 0) {
+                    {{ row.debitMovement | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right text-slate-700">
+                  @if (row.creditMovement > 0) {
+                    {{ row.creditMovement | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-800">
+                  @if (row.debitBalance > 0) {
+                    {{ row.debitBalance | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium text-slate-800">
+                  @if (row.creditBalance > 0) {
+                    {{ row.creditBalance | number:'1.2-2' }}
+                  } @else {
+                    <span class="text-slate-300">—</span>
+                  }
+                </td>
+
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="px-4 py-14 text-center">
+                  <p class="font-medium text-slate-700">
+                    No accounts found
+                  </p>
+                  <p class="mt-1 text-sm text-slate-500">
+                    Try another account search.
+                  </p>
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+          <!-- Totals always include all accounts, not just search results -->
+          <tfoot class="border-t-2 border-slate-300 bg-slate-50">
+            <tr>
+              <td class="px-4 py-4 font-bold text-slate-800">
+                Grand Total
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalOpeningDebit() | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalOpeningCredit() | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalDebitMovement() | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalCreditMovement() | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalDebitBalance() | number:'1.2-2' }}
+              </td>
+
+              <td class="px-4 py-4 text-right font-bold text-slate-900">
+                {{ totalCreditBalance() | number:'1.2-2' }}
+              </td>
+            </tr>
+          </tfoot>
+
+        </table>
+      </div>
+
+      <div class="border-t border-slate-200 bg-white px-5 py-3">
+        <p class="text-xs text-slate-500">
+          Grand totals and the balance verification always include all accounts,
+          regardless of the search filter.
+        </p>
+      </div>
+
+    </section>
+
+  </div>
+</div>
+}
