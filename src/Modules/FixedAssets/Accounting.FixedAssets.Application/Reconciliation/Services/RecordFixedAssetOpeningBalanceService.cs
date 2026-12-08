@@ -2,6 +2,7 @@
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
+using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Entities;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 
@@ -11,15 +12,18 @@ public sealed class RecordFixedAssetOpeningBalanceService
 {
     private readonly IFixedAssetRepository _assetRepository;
     private readonly IFixedAssetCategoryRepository _categoryRepository;
+    private readonly IFixedAssetDepreciationRepository _depreciationRepository;
     private readonly IFixedAssetBalanceHistoryRepository _historyRepository;
 
     public RecordFixedAssetOpeningBalanceService(
         IFixedAssetRepository assetRepository,
         IFixedAssetCategoryRepository categoryRepository,
+        IFixedAssetDepreciationRepository depreciationRepository,
         IFixedAssetBalanceHistoryRepository historyRepository)
     {
         _assetRepository = assetRepository;
         _categoryRepository = categoryRepository;
+        _depreciationRepository = depreciationRepository;
         _historyRepository = historyRepository;
     }
 
@@ -39,7 +43,10 @@ public sealed class RecordFixedAssetOpeningBalanceService
         ValidateDate(effectiveDate);
 
         var asset = await _assetRepository.GetByIdAsync(
-            tenantId, companyId, accountingBookId, assetId,
+            tenantId,
+            companyId,
+            accountingBookId,
+            assetId,
             cancellationToken);
 
         if (asset is null)
@@ -47,9 +54,17 @@ public sealed class RecordFixedAssetOpeningBalanceService
 
         ValidateAcquisitionDate(asset, effectiveDate);
 
-        await EnsureNoHistoryAsync(tenantId, asset.Id, cancellationToken);
+        await EnsureNoHistoryAsync(
+            tenantId,
+            asset.Id,
+            cancellationToken);
 
-        await RecordAsync(asset, tenantId, effectiveDate, cancellationToken);
+        await RecordAsync(
+            asset,
+            tenantId,
+            effectiveDate,
+            cancellationToken);
+
         await _assetRepository.SaveChangesAsync(cancellationToken);
     }
 
@@ -64,7 +79,10 @@ public sealed class RecordFixedAssetOpeningBalanceService
         ValidateDate(effectiveDate);
 
         var assets = await _assetRepository.GetByAccountingBookAsync(
-            tenantId, companyId, accountingBookId, effectiveDate,
+            tenantId,
+            companyId,
+            accountingBookId,
+            effectiveDate,
             cancellationToken);
 
         foreach (var asset in assets)
@@ -74,7 +92,9 @@ public sealed class RecordFixedAssetOpeningBalanceService
             ValidateAcquisitionDate(asset, effectiveDate);
 
             await EnsureNoHistoryAsync(
-                tenantId, asset.Id, cancellationToken);
+                tenantId,
+                asset.Id,
+                cancellationToken);
         }
 
         foreach (var asset in assets)
@@ -82,7 +102,10 @@ public sealed class RecordFixedAssetOpeningBalanceService
             cancellationToken.ThrowIfCancellationRequested();
 
             await RecordAsync(
-                asset, tenantId, effectiveDate, cancellationToken);
+                asset,
+                tenantId,
+                effectiveDate,
+                cancellationToken);
         }
 
         if (assets.Count > 0)
@@ -97,7 +120,10 @@ public sealed class RecordFixedAssetOpeningBalanceService
         CancellationToken cancellationToken)
     {
         var existingHistory = await _historyRepository.GetLatestAsync(
-            tenantId, assetId, DateOnly.MaxValue, cancellationToken);
+            tenantId,
+            assetId,
+            DateOnly.MaxValue,
+            cancellationToken);
 
         if (existingHistory is not null)
         {
@@ -120,8 +146,31 @@ public sealed class RecordFixedAssetOpeningBalanceService
             cancellationToken);
 
         if (category is null)
+        {
             throw new InvalidOperationException(
                 $"Category was not found for asset {asset.AssetCode}.");
+        }
+
+        // Remove depreciation posted after the requested historical date.
+        var depreciationAfterDate =
+            await _depreciationRepository.GetPostedDepreciationTotalAfterDateAsync(
+                tenantId,
+                asset.CompanyId,
+                asset.AccountingBookId,
+                asset.Id,
+                effectiveDate,
+                cancellationToken);
+
+        if (depreciationAfterDate < 0 ||
+            depreciationAfterDate > asset.AccumulatedDepreciation)
+        {
+            throw new InvalidOperationException(
+                $"Cannot calculate historical accumulated depreciation for asset {asset.AssetCode}. " +
+                "The depreciation records do not agree with the current asset balance.");
+        }
+
+        var accumulatedDepreciationAsOfDate =
+            asset.AccumulatedDepreciation - depreciationAfterDate;
 
         var history = new FixedAssetBalanceHistory(
             tenantId,
@@ -134,13 +183,15 @@ public sealed class RecordFixedAssetOpeningBalanceService
             effectiveDate,
             "OpeningBalance",
             asset.AcquisitionCost,
-            asset.AccumulatedDepreciation,
+            accumulatedDepreciationAsOfDate,
             asset.AccumulatedImpairment,
             asset.RevaluationAdjustment,
             null,
             asset.CurrencyCode);
 
-        await _historyRepository.AddAsync(history, cancellationToken);
+        await _historyRepository.AddAsync(
+            history,
+            cancellationToken);
     }
 
     private static void ValidateAcquisitionDate(

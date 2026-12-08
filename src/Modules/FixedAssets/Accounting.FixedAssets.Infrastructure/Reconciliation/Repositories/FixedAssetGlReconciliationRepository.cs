@@ -35,6 +35,17 @@ public sealed class FixedAssetGlReconciliationRepository
     {
         ArgumentNullException.ThrowIfNull(query);
 
+        if (tenantId == Guid.Empty ||
+            companyId == Guid.Empty ||
+            accountingBookId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Tenant, company, and accounting book are required.");
+        }
+
+        if (query.AsOfDate == default)
+            throw new ArgumentException("Reconciliation date is required.");
+
         var book = await _context.Set<AccountingBook>()
             .AsNoTracking()
             .SingleOrDefaultAsync(
@@ -62,8 +73,8 @@ public sealed class FixedAssetGlReconciliationRepository
                     "The selected fixed asset category was not found in this accounting book.");
         }
 
-        // Load all history first. Category filtering must happen only after
-        // selecting the latest snapshot for each asset.
+        // Load history before category filtering so the latest snapshot
+        // determines the category applicable at the reconciliation date.
         var historyRecords = await _context.Set<FixedAssetBalanceHistory>()
             .AsNoTracking()
             .Where(x =>
@@ -84,8 +95,8 @@ public sealed class FixedAssetGlReconciliationRepository
                 .First())
             .ToList();
 
-        // Verify that all assets currently belonging to this book and
-        // acquired by the requested date have historical records.
+        // Verify that current assets acquired by the requested date
+        // have historical snapshots.
         var currentAssetsQuery = _context.Set<FixedAsset>()
             .AsNoTracking()
             .Where(x =>
@@ -119,7 +130,6 @@ public sealed class FixedAssetGlReconciliationRepository
                 "Historical reconciliation requires opening balance snapshots or a history backfill.");
         }
 
-        // Apply category filter to each asset's latest snapshot.
         if (query.CategoryId.HasValue)
         {
             latestSnapshots = latestSnapshots
@@ -127,12 +137,13 @@ public sealed class FixedAssetGlReconciliationRepository
                 .ToList();
         }
 
+        // Build account mappings from historical snapshots.
         var accountTypes = new Dictionary<Guid, string>();
 
         foreach (var snapshot in latestSnapshots)
         {
-            if (snapshot.AssetAccountId == Guid.Empty
-                || snapshot.AccumulatedDepreciationAccountId == Guid.Empty)
+            if (snapshot.AssetAccountId == Guid.Empty ||
+                snapshot.AccumulatedDepreciationAccountId == Guid.Empty)
             {
                 throw new InvalidOperationException(
                     $"Fixed asset {snapshot.FixedAssetId} has invalid historical account mappings.");
@@ -198,15 +209,40 @@ public sealed class FixedAssetGlReconciliationRepository
                 snapshot.AccumulatedDepreciation;
         }
 
-        var accounts = await _context.Set<Account>()
-            .AsNoTracking()
-            .Where(x =>
-                x.TenantId == tenantId
-                && accountIds.Contains(x.Id))
-            .ToListAsync(cancellationToken);
+        // Validate historical account ownership through chart and book.
+        // Do not require current active/posting status: historical accounts
+        // may legitimately have been deactivated after the snapshot.
+        var accounts = await (
+            from account in _context.Set<Account>().AsNoTracking()
+            join chart in _context.Set<ChartOfAccounts>().AsNoTracking()
+                on account.ChartOfAccountsId equals chart.Id
+            join accountingBook in _context.Set<AccountingBook>().AsNoTracking()
+                on chart.AccountingBookId equals accountingBook.Id
+            where
+                account.TenantId == tenantId
+                && accountIds.Contains(account.Id)
+                && chart.TenantId == tenantId
+                && chart.AccountingBookId == accountingBookId
+                && accountingBook.TenantId == tenantId
+                && accountingBook.Id == accountingBookId
+                && accountingBook.CompanyId == companyId
+            select account
+        ).ToListAsync(cancellationToken);
 
         var accountLookup = accounts.ToDictionary(x => x.Id);
 
+        var invalidAccountIds = accountIds
+            .Where(id => !accountLookup.ContainsKey(id))
+            .ToList();
+
+        if (invalidAccountIds.Count > 0)
+        {
+            throw new InvalidOperationException(
+                $"{invalidAccountIds.Count} historical fixed asset account mapping(s) " +
+                "do not belong to this tenant, company, and accounting book.");
+        }
+
+        // Load posted and reversed journals for the accounting book.
         var journals = await _context.Set<JournalEntry>()
             .AsNoTracking()
             .Include(x => x.Lines)
@@ -227,8 +263,12 @@ public sealed class FixedAssetGlReconciliationRepository
         {
             foreach (var line in journal.Lines)
             {
-                if (!accountTypes.TryGetValue(line.AccountId, out var accountType))
+                if (!accountTypes.TryGetValue(
+                        line.AccountId,
+                        out var accountType))
+                {
                     continue;
+                }
 
                 var currencyCode = line.Debit.Amount > 0
                     ? line.Debit.CurrencyCode
@@ -259,15 +299,13 @@ public sealed class FixedAssetGlReconciliationRepository
 
         foreach (var accountId in accountIds.OrderBy(x => x))
         {
-            if (!accountLookup.TryGetValue(accountId, out var account))
-            {
-                throw new InvalidOperationException(
-                    $"Mapped fixed asset account {accountId} was not found.");
-            }
+            var account = accountLookup[accountId];
 
             var subledgerBalance = subledgerBalances[accountId];
             var glBalance = glBalances[accountId];
-            var difference = decimal.Round(subledgerBalance - glBalance, 2);
+            var difference = decimal.Round(
+                subledgerBalance - glBalance,
+                2);
 
             lines.Add(new FixedAssetGlReconciliationLineResponse(
                 accountId,

@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Accounting.FixedAssets.Infrastructure.Repositories;
 
-public sealed class FixedAssetRegisterRepository : IFixedAssetRegisterRepository
+public sealed class FixedAssetRegisterRepository
+    : IFixedAssetRegisterRepository
 {
     private readonly AppDbContext _context;
 
@@ -38,14 +39,36 @@ public sealed class FixedAssetRegisterRepository : IFixedAssetRegisterRepository
             assets = assets.Where(x =>
                 x.AssetCode.Contains(search) ||
                 x.Name.Contains(search) ||
-                (x.SerialNumber != null && x.SerialNumber.Contains(search)));
+                (x.SerialNumber != null &&
+                 x.SerialNumber.Contains(search)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.SerialNumber))
+        {
+            var serialNumber = query.SerialNumber.Trim();
+
+            assets = assets.Where(x =>
+                x.SerialNumber != null &&
+                x.SerialNumber.Contains(serialNumber));
         }
 
         if (query.CategoryId.HasValue)
-            assets = assets.Where(x => x.CategoryId == query.CategoryId.Value);
+            assets = assets.Where(x =>
+                x.CategoryId == query.CategoryId.Value);
 
         if (query.Status.HasValue)
-            assets = assets.Where(x => (int)x.Status == query.Status.Value);
+            assets = assets.Where(x =>
+                (int)x.Status == query.Status.Value);
+
+        if (query.DepreciationMethod.HasValue)
+            assets = assets.Where(x =>
+                (int)x.DepreciationMethod ==
+                query.DepreciationMethod.Value);
+
+        if (query.AcquisitionType.HasValue)
+            assets = assets.Where(x =>
+                (int)x.AcquisitionType ==
+                query.AcquisitionType.Value);
 
         if (query.AcquisitionDateFrom.HasValue)
             assets = assets.Where(x =>
@@ -57,11 +80,60 @@ public sealed class FixedAssetRegisterRepository : IFixedAssetRegisterRepository
 
         var totalCount = await assets.CountAsync(cancellationToken);
 
+        var descending = string.Equals(
+            query.SortDirection,
+            "DESC",
+            StringComparison.OrdinalIgnoreCase);
+
+        var sortBy = query.SortBy.Trim().ToLowerInvariant();
+
+        IOrderedQueryable<FixedAsset> orderedAssets =
+            sortBy switch
+            {
+                "assetcode" => descending
+                    ? assets.OrderByDescending(x => x.AssetCode)
+                    : assets.OrderBy(x => x.AssetCode),
+
+                "name" => descending
+                    ? assets.OrderByDescending(x => x.Name)
+                    : assets.OrderBy(x => x.Name),
+
+                "acquisitiondate" => descending
+                    ? assets.OrderByDescending(x => x.AcquisitionDate)
+                    : assets.OrderBy(x => x.AcquisitionDate),
+
+                "acquisitioncost" => descending
+                    ? assets.OrderByDescending(x => x.AcquisitionCost)
+                    : assets.OrderBy(x => x.AcquisitionCost),
+
+                "accumulateddepreciation" => descending
+                    ? assets.OrderByDescending(
+                        x => x.AccumulatedDepreciation)
+                    : assets.OrderBy(
+                        x => x.AccumulatedDepreciation),
+
+                "netbookvalue" => descending
+                    ? assets.OrderByDescending(
+                        x => x.AcquisitionCost
+                           - x.AccumulatedDepreciation
+                           - x.AccumulatedImpairment
+                           + x.RevaluationAdjustment)
+                    : assets.OrderBy(
+                        x => x.AcquisitionCost
+                           - x.AccumulatedDepreciation
+                           - x.AccumulatedImpairment
+                           + x.RevaluationAdjustment),
+
+                _ => assets.OrderBy(x => x.AssetCode)
+            };
+
+        orderedAssets = orderedAssets.ThenBy(x => x.Id);
+
         var pageItems = await (
-            from asset in assets
-            join category in _context.Set<FixedAssetCategory>().AsNoTracking()
+            from asset in orderedAssets
+            join category in _context.Set<FixedAssetCategory>()
+                    .AsNoTracking()
                 on asset.CategoryId equals category.Id
-            orderby asset.AssetCode
             select new FixedAssetRegisterItemResponse(
                 asset.Id,
                 asset.CategoryId,
@@ -85,7 +157,8 @@ public sealed class FixedAssetRegisterRepository : IFixedAssetRegisterRepository
 
         var totalPages = totalCount == 0
             ? 0
-            : (int)Math.Ceiling(totalCount / (double)query.PageSize);
+            : (int)Math.Ceiling(
+                totalCount / (double)query.PageSize);
 
         return new FixedAssetRegisterResponse(
             pageItems,

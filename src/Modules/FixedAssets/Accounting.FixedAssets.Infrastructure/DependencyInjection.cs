@@ -40,7 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetDisposalRepository, FixedAssetDisposalRepository>();
         services.AddScoped<IFixedAssetDisposalSettingsRepository, FixedAssetDisposalSettingsRepository>();
         services.AddScoped<IFixedAssetDisposalAccountValidator, FixedAssetDisposalAccountValidator>();
-        
+
         services.AddScoped<IFixedAssetTransferRepository, FixedAssetTransferRepository>();
         services.AddScoped<IFixedAssetTransferAccountingBookRepository, FixedAssetTransferAccountingBookRepository>();
         services.AddScoped<IFixedAssetIntercompanySettingsRepository, FixedAssetIntercompanySettingsRepository>();
@@ -58,7 +58,9 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetPeriodCloseRepository, FixedAssetPeriodCloseRepository>();
         services.AddScoped<IFixedAssetGlReconciliationRepository, FixedAssetGlReconciliationRepository>();
         services.AddScoped<IFixedAssetBalanceHistoryRepository, FixedAssetBalanceHistoryRepository>();
-
+        services.AddScoped<IFixedAssetDepreciationVarianceRepository, FixedAssetDepreciationVarianceRepository>();
+        services.AddScoped<IFixedAssetDepreciationVarianceSettingsRepository, FixedAssetDepreciationVarianceSettingsRepository>();
+        
         return services;
     }
 }

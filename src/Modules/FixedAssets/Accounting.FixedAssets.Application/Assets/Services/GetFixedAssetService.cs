@@ -28,7 +28,8 @@ public sealed class GetFixedAssetService
             cancellationToken);
 
         if (asset is null)
-            throw new InvalidOperationException("Fixed asset was not found.");
+            throw new InvalidOperationException(
+                "Fixed asset was not found.");
 
         return new FixedAssetResponse(
             asset.Id,
@@ -52,6 +53,11 @@ public sealed class GetFixedAssetService
             asset.ProductionUnitOfMeasure,
             asset.Status,
             asset.CreatedAtUtc,
-            asset.UpdatedAtUtc ?? asset.CreatedAtUtc);
+            asset.UpdatedAtUtc ?? asset.CreatedAtUtc,
+            asset.AcquisitionJournalEntryId,
+            asset.AccumulatedImpairment,
+            asset.RevaluationAdjustment,
+            asset.RevaluationSurplusBalance,
+            asset.DepreciableAmount);
     }
 }

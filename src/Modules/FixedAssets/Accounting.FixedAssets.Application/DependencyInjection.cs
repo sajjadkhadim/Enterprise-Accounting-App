@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetDashboardService>();
         services.AddScoped<IFixedAssetAcquisitionService, CreateFixedAssetAcquisitionService>();
         services.AddScoped<PostFixedAssetAcquisitionService>();
+        services.AddScoped<GetFixedAssetMovementHistoryService>();
 
         // Budgets
         services.AddScoped<CreateFixedAssetBudgetService>();
@@ -60,7 +61,13 @@ public static class DependencyInjection
         services.AddScoped<ReverseFixedAssetDepreciationService>();
         services.AddScoped<CalculateFixedAssetDepreciationService>();
         services.AddScoped<FixedAssetDepreciationCalculator>();
-
+        services.AddScoped<ForecastFixedAssetDepreciationService>();
+        services.AddScoped<GetFixedAssetDepreciationVarianceService>();
+        services.AddScoped<ExportFixedAssetDepreciationVarianceService>();
+        services.AddScoped<ExportFixedAssetDepreciationVariancePdfService>();
+        services.AddScoped<UpdateFixedAssetDepreciationVarianceSettingsService>();
+        services.AddScoped<GetFixedAssetDepreciationVarianceSettingsService>();
+        
         // Disposal
         services.AddScoped<CreateFixedAssetDisposalService>();
         services.AddScoped<GetFixedAssetDisposalService>();
@@ -76,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetGlReconciliationService>();
         services.AddScoped<RecordFixedAssetBalanceHistoryService>();
         services.AddScoped<RecordFixedAssetOpeningBalanceService>();
+        services.AddScoped<CorrectFixedAssetOpeningBalanceHistoryService>();
 
         // Transfers
         services.AddScoped<CreateFixedAssetTransferService>();

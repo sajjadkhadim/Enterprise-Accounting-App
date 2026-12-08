@@ -26,4 +26,9 @@ public sealed record FixedAssetResponse(
     string? ProductionUnitOfMeasure,
     FixedAssetStatus Status,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    Guid? AcquisitionJournalEntryId = null,
+    decimal AccumulatedImpairment = 0,
+    decimal RevaluationAdjustment = 0,
+    decimal RevaluationSurplusBalance = 0,
+    decimal DepreciableAmount = 0);

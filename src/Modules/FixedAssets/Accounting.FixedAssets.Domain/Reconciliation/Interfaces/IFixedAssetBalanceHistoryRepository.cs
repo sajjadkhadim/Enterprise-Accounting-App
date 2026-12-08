@@ -21,4 +21,11 @@ public interface IFixedAssetBalanceHistoryRepository
         Guid accountingBookId,
         DateOnly asOfDate,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<FixedAssetBalanceHistory>> GetByAssetAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        CancellationToken cancellationToken = default);
 }

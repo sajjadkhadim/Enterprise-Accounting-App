@@ -8,4 +8,9 @@ public sealed record FixedAssetRegisterQuery(
     Guid? CategoryId = null,
     int? Status = null,
     DateOnly? AcquisitionDateFrom = null,
-    DateOnly? AcquisitionDateTo = null);
+    DateOnly? AcquisitionDateTo = null,
+    int? DepreciationMethod = null,
+    int? AcquisitionType = null,
+    string? SerialNumber = null,
+    string SortBy = "AssetCode",
+    string SortDirection = "ASC");

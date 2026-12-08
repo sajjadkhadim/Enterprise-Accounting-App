@@ -46,7 +46,8 @@ public sealed class ReverseJournalEntryService
             originalJournalEntryId,
             tenantId,
             userId,
-            reversalJournalNumber);
+            reversalJournalNumber,
+            reversalDate);
 
         return await _unitOfWork.ExecuteInTransactionAsync(
             ct => ExecuteWithinTransactionAsync(
@@ -71,7 +72,8 @@ public sealed class ReverseJournalEntryService
             originalJournalEntryId,
             tenantId,
             userId,
-            reversalJournalNumber);
+            reversalJournalNumber,
+            reversalDate);
 
         var original = await _journalRepository.GetByIdAsync(
             originalJournalEntryId,
@@ -84,6 +86,14 @@ public sealed class ReverseJournalEntryService
         if (original.Status != JournalStatus.Posted)
             throw new InvalidOperationException(
                 "Only posted journals can be reversed.");
+
+        // A reversal must never be dated before its original journal.
+        if (reversalDate < original.JournalDate)
+        {
+            throw new InvalidOperationException(
+                $"Reversal date ({reversalDate}) cannot be earlier than " +
+                $"the original journal date ({original.JournalDate}).");
+        }
 
         if (await _journalRepository.ExistsReversalAsync(
                 original.Id,
@@ -215,7 +225,8 @@ public sealed class ReverseJournalEntryService
         Guid originalJournalEntryId,
         Guid tenantId,
         Guid userId,
-        string reversalJournalNumber)
+        string reversalJournalNumber,
+        DateOnly reversalDate)
     {
         if (originalJournalEntryId == Guid.Empty)
             throw new ArgumentException("Original journal ID is required.");
@@ -228,5 +239,8 @@ public sealed class ReverseJournalEntryService
 
         if (string.IsNullOrWhiteSpace(reversalJournalNumber))
             throw new ArgumentException("Reversal journal number is required.");
+
+        if (reversalDate == default)
+            throw new ArgumentException("Reversal date is required.");
     }
 }

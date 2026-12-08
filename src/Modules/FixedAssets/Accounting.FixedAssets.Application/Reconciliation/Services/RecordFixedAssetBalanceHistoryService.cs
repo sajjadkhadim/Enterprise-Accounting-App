@@ -54,8 +54,8 @@ public sealed class RecordFixedAssetBalanceHistoryService
         var history = new FixedAssetBalanceHistory(
             tenantId,
             asset.Id,
-            asset.CompanyId,
-            asset.AccountingBookId,
+            companyId,
+            accountingBookId,
             asset.CategoryId,
             category.AssetAccountId,
             category.AccumulatedDepreciationAccountId,
@@ -68,6 +68,8 @@ public sealed class RecordFixedAssetBalanceHistoryService
             journalEntryId,
             asset.CurrencyCode);
 
-        await _historyRepository.AddAsync(history, cancellationToken);
+        await _historyRepository.AddAsync(
+            history,
+            cancellationToken);
     }
 }

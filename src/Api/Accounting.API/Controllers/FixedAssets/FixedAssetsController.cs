@@ -1,3 +1,4 @@
+
 using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Assets.DTOs;
@@ -16,6 +17,7 @@ public sealed class FixedAssetsController : ControllerBase
     private readonly GetFixedAssetService _getService;
     private readonly CapitalizeFixedAssetService _capitalizeService;
     private readonly PostFixedAssetAcquisitionService _postAcquisitionService;
+    private readonly GetFixedAssetMovementHistoryService _movementHistoryService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -24,6 +26,7 @@ public sealed class FixedAssetsController : ControllerBase
         GetFixedAssetService getService,
         CapitalizeFixedAssetService capitalizeService,
         PostFixedAssetAcquisitionService postAcquisitionService,
+        GetFixedAssetMovementHistoryService movementHistoryService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
@@ -31,6 +34,7 @@ public sealed class FixedAssetsController : ControllerBase
         _getService = getService;
         _capitalizeService = capitalizeService;
         _postAcquisitionService = postAcquisitionService;
+        _movementHistoryService = movementHistoryService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -94,6 +98,31 @@ public sealed class FixedAssetsController : ControllerBase
         }
     }
 
+    [HttpGet("{accountingBookId:guid}/{assetId:guid}/movements")]
+    public async Task<IActionResult> GetMovementHistory(
+        Guid accountingBookId,
+        Guid assetId,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        try
+        {
+            var result = await _movementHistoryService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                assetId,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
 
     [HttpPost("{accountingBookId:guid}/{assetId:guid}/capitalize")]
     public async Task<IActionResult> Capitalize(
@@ -143,5 +172,4 @@ public sealed class FixedAssetsController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
-
 }

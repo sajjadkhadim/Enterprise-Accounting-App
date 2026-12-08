@@ -15,17 +15,20 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
 {
     private readonly GetFixedAssetGlReconciliationService _service;
     private readonly RecordFixedAssetOpeningBalanceService _recordOpeningBalanceService;
+    private readonly CorrectFixedAssetOpeningBalanceHistoryService _correctionService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
     public FixedAssetGlReconciliationController(
         GetFixedAssetGlReconciliationService service,
         RecordFixedAssetOpeningBalanceService recordOpeningBalanceService,
+        CorrectFixedAssetOpeningBalanceHistoryService correctionService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _service = service;
         _recordOpeningBalanceService = recordOpeningBalanceService;
+        _correctionService = correctionService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -41,13 +44,10 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
             return BadRequest("A tenant and company must be selected.");
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
         if (!Guid.TryParse(userIdClaim, out _))
             return Unauthorized();
 
-        var query = new FixedAssetGlReconciliationQuery(
-            asOfDate,
-            categoryId);
+        var query = new FixedAssetGlReconciliationQuery(asOfDate, categoryId);
 
         try
         {
@@ -72,15 +72,14 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
 
     [HttpPost("{accountingBookId:guid}/opening-balance")]
     public async Task<IActionResult> RecordOpeningBalance(
-    Guid accountingBookId,
-    [FromBody] RecordFixedAssetOpeningBalanceRequest request,
-    CancellationToken cancellationToken)
+        Guid accountingBookId,
+        [FromBody] RecordFixedAssetOpeningBalanceRequest request,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return BadRequest("A tenant and company must be selected.");
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
         if (!Guid.TryParse(userIdClaim, out _))
             return Unauthorized();
 
@@ -100,15 +99,14 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
 
     [HttpPost("{accountingBookId:guid}/opening-balances")]
     public async Task<IActionResult> RecordBookOpeningBalances(
-    Guid accountingBookId,
-    [FromBody] RecordFixedAssetBookOpeningBalancesRequest request,
-    CancellationToken cancellationToken)
+        Guid accountingBookId,
+        [FromBody] RecordFixedAssetBookOpeningBalancesRequest request,
+        CancellationToken cancellationToken)
     {
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return BadRequest("A tenant and company must be selected.");
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
         if (!Guid.TryParse(userIdClaim, out _))
             return Unauthorized();
 
@@ -125,5 +123,43 @@ public sealed class FixedAssetGlReconciliationController : ControllerBase
             message = "Opening balances processed successfully.",
             recordedCount
         });
+    }
+
+    [HttpPost("{accountingBookId:guid}/opening-balance-corrections")]
+    public async Task<IActionResult> CorrectOpeningBalanceHistory(
+        Guid accountingBookId,
+        [FromQuery] DateOnly effectiveDate,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!Guid.TryParse(userIdClaim, out _))
+            return Unauthorized();
+
+        try
+        {
+            var correctedCount = await _correctionService.ExecuteAsync(
+                _tenantContext.TenantId!.Value,
+                _companyContext.CompanyId!.Value,
+                accountingBookId,
+                effectiveDate,
+                cancellationToken);
+
+            return Ok(new
+            {
+                message = "Opening balance history correction completed.",
+                correctedCount
+            });
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { error = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return Conflict(new { error = exception.Message });
+        }
     }
 }
