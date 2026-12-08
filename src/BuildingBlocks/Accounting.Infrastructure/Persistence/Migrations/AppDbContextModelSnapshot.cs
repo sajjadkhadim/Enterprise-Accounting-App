@@ -3464,6 +3464,63 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Depreciation.Entities.FixedAssetDepreciationVarianceSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<decimal>("CriticalThresholdAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("critical_threshold_amount");
+
+                    b.Property<decimal>("CriticalThresholdPercentage")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("critical_threshold_percentage");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<decimal>("WarningThresholdAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("warning_threshold_amount");
+
+                    b.Property<decimal>("WarningThresholdPercentage")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("warning_threshold_percentage");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_depreciation_variance_settings");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fixed_asset_depreciation_variance_settings_scope");
+
+                    b.ToTable("fixed_asset_depreciation_variance_settings", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Disposal.Entities.FixedAssetDisposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3634,6 +3691,229 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_fixed_asset_disposal_settings_tenant_id_company_id_accounti");
 
                     b.ToTable("fixed_asset_disposal_settings", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_by_user_id");
+
+                    b.Property<DateOnly?>("CompletionDate")
+                        .HasColumnType("date")
+                        .HasColumnName("completion_date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateOnly>("VerificationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("verification_date");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_physical_verifications");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "ReferenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fixed_asset_physical_verifications_reference");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_physical_verifications_status");
+
+                    b.ToTable("fixed_asset_physical_verifications", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerificationAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("new_value");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<string>("PreviousValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("previous_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("VerificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_id");
+
+                    b.Property<Guid?>("VerificationItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_item_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_physical_verification_audit_logs");
+
+                    b.HasIndex("TenantId", "VerificationItemId")
+                        .HasDatabaseName("ix_fixed_asset_physical_verification_audit_logs_tenant_id_veri");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "VerificationId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_physical_verification_audit_logs_tenant_id_comp");
+
+                    b.ToTable("fixed_asset_physical_verification_audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerificationItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActualLocation")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("actual_location");
+
+                    b.Property<string>("AssetCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("asset_code");
+
+                    b.Property<string>("AssetName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("asset_name");
+
+                    b.Property<string>("ConditionNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("condition_notes");
+
+                    b.Property<string>("ExpectedLocation")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)")
+                        .HasColumnName("expected_location");
+
+                    b.Property<Guid?>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<int>("Result")
+                        .HasColumnType("integer")
+                        .HasColumnName("result");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("VerificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_id");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("verification_notes");
+
+                    b.Property<DateTime?>("VerifiedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at_utc");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verified_by_user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_physical_verification_items");
+
+                    b.HasIndex("VerificationId")
+                        .HasDatabaseName("ix_fixed_asset_physical_verification_items_verification_id");
+
+                    b.HasIndex("TenantId", "VerificationId", "FixedAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_fixed_asset_physical_verification_items_asset")
+                        .HasFilter("fixed_asset_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VerificationId", "Result")
+                        .HasDatabaseName("ix_fixed_asset_physical_verification_items_result");
+
+                    b.ToTable("fixed_asset_physical_verification_items", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Reconciliation.Entities.FixedAssetBalanceHistory", b =>
@@ -5227,6 +5507,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_disposals_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerificationItem", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerification", null)
+                        .WithMany()
+                        .HasForeignKey("VerificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_physical_verification_items_fixed_asset_physica");
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetIntercompanySettings", b =>

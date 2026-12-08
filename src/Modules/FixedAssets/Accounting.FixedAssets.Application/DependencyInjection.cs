@@ -5,6 +5,7 @@ using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
+using Accounting.FixedAssets.Application.PhysicalVerification.Services;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
 using Accounting.FixedAssets.Application.Revaluations.Interfaces;
 using Accounting.FixedAssets.Application.Revaluations.Services;
@@ -67,7 +68,7 @@ public static class DependencyInjection
         services.AddScoped<ExportFixedAssetDepreciationVariancePdfService>();
         services.AddScoped<UpdateFixedAssetDepreciationVarianceSettingsService>();
         services.AddScoped<GetFixedAssetDepreciationVarianceSettingsService>();
-        
+
         // Disposal
         services.AddScoped<CreateFixedAssetDisposalService>();
         services.AddScoped<GetFixedAssetDisposalService>();
@@ -78,6 +79,15 @@ public static class DependencyInjection
 
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();
+
+        // PhysicalVerification
+        services.AddScoped<CreateFixedAssetPhysicalVerificationService>();
+        services.AddScoped<StartFixedAssetPhysicalVerificationService>();
+        services.AddScoped<RecordFixedAssetPhysicalVerificationService>();
+        services.AddScoped<SubmitFixedAssetPhysicalVerificationForReviewService>();
+        services.AddScoped<CompleteFixedAssetPhysicalVerificationService>();
+        services.AddScoped<GetFixedAssetPhysicalVerificationAuditHistoryService>();
+        services.AddScoped<GetFixedAssetPhysicalVerificationReportService>();
 
         // Reconciliation
         services.AddScoped<GetFixedAssetGlReconciliationService>();

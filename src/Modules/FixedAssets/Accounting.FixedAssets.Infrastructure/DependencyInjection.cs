@@ -9,6 +9,7 @@ using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
@@ -19,6 +20,7 @@ using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
+using Accounting.FixedAssets.Infrastructure.PhysicalVerification.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
 using Accounting.FixedAssets.Infrastructure.Revaluations.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
@@ -60,7 +62,11 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetBalanceHistoryRepository, FixedAssetBalanceHistoryRepository>();
         services.AddScoped<IFixedAssetDepreciationVarianceRepository, FixedAssetDepreciationVarianceRepository>();
         services.AddScoped<IFixedAssetDepreciationVarianceSettingsRepository, FixedAssetDepreciationVarianceSettingsRepository>();
-        
+
+        services.AddScoped<IFixedAssetPhysicalVerificationRepository, FixedAssetPhysicalVerificationRepository>();
+        services.AddScoped<IFixedAssetPhysicalVerificationItemRepository, FixedAssetPhysicalVerificationItemRepository>();
+        services.AddScoped<IFixedAssetPhysicalVerificationAuditLogRepository, FixedAssetPhysicalVerificationAuditLogRepository>();
+
         return services;
     }
 }

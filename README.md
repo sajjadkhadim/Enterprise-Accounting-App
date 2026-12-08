@@ -2258,8 +2258,6 @@ Done, tested with different users
 +\text{Revaluation Adjustment}
 \]
 
-## Physical verification.
-
 curl -X 'POST' \
   'http://localhost:5030/api/fixed-assets?accountingBookId=03b220c6-7e93-4bc7-a7eb-9d8c98063a47' \
   -H 'accept: */*' \
@@ -2308,7 +2306,299 @@ curl -X 'POST' \
   "updatedAtUtc": "2026-12-04T09:45:02.4166904Z"
 }
 
+## Physical verification.
 
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "referenceNumber": "PV-2026-001",
+  "name": "Annual Fixed Asset Physical Verification 2026",
+  "description": "Annual physical verification of registered fixed assets.",
+  "verificationDate": "2026-12-08"
+}'
+
+{
+  "id": "13873206-d8b1-4282-93ed-84711d91901a",
+  "companyId": "f5748c06-d9a8-48ab-97bd-0b22d2718ef0",
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "referenceNumber": "PV-2026-001",
+  "name": "Annual Fixed Asset Physical Verification 2026",
+  "description": "Annual physical verification of registered fixed assets.",
+  "verificationDate": "2026-12-08",
+  "completionDate": null,
+  "status": 1,
+  "createdByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "completedByUserId": null,
+  "createdAtUtc": "2026-12-08T15:24:55.2281226Z",
+  "completedAtUtc": null
+}
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/start' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+
+{
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "registeredAssetsAdded": 3,
+  "message": "Physical verification campaign started successfully."
+}
+
+curl -X 'GET' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/report' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+
+  {
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "referenceNumber": "PV-2026-001",
+  "campaignName": "Annual Fixed Asset Physical Verification 2026",
+  "verificationDate": "2026-12-08",
+  "completionDate": null,
+  "status": 2,
+  "totalRegisteredAssets": 3,
+  "totalItems": 3,
+  "verifiedAssets": 3,
+  "missingAssets": 0,
+  "damagedAssets": 0,
+  "locationMismatchAssets": 0,
+  "pendingInspectionAssets": 0,
+  "unregisteredAssets": 0,
+  "outstandingDiscrepancies": 0,
+  "completionPercentage": 100,
+  "items": [
+    {
+      "id": "b3066fd7-0279-45ef-b3bb-0ec997effc6f",
+      "fixedAssetId": "d090b2b1-880d-489e-84b0-9867ba66134e",
+      "assetCode": "FA-DDB-TEST-001",
+      "assetName": "Declining Balance Test Asset",
+      "expectedLocation": null,
+      "actualLocation": "Main Office - Floor 2",
+      "result": 1,
+      "conditionNotes": "Good condition. No visible damage.",
+      "verificationNotes": "Asset code and description match the register.",
+      "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+      "verifiedAtUtc": "2026-12-08T15:31:29.769111Z"
+    },
+    {
+      "id": "1c1bbd49-b4d4-4c67-999c-577ea1caadac",
+      "fixedAssetId": "01370d18-649a-4c2a-bc74-829091f9b040",
+      "assetCode": "FA-TRANSFER-TEST-002",
+      "assetName": "Intercompany Transfer Test Asset 002",
+      "expectedLocation": null,
+      "actualLocation": "Main Office - Floor 1",
+      "result": 1,
+      "conditionNotes": "Good condition. No visible damage.",
+      "verificationNotes": "Asset identification matches the register.",
+      "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+      "verifiedAtUtc": "2026-12-08T15:32:21.339778Z"
+    },
+    {
+      "id": "8f555769-c9dd-4b95-ba41-3eee6c2f30eb",
+      "fixedAssetId": "d6b0ba94-684e-4218-be05-0462df580600",
+      "assetCode": "FA-UP-TEST-001",
+      "assetName": "Production Machine Test",
+      "expectedLocation": null,
+      "actualLocation": "Production Area",
+      "result": 1,
+      "conditionNotes": "Good operating condition.",
+      "verificationNotes": "Physical asset and identification details match the register.",
+      "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+      "verifiedAtUtc": "2026-12-08T15:33:04.435771Z"
+    }
+  ]
+}
+
+### Inspect one by one all three items
+
+{
+  "result": 1,
+  "actualLocation": "Main Office - Floor 2",
+  "conditionNotes": "Good condition. No visible damage.",
+  "verificationNotes": "Asset code and description match the register."
+}
+{
+  "id": "b3066fd7-0279-45ef-b3bb-0ec997effc6f",
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "fixedAssetId": "d090b2b1-880d-489e-84b0-9867ba66134e",
+  "assetCode": "FA-DDB-TEST-001",
+  "assetName": "Declining Balance Test Asset",
+  "expectedLocation": null,
+  "actualLocation": "Main Office - Floor 2",
+  "result": 1,
+  "conditionNotes": "Good condition. No visible damage.",
+  "verificationNotes": "Asset code and description match the register.",
+  "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "verifiedAtUtc": "2026-12-08T15:31:29.7691116Z"
+}
+
+{
+  "result": 1,
+  "actualLocation": "Main Office - Floor 1",
+  "conditionNotes": "Good condition. No visible damage.",
+  "verificationNotes": "Asset identification matches the register."
+}
+{
+  "id": "1c1bbd49-b4d4-4c67-999c-577ea1caadac",
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "fixedAssetId": "01370d18-649a-4c2a-bc74-829091f9b040",
+  "assetCode": "FA-TRANSFER-TEST-002",
+  "assetName": "Intercompany Transfer Test Asset 002",
+  "expectedLocation": null,
+  "actualLocation": "Main Office - Floor 1",
+  "result": 1,
+  "conditionNotes": "Good condition. No visible damage.",
+  "verificationNotes": "Asset identification matches the register.",
+  "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "verifiedAtUtc": "2026-12-08T15:32:21.3397785Z"
+}
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/items/8f555769-c9dd-4b95-ba41-3eee6c2f30eb/inspect' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "result": 1,
+  "actualLocation": "Production Area",
+  "conditionNotes": "Good operating condition.",
+  "verificationNotes": "Physical asset and identification details match the register."
+}'
+{
+  "id": "8f555769-c9dd-4b95-ba41-3eee6c2f30eb",
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "fixedAssetId": "d6b0ba94-684e-4218-be05-0462df580600",
+  "assetCode": "FA-UP-TEST-001",
+  "assetName": "Production Machine Test",
+  "expectedLocation": null,
+  "actualLocation": "Production Area",
+  "result": 1,
+  "conditionNotes": "Good operating condition.",
+  "verificationNotes": "Physical asset and identification details match the register.",
+  "verifiedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+  "verifiedAtUtc": "2026-12-08T15:33:04.4357717Z"
+}
+
+### Submit
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/submit-for-review' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+
+{
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "submittedItems": 3,
+  "message": "Physical verification submitted for review."
+}
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/complete' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+
+  {
+  "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+  "status": 4,
+  "message": "Physical verification campaign completed successfully."
+}
+
+curl -X 'GET' \
+  'http://localhost:5030/api/fixed-assets/physical-verifications/a58e9953-c92c-4678-bcfd-d427aac0f775/13873206-d8b1-4282-93ed-84711d91901a/audit-history' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+
+  [
+  {
+    "id": "4067fbbf-9939-4b62-932b-d3a600f7b189",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": null,
+    "action": 1,
+    "previousValue": null,
+    "newValue": "Draft",
+    "description": "Physical verification campaign created.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:24:55.29858Z"
+  },
+  {
+    "id": "ee539f3a-4f86-41d0-974a-a1ed2a4968e4",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": null,
+    "action": 2,
+    "previousValue": "Draft",
+    "newValue": "InProgress",
+    "description": "Campaign started with 3 registered assets.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:26:48.828726Z"
+  },
+  {
+    "id": "fd2ef1e4-a6ad-4f72-bf97-27b1f6848096",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": "b3066fd7-0279-45ef-b3bb-0ec997effc6f",
+    "action": 3,
+    "previousValue": "Result=PendingInspection; ActualLocation=; ConditionNotes=; VerificationNotes=",
+    "newValue": "Result=Verified; ActualLocation=Main Office - Floor 2; ConditionNotes=Good condition. No visible damage.; VerificationNotes=Asset code and description match the register.",
+    "description": "Inspection recorded for asset FA-DDB-TEST-001.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:31:29.76917Z"
+  },
+  {
+    "id": "7ba4ceec-7e36-4287-bd27-4ea4f60b2822",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": "1c1bbd49-b4d4-4c67-999c-577ea1caadac",
+    "action": 3,
+    "previousValue": "Result=PendingInspection; ActualLocation=; ConditionNotes=; VerificationNotes=",
+    "newValue": "Result=Verified; ActualLocation=Main Office - Floor 1; ConditionNotes=Good condition. No visible damage.; VerificationNotes=Asset identification matches the register.",
+    "description": "Inspection recorded for asset FA-TRANSFER-TEST-002.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:32:21.339784Z"
+  },
+  {
+    "id": "5db789b9-1b02-4a1a-b916-bec2b301508c",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": "8f555769-c9dd-4b95-ba41-3eee6c2f30eb",
+    "action": 3,
+    "previousValue": "Result=PendingInspection; ActualLocation=; ConditionNotes=; VerificationNotes=",
+    "newValue": "Result=Verified; ActualLocation=Production Area; ConditionNotes=Good operating condition.; VerificationNotes=Physical asset and identification details match the register.",
+    "description": "Inspection recorded for asset FA-UP-TEST-001.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:33:04.435776Z"
+  },
+  {
+    "id": "dadab9ef-e9ad-45e2-9dc6-20e137ea032c",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": null,
+    "action": 4,
+    "previousValue": "InProgress",
+    "newValue": "PendingReview",
+    "description": "Campaign submitted for review with 3 inspected items.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:35:05.047659Z"
+  },
+  {
+    "id": "fdae1612-7cad-49d0-bbf1-a31fce7fb179",
+    "verificationId": "13873206-d8b1-4282-93ed-84711d91901a",
+    "verificationItemId": null,
+    "action": 5,
+    "previousValue": "PendingReview",
+    "newValue": "Completed",
+    "description": "Campaign completed after reviewing 3 inspection items.",
+    "performedByUserId": "01a20c98-06a2-7525-951c-8e99938cf764",
+    "performedAtUtc": "2026-12-08T15:35:59.850978Z"
+  }
+]
 
 ## Tax depreciation.
 
