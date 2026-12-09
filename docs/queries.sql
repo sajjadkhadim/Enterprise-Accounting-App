@@ -723,3 +723,473 @@ WHERE fixed_asset_id IN (
     'd6b0ba94-684e-4218-be05-0462df580600'
 )
 ORDER BY fixed_asset_id, effective_date, recorded_at_utc;
+
+
+
+SELECT
+    a.id,
+    a.code,
+    a.name,
+    a.account_type,
+    a.account_category
+FROM accounts a
+JOIN charts_of_accounts c
+    ON c.id = a.chart_of_accounts_id
+WHERE c.accounting_book_id =
+    'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND a.is_active = TRUE
+  AND a.is_posting_allowed = TRUE
+ORDER BY a.code;
+
+SELECT
+    id,
+    asset_code,
+    name,
+    acquisition_type,
+    acquisition_date,
+    acquisition_cost,
+    acquisition_journal_entry_id,
+    created_at_utc
+FROM fixed_assets
+WHERE id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+)
+ORDER BY asset_code;
+
+SELECT
+    id,
+    bill_number,
+    supplier_id
+    invoice_date,
+    --total_amount,
+    status
+    --journal_entry_id
+FROM supplier_bills
+WHERE invoice_date BETWEEN DATE '2026-12-01' AND DATE '2026-12-07'
+ORDER BY invoice_date, bill_number;
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_type = 'BASE TABLE'
+  AND table_name ILIKE '%cash%'
+ORDER BY table_name;
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'cash_transactions'
+ORDER BY ordinal_position;
+
+SELECT
+    id,
+    transaction_number,
+    reference,
+    transaction_date,
+    transaction_type,
+    status,
+    description,
+    amount,
+    currency_code,
+    bank_account_id,
+    counter_account_id,
+    journal_entry_id,
+    reversal_journal_entry_id
+FROM cash_transactions
+WHERE accounting_book_id =
+    'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND transaction_date BETWEEN DATE '2026-12-01' AND DATE '2026-12-07'
+ORDER BY transaction_date, transaction_number;
+
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name ILIKE '%fixed_asset%'
+  AND table_name ILIKE '%audit%'
+ORDER BY table_name;
+
+SELECT
+    id,
+    code,
+    name,
+    asset_account_id,
+    accumulated_depreciation_account_id,
+    depreciation_expense_account_id
+FROM fixed_asset_categories
+WHERE accounting_book_id =
+    'a58e9953-c92c-4678-bcfd-d427aac0f775'
+ORDER BY code;
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'fixed_asset_transfer_audit_logs'
+ORDER BY ordinal_position;
+
+
+SELECT
+    t.id AS transfer_id,
+    t.fixed_asset_id,
+    t.transfer_date,
+    t.status,
+    t.from_company_id,
+    t.to_company_id,
+    t.from_accounting_book_id,
+    t.to_accounting_book_id,
+    a.action,
+    a.performed_at_utc,
+    a.previous_accounting_book_id,
+    a.new_accounting_book_id,
+    a.source_journal_entry_id,
+    a.destination_journal_entry_id,
+    a.source_reversal_journal_entry_id,
+    a.destination_reversal_journal_entry_id,
+    a.previous_acquisition_cost,
+    a.previous_accumulated_depreciation,
+    a.new_acquisition_cost,
+    a.new_accumulated_depreciation
+FROM fixed_asset_transfers t
+JOIN fixed_asset_transfer_audit_logs a
+    ON a.transfer_id = t.id
+WHERE t.fixed_asset_id =
+    '01370d18-649a-4c2a-bc74-829091f9b040'
+ORDER BY a.performed_at_utc;
+
+SELECT
+    t.id AS transfer_id,
+    fa.asset_code,
+    t.transfer_date,
+    t.status,
+    t.from_accounting_book_id,
+    t.to_accounting_book_id,
+    t.source_journal_entry_id,
+    t.destination_journal_entry_id,
+    t.source_reversal_journal_entry_id,
+    t.destination_reversal_journal_entry_id
+FROM fixed_asset_transfers t
+JOIN fixed_assets fa ON fa.id = t.fixed_asset_id
+WHERE t.from_accounting_book_id =
+        'a58e9953-c92c-4678-bcfd-d427aac0f775'
+   OR t.to_accounting_book_id =
+        'a58e9953-c92c-4678-bcfd-d427aac0f775'
+ORDER BY t.transfer_date, fa.asset_code;
+
+SELECT
+    fa.asset_code,
+    h.effective_date,
+    h.movement_type,
+    h.acquisition_cost,
+    h.accumulated_depreciation,
+    h.accumulated_impairment,
+    h.revaluation_adjustment,
+    h.net_book_value,
+    h.journal_entry_id,
+    h.accounting_book_id
+FROM fixed_asset_balance_history h
+JOIN fixed_assets fa ON fa.id = h.fixed_asset_id
+WHERE fa.asset_code IN (
+    'FA-TEST-001',
+    'FA-DEP-POST-001'
+)
+ORDER BY fa.asset_code, h.effective_date, h.recorded_at_utc;
+
+SELECT
+    asset_code,
+    company_id,
+    accounting_book_id,
+    category_id,
+    acquisition_cost,
+    accumulated_depreciation,
+    accumulated_impairment,
+    revaluation_adjustment,
+    acquisition_cost
+        - accumulated_depreciation
+        - accumulated_impairment
+        + revaluation_adjustment AS net_book_value,
+    status
+FROM fixed_assets
+WHERE asset_code IN (
+    'FA-TEST-001',
+    'FA-DEP-POST-001'
+)
+ORDER BY asset_code;
+
+SELECT
+    t.id AS transfer_id,
+    fa.asset_code,
+    a.action,
+    a.performed_at_utc,
+    a.previous_acquisition_cost,
+    a.previous_accumulated_depreciation,
+    a.previous_net_book_value,
+    a.new_acquisition_cost,
+    a.new_accumulated_depreciation,
+    a.new_net_book_value,
+    a.source_journal_entry_id,
+    a.destination_journal_entry_id
+FROM fixed_asset_transfers t
+JOIN fixed_assets fa ON fa.id = t.fixed_asset_id
+JOIN fixed_asset_transfer_audit_logs a ON a.transfer_id = t.id
+WHERE t.id IN (
+    'f0f9ed30-2db4-45a5-b358-b2b42272bbe1',
+    '17ce07ac-e78b-4140-bcb5-cd4a5d97b24b'
+)
+ORDER BY fa.asset_code, a.performed_at_utc;
+
+SELECT
+    je.id AS journal_entry_id,
+    je.journal_number,
+    je.journal_date,
+    je.status,
+    je.description,
+    jl.account_id,
+    a.code AS account_code,
+    a.name AS account_name,
+    jl.debit_amount,
+    jl.credit_amount
+FROM journal_entries je
+JOIN journal_lines jl
+    ON jl.journal_entry_id = je.id
+JOIN accounts a
+    ON a.id = jl.account_id
+WHERE je.id IN (
+    '758e4d3a-05bd-48b7-96d3-66f45209da69',
+    '5b1c6b94-f72c-4d99-bd04-bc2f0cdd79d1',
+    '0a077254-eb48-4c07-8687-ab6c8bb7d44c',
+    'bec62681-4425-435a-9b70-9dd2b095d4a7'
+)
+ORDER BY je.journal_number, jl.account_id;
+
+SELECT
+    id,
+    journal_number,
+    journal_date,
+    status,
+    description
+FROM journal_entries
+WHERE accounting_book_id =
+    'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND (
+      description ILIKE '%FA-TEST-001%'
+      OR description ILIKE '%FA-DEP-POST-001%'
+      OR description ILIKE '%FA-DDB-TEST-001%'
+      OR description ILIKE '%FA-UP-TEST-001%'
+  )
+ORDER BY journal_date, journal_number;
+
+SELECT
+    asset_code,
+    acquisition_type,
+    acquisition_date,
+    capitalization_date,
+    acquisition_cost,
+    residual_value,
+    currency_code,
+    status,
+    acquisition_journal_entry_id
+FROM fixed_assets
+WHERE asset_code IN (
+    'FA-DDB-TEST-001',
+    'FA-TRANSFER-TEST-002',
+    'FA-UP-TEST-001'
+)
+ORDER BY asset_code;
+
+SELECT
+    asset_code,
+    id,
+    company_id,
+    accounting_book_id,
+    acquisition_cost,
+    accumulated_depreciation,
+    status
+FROM fixed_assets
+WHERE asset_code IN (
+    'FA-DDB-TEST-001',
+    'FA-TRANSFER-TEST-002',
+    'FA-UP-TEST-001',
+    'FA-TEST-001',
+    'FA-DEP-POST-001'
+)
+ORDER BY asset_code;
+
+
+-- Transfers
+SELECT
+    id,
+    fixed_asset_id,
+    transfer_date,
+    status,
+    source_journal_entry_id,
+    destination_journal_entry_id,
+    source_reversal_journal_entry_id,
+    destination_reversal_journal_entry_id
+FROM fixed_asset_transfers
+WHERE fixed_asset_id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '612f9e98-a658-465f-8456-5f5804ca429b',
+    '32079248-232d-4bb9-a17c-e06ae8512cc2',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+);
+
+-- Depreciation entries
+SELECT *
+FROM fixed_asset_depreciations
+WHERE fixed_asset_id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '612f9e98-a658-465f-8456-5f5804ca429b',
+    '32079248-232d-4bb9-a17c-e06ae8512cc2',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+);
+
+-- Revaluations
+SELECT *
+FROM fixed_asset_revaluations
+WHERE fixed_asset_id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '612f9e98-a658-465f-8456-5f5804ca429b',
+    '32079248-232d-4bb9-a17c-e06ae8512cc2',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+);
+
+-- Disposals
+SELECT *
+FROM fixed_asset_disposals
+WHERE fixed_asset_id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '612f9e98-a658-465f-8456-5f5804ca429b',
+    '32079248-232d-4bb9-a17c-e06ae8512cc2',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+);
+
+-- Balance history
+SELECT *
+FROM fixed_asset_balance_history
+WHERE fixed_asset_id IN (
+    'd090b2b1-880d-489e-84b0-9867ba66134e',
+    '612f9e98-a658-465f-8456-5f5804ca429b',
+    '32079248-232d-4bb9-a17c-e06ae8512cc2',
+    '01370d18-649a-4c2a-bc74-829091f9b040',
+    'd6b0ba94-684e-4218-be05-0462df580600'
+);
+
+
+WITH related_journals AS (
+    SELECT source_journal_entry_id AS journal_id
+    FROM fixed_asset_transfers
+    WHERE fixed_asset_id IN (
+        'd090b2b1-880d-489e-84b0-9867ba66134e',
+        '612f9e98-a658-465f-8456-5f5804ca429b',
+        '32079248-232d-4bb9-a17c-e06ae8512cc2',
+        '01370d18-649a-4c2a-bc74-829091f9b040',
+        'd6b0ba94-684e-4218-be05-0462df580600'
+    )
+    UNION
+    SELECT destination_journal_entry_id
+    FROM fixed_asset_transfers
+    WHERE fixed_asset_id IN (
+        'd090b2b1-880d-489e-84b0-9867ba66134e',
+        '612f9e98-a658-465f-8456-5f5804ca429b',
+        '32079248-232d-4bb9-a17c-e06ae8512cc2',
+        '01370d18-649a-4c2a-bcfd-42869d8c9806',
+        'd6b0ba94-684e-4218-be05-0462df580600'
+    )
+)
+SELECT *
+FROM related_journals
+WHERE journal_id IS NOT NULL;
+SELECT * from public.fixed_asset_physical_verifications;
+
+SELECT * from public.fixed_asset_insurance_policies
+
+SELECT * from public.fixed_asset_insurance_audit_logs
+
+Select * from public.fixed_assets
+Select * from public.fixed_asset_insurance_settings
+
+SELECT *
+FROM journal_number_sequences
+WHERE tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  AND accounting_book_id = 'a58e9953-c92c-4678-bcfd-d427aac0f775'
+ORDER BY year DESC, month DESC;
+
+
+SELECT
+    journal_number,
+    journal_date,
+    status
+FROM journal_entries
+WHERE tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  AND accounting_book_id = 'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND journal_number LIKE 'JV-2026-12-%'
+ORDER BY journal_number DESC;
+
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'journal_lines'
+ORDER BY ordinal_position;
+
+UPDATE journal_number_sequences
+SET last_number = 12
+WHERE tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  AND accounting_book_id = 'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND year = 2026
+  AND month = 12
+  AND last_number < 12;
+
+
+SELECT
+    journal_number,
+    journal_date,
+    description,
+    status
+FROM journal_entries
+WHERE tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  AND accounting_book_id = 'a58e9953-c92c-4678-bcfd-d427aac0f775'
+ORDER BY created_at_utc DESC
+LIMIT 5;
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name ILIKE '%journal%'
+ORDER BY table_name;
+
+SELECT
+    je.journal_number,
+    jl.account_id,
+    a.code AS account_code,
+    a.name AS account_name,
+    jl.debit_amount,
+    jl.credit_amount,
+    jl.credit_currency_code
+FROM journal_entries je
+INNER JOIN journal_lines jl
+    ON jl.journal_entry_id = je.id
+INNER JOIN accounts a
+    ON a.id = jl.account_id
+WHERE je.tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  AND je.id = (
+      SELECT id
+      FROM journal_entries
+      WHERE journal_number = 'JV-2026-12-000013'
+        AND tenant_id = '229051b8-dfbd-4286-8de0-7bb9849ffc73'
+  )
+ORDER BY jl.id;
+
+
+SELECT
+    claim_number,
+    status,
+    claimed_amount,
+    approved_amount,
+    approval_journal_entry_id
+FROM fixed_asset_insurance_claims
+WHERE id = '8593083c-0c13-4d79-8e30-edd4d09786bc';  

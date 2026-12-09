@@ -11,17 +11,20 @@ public sealed class RenewInsurancePolicyService
     private readonly IFixedAssetInsurancePolicyRepository _policyRepository;
     private readonly IFixedAssetInsuranceCoverageRepository _coverageRepository;
     private readonly IFixedAssetInsuranceAuditLogRepository _auditRepository;
+    private readonly IFixedAssetInsuranceRenewalHistoryRepository _renewalHistoryRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public RenewInsurancePolicyService(
         IFixedAssetInsurancePolicyRepository policyRepository,
         IFixedAssetInsuranceCoverageRepository coverageRepository,
         IFixedAssetInsuranceAuditLogRepository auditRepository,
+        IFixedAssetInsuranceRenewalHistoryRepository renewalHistoryRepository,
         IUnitOfWork unitOfWork)
     {
         _policyRepository = policyRepository;
         _coverageRepository = coverageRepository;
         _auditRepository = auditRepository;
+        _renewalHistoryRepository = renewalHistoryRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -61,7 +64,8 @@ public sealed class RenewInsurancePolicyService
                     "Renewal policy must start after the original policy end date.");
 
             if (newEndDate < newStartDate)
-                throw new ArgumentException("Renewal policy end date cannot precede its start date.");
+                throw new ArgumentException(
+                    "Renewal policy end date cannot precede its start date.");
 
             if (await _policyRepository.ExistsByPolicyNumberAsync(
                     tenantId, companyId, accountingBookId, newPolicyNumber, ct))
@@ -103,6 +107,27 @@ public sealed class RenewInsurancePolicyService
             var previousStatus = original.Status.ToString();
             original.MarkAsRenewed();
 
+            var renewalHistory = new FixedAssetInsuranceRenewalHistory(
+                tenantId,
+                companyId,
+                accountingBookId,
+                original.Id,
+                newPolicy.Id,
+                original.PolicyNumber,
+                newPolicy.PolicyNumber,
+                original.PolicyStartDate,
+                original.PolicyEndDate,
+                newPolicy.PolicyStartDate,
+                newPolicy.PolicyEndDate,
+                original.CoverageAmount,
+                newPolicy.CoverageAmount,
+                original.PremiumAmount,
+                newPolicy.PremiumAmount,
+                original.CurrencyCode,
+                performedByUserId);
+
+            await _renewalHistoryRepository.AddAsync(renewalHistory, ct);
+
             await _auditRepository.AddAsync(
                 new FixedAssetInsuranceAuditLog(
                     tenantId,
@@ -134,8 +159,6 @@ public sealed class RenewInsurancePolicyService
                 ct);
 
             await _policyRepository.SaveChangesAsync(ct);
-            // await _coverageRepository.SaveChangesAsync(ct);
-            // await _auditRepository.SaveChangesAsync(ct);
 
             return newPolicy.Id;
         }, cancellationToken);

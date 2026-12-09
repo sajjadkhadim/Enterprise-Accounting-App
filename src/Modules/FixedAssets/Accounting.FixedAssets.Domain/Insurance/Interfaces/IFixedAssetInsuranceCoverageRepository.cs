@@ -25,6 +25,13 @@ public interface IFixedAssetInsuranceCoverageRepository
         Guid fixedAssetId,
         CancellationToken cancellationToken = default);
 
+
+    Task<IReadOnlyList<FixedAssetInsuranceCoverage>> GetByAccountingBookAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            CancellationToken cancellationToken = default);
+
     Task<bool> ExistsForAssetAsync(
         Guid tenantId,
         Guid companyId,

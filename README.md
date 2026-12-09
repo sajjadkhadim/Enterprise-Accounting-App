@@ -2825,6 +2825,25 @@ curl -X 'GET' \
   }
 ]
 
+#### Insurance GL Accounts Settings
+
+curl -X 'PUT' \
+  'http://localhost:5030/api/fixed-assets/insurance/settings' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "insuranceRecoveryAccountId": "e8c327d2-916e-4c40-9215-5f07edb249d2",
+  "insuranceReceivableAccountId": "07b2c9dc-2180-4bae-91cb-6ef00cfc7fec",
+  "insurancePremiumExpenseAccountId": "8839f829-7f51-4e0b-bc0c-a76f57e0ad6b"
+}'
+
+204
+
+
+
 ## Bulk import/export and integrations.
 
 

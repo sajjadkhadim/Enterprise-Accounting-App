@@ -74,7 +74,10 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetInsuranceClaimRepository, FixedAssetInsuranceClaimRepository>();
         services.AddScoped<IFixedAssetInsuranceAuditLogRepository, FixedAssetInsuranceAuditLogRepository>();
         services.AddScoped<IFixedAssetInsurancePremiumPaymentRepository, FixedAssetInsurancePremiumPaymentRepository>();
-
+        services.AddScoped<IFixedAssetInsuranceSettingsRepository, FixedAssetInsuranceSettingsRepository>();
+        services.AddScoped<IFixedAssetInsuranceRenewalHistoryRepository, FixedAssetInsuranceRenewalHistoryRepository>();
+        
+        
         return services;
     }
 }

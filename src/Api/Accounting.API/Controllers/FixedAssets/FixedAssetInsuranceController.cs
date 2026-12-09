@@ -35,6 +35,10 @@ public sealed class FixedAssetInsuranceController : ControllerBase
     private readonly ExpireInsurancePoliciesService _expirePolicies;
     private readonly IFixedAssetInsuranceAuditLogRepository _auditRepository;
     private readonly GetInsuranceCoverageReportService _coverageReportService;
+    private readonly ConfigureInsuranceSettingsService _configureInsuranceSettingsService;
+    private readonly GetInsurancePremiumExpenseReportService _premiumExpenseReport;
+    private readonly GetInsuranceClaimsReportService _claimsReport;
+    private readonly GetInsurancePolicyRenewalHistoryService _renewalHistoryReport;
 
     public FixedAssetInsuranceController(
         ITenantContext tenantContext,
@@ -57,6 +61,10 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         GetInsurancePolicyStatusReportService statusReport,
         ExpireInsurancePoliciesService expirePolicies,
         GetInsuranceCoverageReportService coverageReportService,
+        ConfigureInsuranceSettingsService configureInsuranceSettingsService,
+        GetInsurancePremiumExpenseReportService premiumExpenseReport,
+        GetInsuranceClaimsReportService claimsReport,
+        GetInsurancePolicyRenewalHistoryService renewalHistoryReport,
         IFixedAssetInsuranceAuditLogRepository auditRepository)
     {
         _tenantContext = tenantContext;
@@ -79,6 +87,10 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         _statusReport = statusReport;
         _expirePolicies = expirePolicies;
         _coverageReportService = coverageReportService;
+        _configureInsuranceSettingsService = configureInsuranceSettingsService;
+        _premiumExpenseReport = premiumExpenseReport;
+        _claimsReport = claimsReport;
+        _renewalHistoryReport = renewalHistoryReport;
         _auditRepository = auditRepository;
     }
 
@@ -142,7 +154,7 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         var renewedPolicyId = await _renewPolicy.ExecuteAsync(
             tenantId, companyId, request.AccountingBookId, policyId,
             request.NewPolicyNumber, request.NewStartDate, request.NewEndDate,
-            request.NewCoverageAmount, request.NewPremiumAmount,userId,
+            request.NewCoverageAmount, request.NewPremiumAmount, userId,
             cancellationToken);
 
         return Ok(new { policyId = renewedPolicyId });
@@ -280,33 +292,48 @@ public sealed class FixedAssetInsuranceController : ControllerBase
 
     [HttpPost("claims/{claimId:guid}/settle")]
     public async Task<IActionResult> SettleClaim(
-        Guid claimId,
-        [FromBody] SettleInsuranceClaimRequest request,
-        CancellationToken cancellationToken)
+    Guid claimId,
+    [FromBody] SettleInsuranceClaimRequest request,
+    CancellationToken cancellationToken)
     {
         if (!TryGetContext(out var tenantId, out var companyId, out var userId))
             return Unauthorized();
 
         await _settleClaim.ExecuteAsync(
-            tenantId, companyId, request.AccountingBookId, claimId,
-            userId, request.SettledAmount, cancellationToken);
+            tenantId,
+            companyId,
+            request.AccountingBookId,
+            claimId,
+            userId,
+            request.BankAccountId,
+            request.SettledAmount,
+            cancellationToken);
 
         return NoContent();
     }
 
     [HttpPost("policies/{policyId:guid}/premium-payments")]
     public async Task<IActionResult> RecordPremiumPayment(
-        Guid policyId,
-        [FromBody] RecordInsurancePremiumPaymentRequest request,
-        CancellationToken cancellationToken)
+    Guid policyId,
+    [FromBody] RecordInsurancePremiumPaymentRequest request,
+    CancellationToken cancellationToken)
     {
         if (!TryGetContext(out var tenantId, out var companyId, out var userId))
             return Unauthorized();
 
         var paymentId = await _recordPremiumPayment.ExecuteAsync(
-            tenantId, companyId, request.AccountingBookId, policyId,
-            userId, request.PaymentDate, request.Amount, request.CurrencyCode,
-            request.PaymentReference, request.Notes, cancellationToken);
+            tenantId,
+            companyId,
+            request.AccountingBookId,
+            policyId,
+            userId,
+            request.BankAccountId,
+            request.PaymentDate,
+            request.Amount,
+            request.CurrencyCode,
+            request.PaymentReference,
+            request.Notes,
+            cancellationToken);
 
         return Ok(new { paymentId });
     }
@@ -431,7 +458,104 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPut("settings")]
+    public async Task<IActionResult> ConfigureInsuranceSettings(
+        [FromBody] ConfigureInsuranceSettingsRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return Unauthorized();
 
+        await _configureInsuranceSettingsService.ExecuteAsync(
+            tenantId,
+            companyId,
+            request.AccountingBookId,
+            request.InsuranceRecoveryAccountId,
+            request.InsuranceReceivableAccountId,
+            request.InsurancePremiumExpenseAccountId,
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpGet("reports/premium-expenses")]
+    public async Task<IActionResult> GetPremiumExpenseReport(
+    [FromQuery] Guid accountingBookId,
+    [FromQuery] DateOnly fromDate,
+    [FromQuery] DateOnly toDate,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
+            return Unauthorized();
+
+        var report = await _premiumExpenseReport.ExecuteAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        return Ok(report);
+    }
+
+    [HttpGet("reports/claims")]
+    public async Task<IActionResult> GetClaimsReport(
+    [FromQuery] Guid accountingBookId,
+    [FromQuery] DateOnly fromDate,
+    [FromQuery] DateOnly toDate,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
+            return Unauthorized();
+
+        var report = await _claimsReport.ExecuteAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        return Ok(report);
+    }
+
+    [HttpGet("dashboard/expiry")]
+    public async Task<IActionResult> GetExpiryDashboard(
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        var report = await _expiryReport.GetDashboardAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            cancellationToken);
+
+        return Ok(report);
+    }
+
+    [HttpGet("policies/{policyId:guid}/renewal-history")]
+    public async Task<IActionResult> GetRenewalHistory(
+    Guid policyId,
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        var result = await _renewalHistoryReport.ExecuteAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            policyId,
+            cancellationToken);
+
+        return Ok(result);
+    }
 
     private bool TryGetContext(
         out Guid tenantId,
@@ -507,12 +631,20 @@ public sealed record RejectInsuranceClaimRequest(
 
 public sealed record SettleInsuranceClaimRequest(
     Guid AccountingBookId,
+    Guid BankAccountId,
     decimal SettledAmount);
 
 public sealed record RecordInsurancePremiumPaymentRequest(
     Guid AccountingBookId,
+    Guid BankAccountId,
     DateOnly PaymentDate,
     decimal Amount,
     string CurrencyCode,
     string? PaymentReference,
     string? Notes);
+
+public sealed record ConfigureInsuranceSettingsRequest(
+    Guid AccountingBookId,
+    Guid? InsuranceRecoveryAccountId,
+    Guid? InsuranceReceivableAccountId,
+    Guid? InsurancePremiumExpenseAccountId);

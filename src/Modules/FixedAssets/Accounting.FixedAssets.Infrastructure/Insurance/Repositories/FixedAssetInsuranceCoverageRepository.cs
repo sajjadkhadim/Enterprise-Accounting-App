@@ -63,6 +63,23 @@ public sealed class FixedAssetInsuranceCoverageRepository
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FixedAssetInsuranceCoverage>>
+        GetByAccountingBookAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<FixedAssetInsuranceCoverage>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId)
+            .OrderBy(x => x.InsurancePolicyId)
+            .ThenBy(x => x.FixedAssetId)
+            .ToListAsync(cancellationToken);
+    }
     public async Task<bool> ExistsForAssetAsync(
         Guid tenantId,
         Guid companyId,

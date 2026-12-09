@@ -26,7 +26,8 @@ public sealed class FixedAssetInsuranceClaim : TenantEntity
 
     public string? InsurerReference { get; private set; }
     public string? ResolutionNotes { get; private set; }
-
+    public Guid? ApprovalJournalEntryId { get; private set; }
+    public Guid? SettlementJournalEntryId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
     public DateTime? SettledAtUtc { get; private set; }
@@ -163,6 +164,30 @@ public sealed class FixedAssetInsuranceClaim : TenantEntity
         ResolutionNotes = NormalizeOptional(reason, 2000);
         Status = InsuranceClaimStatus.Withdrawn;
         UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void AssociateApprovalJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException("Journal entry ID is required.");
+
+        if (ApprovalJournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "An approval journal entry is already associated with this claim.");
+
+        ApprovalJournalEntryId = journalEntryId;
+    }
+
+    public void AssociateSettlementJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException("Journal entry ID is required.");
+
+        if (SettlementJournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A settlement journal entry is already associated with this claim.");
+
+        SettlementJournalEntryId = journalEntryId;
     }
 
     private static string? NormalizeOptional(string? value, int maxLength)

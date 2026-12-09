@@ -19,6 +19,14 @@ public interface IFixedAssetInsurancePremiumPaymentRepository
         Guid policyId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<FixedAssetInsurancePremiumPayment>> GetByAccountingBookAndDateRangeAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            DateOnly fromDate,
+            DateOnly toDate,
+            CancellationToken cancellationToken = default);
+
     Task AddAsync(
         FixedAssetInsurancePremiumPayment payment,
         CancellationToken cancellationToken = default);

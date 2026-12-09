@@ -97,6 +97,10 @@ public static class DependencyInjection
         services.AddScoped<GetInsuranceExpiryReportService>();
         services.AddScoped<GetInsurancePolicyStatusReportService>();
         services.AddScoped<GetInsuranceCoverageReportService>();
+        services.AddScoped<ConfigureInsuranceSettingsService>();
+        services.AddScoped<GetInsurancePremiumExpenseReportService>();
+        services.AddScoped<GetInsuranceClaimsReportService>();
+        services.AddScoped<GetInsurancePolicyRenewalHistoryService>();
 
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();

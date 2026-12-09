@@ -26,6 +26,14 @@ public interface IFixedAssetInsuranceClaimRepository
         Guid policyId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<FixedAssetInsuranceClaim>> GetByAccountingBookAndDateRangeAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            DateOnly fromDate,
+            DateOnly toDate,
+            CancellationToken cancellationToken = default);
+
     Task<bool> ExistsByClaimNumberAsync(
         Guid tenantId,
         Guid companyId,

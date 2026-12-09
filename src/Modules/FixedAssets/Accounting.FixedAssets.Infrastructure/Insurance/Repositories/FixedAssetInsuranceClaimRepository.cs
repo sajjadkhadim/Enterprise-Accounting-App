@@ -69,6 +69,31 @@ public sealed class FixedAssetInsuranceClaimRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FixedAssetInsuranceClaim>>
+    GetByAccountingBookAndDateRangeAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (fromDate > toDate)
+            throw new ArgumentException("From date cannot be after to date.");
+
+        return await _context.Set<FixedAssetInsuranceClaim>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.ClaimDate >= fromDate &&
+                x.ClaimDate <= toDate)
+            .OrderBy(x => x.ClaimDate)
+            .ThenBy(x => x.ClaimNumber)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> ExistsByClaimNumberAsync(
         Guid tenantId,
         Guid companyId,

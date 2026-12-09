@@ -45,6 +45,10 @@ public sealed class FixedAssetInsuranceClaimConfiguration
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 
+        builder.Property(x => x.ApprovalJournalEntryId);
+
+        builder.Property(x => x.SettlementJournalEntryId);
+
         builder.HasIndex(x => new
         {
             x.TenantId,
@@ -71,6 +75,26 @@ public sealed class FixedAssetInsuranceClaimConfiguration
             x.IncidentDate
         });
 
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.AccountingBookId,
+            x.ApprovalJournalEntryId
+        })
+        .IsUnique()
+        .HasFilter("approval_journal_entry_id IS NOT NULL");
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.AccountingBookId,
+            x.SettlementJournalEntryId
+        })
+        .IsUnique()
+        .HasFilter("settlement_journal_entry_id IS NOT NULL");
+        
         builder.HasOne<FixedAssetInsurancePolicy>()
             .WithMany()
             .HasForeignKey(x => x.InsurancePolicyId)

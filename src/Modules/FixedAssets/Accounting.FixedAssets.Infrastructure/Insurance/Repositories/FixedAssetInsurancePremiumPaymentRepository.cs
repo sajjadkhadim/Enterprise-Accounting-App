@@ -51,6 +51,31 @@ public sealed class FixedAssetInsurancePremiumPaymentRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<FixedAssetInsurancePremiumPayment>>
+    GetByAccountingBookAndDateRangeAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (fromDate > toDate)
+            throw new ArgumentException("From date cannot be after to date.");
+
+        return await _context.Set<FixedAssetInsurancePremiumPayment>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.PaymentDate >= fromDate &&
+                x.PaymentDate <= toDate)
+            .OrderBy(x => x.PaymentDate)
+            .ThenBy(x => x.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(
         FixedAssetInsurancePremiumPayment payment,
         CancellationToken cancellationToken = default)
