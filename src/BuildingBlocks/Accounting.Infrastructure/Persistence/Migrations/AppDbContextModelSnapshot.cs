@@ -3693,6 +3693,408 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("fixed_asset_disposal_settings", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid?>("InsuranceClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_claim_id");
+
+                    b.Property<Guid?>("InsuranceCoverageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_coverage_id");
+
+                    b.Property<Guid?>("InsurancePolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_policy_id");
+
+                    b.Property<string>("NewValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("new_value");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<string>("PreviousValue")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("previous_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_audit_logs");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_insurance_audit_logs_tenant_id_company_id_accou");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InsuranceClaimId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_insurance_audit_logs_tenant_id_company_id_accou1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InsurancePolicyId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_insurance_audit_logs_tenant_id_company_id_accou2");
+
+                    b.ToTable("fixed_asset_insurance_audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal?>("ApprovedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("approved_amount");
+
+                    b.Property<DateOnly>("ClaimDate")
+                        .HasColumnType("date")
+                        .HasColumnName("claim_date");
+
+                    b.Property<string>("ClaimNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("claim_number");
+
+                    b.Property<decimal>("ClaimedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("claimed_amount");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<DateOnly>("IncidentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("incident_date");
+
+                    b.Property<string>("IncidentDescription")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("incident_description");
+
+                    b.Property<Guid>("InsurancePolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_policy_id");
+
+                    b.Property<string>("InsurerReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("insurer_reference");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("resolution_notes");
+
+                    b.Property<decimal?>("SettledAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("settled_amount");
+
+                    b.Property<DateTime?>("SettledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_claims");
+
+                    b.HasIndex("InsurancePolicyId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_claims_insurance_policy_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "ClaimNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_claims_tenant_id_company_id_accountin");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId", "IncidentDate")
+                        .HasDatabaseName("ix_fixed_asset_insurance_claims_tenant_id_company_id_accountin1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InsurancePolicyId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_insurance_claims_tenant_id_company_id_accountin2");
+
+                    b.ToTable("fixed_asset_insurance_claims", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceCoverage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid>("InsurancePolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_policy_id");
+
+                    b.Property<decimal>("InsuredValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("insured_value");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_coverages");
+
+                    b.HasIndex("InsurancePolicyId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_coverages_insurance_policy_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_coverages_tenant_id_company_id_accoun");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InsurancePolicyId", "FixedAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_coverages_tenant_id_company_id_accoun1");
+
+                    b.ToTable("fixed_asset_insurance_coverages", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal>("CoverageAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("coverage_amount");
+
+                    b.Property<int>("CoverageType")
+                        .HasColumnType("integer")
+                        .HasColumnName("coverage_type");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("InsurerContact")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("insurer_contact");
+
+                    b.Property<string>("InsurerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("insurer_name");
+
+                    b.Property<DateOnly>("PolicyEndDate")
+                        .HasColumnType("date")
+                        .HasColumnName("policy_end_date");
+
+                    b.Property<string>("PolicyNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("policy_number");
+
+                    b.Property<DateOnly>("PolicyStartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("policy_start_date");
+
+                    b.Property<decimal>("PremiumAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("premium_amount");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_policies");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "PolicyNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_policies_tenant_id_company_id_account");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "PolicyStartDate", "PolicyEndDate")
+                        .HasDatabaseName("ix_fixed_asset_insurance_policies_tenant_id_company_id_account1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status", "PolicyEndDate")
+                        .HasDatabaseName("ix_fixed_asset_insurance_policies_tenant_id_company_id_account2");
+
+                    b.ToTable("fixed_asset_insurance_policies", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePremiumPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("InsurancePolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("insurance_policy_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("payment_date");
+
+                    b.Property<string>("PaymentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("payment_reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_premium_payments");
+
+                    b.HasIndex("InsurancePolicyId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_premium_payments_insurance_policy_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "JournalEntryId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_premium_payments_tenant_id_company_id")
+                        .HasFilter("journal_entry_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InsurancePolicyId", "PaymentDate")
+                        .HasDatabaseName("ix_fixed_asset_insurance_premium_payments_tenant_id_company_id1");
+
+                    b.ToTable("fixed_asset_insurance_premium_payments", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5507,6 +5909,36 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_disposals_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceClaim", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", null)
+                        .WithMany()
+                        .HasForeignKey("InsurancePolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_insurance_claims_fixed_asset_insurance_policy_i");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceCoverage", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", null)
+                        .WithMany()
+                        .HasForeignKey("InsurancePolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_insurance_coverages_fixed_asset_insurance_polic");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePremiumPayment", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", null)
+                        .WithMany()
+                        .HasForeignKey("InsurancePolicyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_insurance_premium_payments_fixed_asset_insuranc");
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerificationItem", b =>

@@ -9,6 +9,7 @@ using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.Insurance.Interfaces;
 using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
@@ -19,6 +20,7 @@ using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
+using Accounting.FixedAssets.Infrastructure.Insurance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
 using Accounting.FixedAssets.Infrastructure.PhysicalVerification.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
@@ -66,6 +68,12 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetPhysicalVerificationRepository, FixedAssetPhysicalVerificationRepository>();
         services.AddScoped<IFixedAssetPhysicalVerificationItemRepository, FixedAssetPhysicalVerificationItemRepository>();
         services.AddScoped<IFixedAssetPhysicalVerificationAuditLogRepository, FixedAssetPhysicalVerificationAuditLogRepository>();
+
+        services.AddScoped<IFixedAssetInsurancePolicyRepository, FixedAssetInsurancePolicyRepository>();
+        services.AddScoped<IFixedAssetInsuranceCoverageRepository, FixedAssetInsuranceCoverageRepository>();
+        services.AddScoped<IFixedAssetInsuranceClaimRepository, FixedAssetInsuranceClaimRepository>();
+        services.AddScoped<IFixedAssetInsuranceAuditLogRepository, FixedAssetInsuranceAuditLogRepository>();
+        services.AddScoped<IFixedAssetInsurancePremiumPaymentRepository, FixedAssetInsurancePremiumPaymentRepository>();
 
         return services;
     }

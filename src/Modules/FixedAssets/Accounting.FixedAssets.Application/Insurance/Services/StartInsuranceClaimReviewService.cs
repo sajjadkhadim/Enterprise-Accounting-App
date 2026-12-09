@@ -1,0 +1,70 @@
+
+using Accounting.Application.Abstractions;
+using Accounting.FixedAssets.Domain.Insurance.Entities;
+using Accounting.FixedAssets.Domain.Insurance.Enums;
+using Accounting.FixedAssets.Domain.Insurance.Interfaces;
+
+namespace Accounting.FixedAssets.Application.Insurance.Services;
+
+public sealed class StartInsuranceClaimReviewService
+{
+    private readonly IFixedAssetInsuranceClaimRepository _claimRepository;
+    private readonly IFixedAssetInsuranceAuditLogRepository _auditRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public StartInsuranceClaimReviewService(
+        IFixedAssetInsuranceClaimRepository claimRepository,
+        IFixedAssetInsuranceAuditLogRepository auditRepository,
+        IUnitOfWork unitOfWork)
+    {
+        _claimRepository = claimRepository;
+        _auditRepository = auditRepository;
+        _unitOfWork = unitOfWork;
+    }
+
+    public async Task ExecuteAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid claimId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+            throw new ArgumentException("User ID is required.");
+
+        await _unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var claim = await _claimRepository.GetForUpdateAsync(
+                    tenantId, companyId, accountingBookId, claimId, ct);
+
+                if (claim is null)
+                    throw new InvalidOperationException("Insurance claim was not found.");
+
+                var previousStatus = claim.Status.ToString();
+
+                claim.StartReview();
+
+                await _auditRepository.AddAsync(
+                    new FixedAssetInsuranceAuditLog(
+                        tenantId,
+                        companyId,
+                        accountingBookId,
+                        claim.InsurancePolicyId,
+                        null,
+                        claim.Id,
+                        InsuranceAuditAction.ClaimReviewStarted,
+                        previousStatus,
+                        claim.Status.ToString(),
+                        $"Review started for insurance claim {claim.ClaimNumber}.",
+                        userId),
+                    ct);
+
+                await _claimRepository.SaveChangesAsync(ct);
+
+                return true;
+            },
+            cancellationToken);
+    }
+}

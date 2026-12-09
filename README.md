@@ -2618,7 +2618,212 @@ Export in Excel & Pdf
 
 ## Insurance management.
 
+### Add Insurance Policy
 
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "policyNumber": "INS-2026-001",
+  "insurerName": "ABC Insurance Company",
+  "insurerContact": "insurance@example.com",
+  "coverageType": 1,
+  "policyStartDate": "2026-12-01",
+  "policyEndDate": "2027-11-30",
+  "coverageAmount": 500000,
+  "premiumAmount": 15000,
+  "currencyCode": "AED",
+  "description": "Annual fixed asset insurance policy"
+}'
+{
+  "policyId": "09929d37-10b6-45d6-8153-f51274e6de77"
+}
+
+### activate
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/activate?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+
+204
+
+### coverage
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/coverage' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "fixedAssetId": "d090b2b1-880d-489e-84b0-9867ba66134e",
+  "insuredValue": 125000
+}'
+
+{
+  "coverageId": "d92ea554-1337-46a4-afe1-e5c38982e68e"
+}
+
+curl -X 'PUT' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/coverage/d92ea554-1337-46a4-afe1-e5c38982e68e' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "insuredValue": 135000
+}'
+204
+
+### Claim
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/claims' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "fixedAssetId": "d090b2b1-880d-489e-84b0-9867ba66134e",
+  "claimNumber": "CLM-2026-001",
+  "incidentDate": "2026-12-05",
+  "claimDate": "2026-12-08",
+  "incidentDescription": "Damage to insured equipment during normal operations.",
+  "claimedAmount": 25000
+}'
+200
+{
+  "claimId": "bd9c74fb-ad7d-45ea-98d2-33001278415d"
+}
+
+#### Claim - Submit
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/claims/bd9c74fb-ad7d-45ea-98d2-33001278415d/submit?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+204
+
+#### Claim - start_review
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/claims/bd9c74fb-ad7d-45ea-98d2-33001278415d/start-review?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....' \
+  -d ''
+204
+
+#### Claim - approve
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/claims/bd9c74fb-ad7d-45ea-98d2-33001278415d/approve' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "approvedAmount": 20000,
+  "resolutionNotes": "Claim approved after reviewing the supporting evidence."
+}'
+204
+
+#### Claim - settle
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/claims/bd9c74fb-ad7d-45ea-98d2-33001278415d/settle' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "settledAmount": 20000
+}'
+204
+
+#### premium-payments
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/premium-payments' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "paymentDate": "2026-12-08",
+  "amount": 15000,
+  "currencyCode": "AED",
+  "paymentReference": "PREM-PAY-2026-001",
+  "notes": "Annual insurance premium payment."
+}'
+{
+  "paymentId": "6ebb3b4e-a7f2-4835-998e-3705d41f6a8e"
+}
+
+#### Renew Policy
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/09929d37-10b6-45d6-8153-f51274e6de77/renew' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -H 'Content-Type: application/json' \
+  -d '{
+  "accountingBookId": "a58e9953-c92c-4678-bcfd-d427aac0f775",
+  "newPolicyNumber": "INS-2027-001",
+  "newStartDate": "2027-12-01",
+  "newEndDate": "2028-11-30",
+  "newCoverageAmount": 500000,
+  "newPremiumAmount": 16000
+}'
+{
+  "policyId": "f94a6f8d-8e77-4bf2-adc1-8b26e6a8a76c"
+}
+
+#### Activate New Policy
+
+curl -X 'POST' \
+  'http://localhost:5030/api/fixed-assets/insurance/policies/f94a6f8d-8e77-4bf2-adc1-8b26e6a8a76c/activate?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' \
+  -d ''
+
+  204
+
+#### report coverage
+
+curl -X 'GET' \
+  'http://localhost:5030/api/fixed-assets/insurance/reports/coverage?accountingBookId=a58e9953-c92c-4678-bcfd-d427aac0f775' \
+  -H 'accept: */*' \
+  -H 'X-Company-Id: f5748c06-d9a8-48ab-97bd-0b22d2718ef0' \
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+  200
+[
+  {
+    "policyId": "f94a6f8d-8e77-4bf2-adc1-8b26e6a8a76c",
+    "policyNumber": "INS-2027-001",
+    "insurerName": "ABC Insurance Company",
+    "coverageType": 1,
+    "currencyCode": "AED",
+    "policyCoverageLimit": 500000,
+    "insuredAssetCount": 1,
+    "totalInsuredValue": 135000,
+    "remainingCoverage": 365000,
+    "policyStartDate": "2027-12-01",
+    "policyEndDate": "2028-11-30"
+  }
+]
 
 ## Bulk import/export and integrations.
 

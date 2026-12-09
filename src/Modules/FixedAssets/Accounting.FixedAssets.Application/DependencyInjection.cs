@@ -4,6 +4,7 @@ using Accounting.FixedAssets.Application.Budgets.Services;
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
+using Accounting.FixedAssets.Application.Insurance.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
 using Accounting.FixedAssets.Application.PhysicalVerification.Services;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
@@ -76,6 +77,26 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetDisposalSettingsService>();
         services.AddScoped<CreateFixedAssetDisposalJournalService>();
         services.AddScoped<PostFixedAssetDisposalService>();
+
+        // Insurance
+        services.AddScoped<CreateInsurancePolicyService>();
+        services.AddScoped<ActivateInsurancePolicyService>();
+        services.AddScoped<AddInsuranceAssetCoverageService>();
+        services.AddScoped<RemoveInsuranceAssetCoverageService>();
+        services.AddScoped<CreateInsuranceClaimService>();
+        services.AddScoped<SubmitInsuranceClaimService>();
+        services.AddScoped<StartInsuranceClaimReviewService>();
+        services.AddScoped<ApproveInsuranceClaimService>();
+        services.AddScoped<RejectInsuranceClaimService>();
+        services.AddScoped<SettleInsuranceClaimService>();
+        services.AddScoped<RecordInsurancePremiumPaymentService>();
+        services.AddScoped<CancelInsurancePolicyService>();
+        services.AddScoped<ExpireInsurancePoliciesService>();
+        services.AddScoped<UpdateInsuranceAssetCoverageService>();
+        services.AddScoped<RenewInsurancePolicyService>();
+        services.AddScoped<GetInsuranceExpiryReportService>();
+        services.AddScoped<GetInsurancePolicyStatusReportService>();
+        services.AddScoped<GetInsuranceCoverageReportService>();
 
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();
