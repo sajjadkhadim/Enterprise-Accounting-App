@@ -4355,6 +4355,310 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("fixed_asset_insurance_settings", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceNotificationRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_maintenance_notification_recipients");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "IsActive")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_notification_recipients_tenant_id_c");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_maintenance_notification_recipients_tenant_id_c1");
+
+                    b.ToTable("fixed_asset_maintenance_notification_recipients", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceNotificationSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<int>("DaysBeforeDue")
+                        .HasColumnType("integer")
+                        .HasColumnName("days_before_due");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_maintenance_notification_settings");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_maintenance_notification_settings_tenant_id_com");
+
+                    b.ToTable("fixed_asset_maintenance_notification_settings", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<int>("IntervalInDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("interval_in_days");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateOnly?>("LastCompletedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("last_completed_date");
+
+                    b.Property<int>("MaintenanceType")
+                        .HasColumnType("integer")
+                        .HasColumnName("maintenance_type");
+
+                    b.Property<DateOnly?>("NextDueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("next_due_date");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<string>("ScheduleName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("schedule_name");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date")
+                        .HasColumnName("start_date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_maintenance_schedules");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "NextDueDate")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_schedules_tenant_id_company_id_acco");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId", "IsActive")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_schedules_tenant_id_company_id_acco1");
+
+                    b.ToTable("fixed_asset_maintenance_schedules", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceWorkOrder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<decimal>("ActualCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("actual_cost");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_by_user_id");
+
+                    b.Property<DateOnly?>("CompletedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("completed_date");
+
+                    b.Property<string>("CompletionNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("completion_notes");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<decimal>("EstimatedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("estimated_cost");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<Guid?>("MaintenanceScheduleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maintenance_schedule_id");
+
+                    b.Property<int>("MaintenanceType")
+                        .HasColumnType("integer")
+                        .HasColumnName("maintenance_type");
+
+                    b.Property<int>("Priority")
+                        .HasColumnType("integer")
+                        .HasColumnName("priority");
+
+                    b.Property<DateOnly>("ScheduledDate")
+                        .HasColumnType("date")
+                        .HasColumnName("scheduled_date");
+
+                    b.Property<DateOnly?>("StartedDate")
+                        .HasColumnType("date")
+                        .HasColumnName("started_date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<string>("VendorContact")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("vendor_contact");
+
+                    b.Property<string>("VendorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("vendor_name");
+
+                    b.Property<string>("WorkOrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("work_order_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_maintenance_work_orders");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "WorkOrderNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_maintenance_work_orders_tenant_id_company_id_ac");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId", "ScheduledDate")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_work_orders_tenant_id_company_id_ac1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status", "ScheduledDate")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_work_orders_tenant_id_company_id_ac2");
+
+                    b.ToTable("fixed_asset_maintenance_work_orders", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.PhysicalVerification.Entities.FixedAssetPhysicalVerification", b =>
                 {
                     b.Property<Guid>("Id")

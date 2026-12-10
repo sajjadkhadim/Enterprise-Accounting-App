@@ -1,5 +1,7 @@
+
 using Accounting.Application.Abstractions;
 using Accounting.Notifications.Application.DTOs;
+using Accounting.Notifications.Application.Exceptions;
 using Accounting.Notifications.Application.Interfaces;
 using Accounting.Notifications.Domain.Entities;
 using Accounting.Notifications.Domain.Enums;
@@ -55,7 +57,7 @@ public sealed class NotificationService : INotificationService
                     request.DeduplicationKey,
                     ct))
             {
-                throw new InvalidOperationException(
+                throw new DuplicateNotificationException(
                     "A notification with this deduplication key already exists.");
             }
 

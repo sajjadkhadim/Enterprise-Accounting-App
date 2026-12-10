@@ -6,6 +6,8 @@ using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
 using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Services;
+using Accounting.FixedAssets.Application.Maintenance.Interfaces;
+using Accounting.FixedAssets.Application.Maintenance.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
 using Accounting.FixedAssets.Application.PhysicalVerification.Services;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
@@ -104,8 +106,13 @@ public static class DependencyInjection
         services.AddScoped<GetInsurancePolicyRenewalHistoryService>();
         services.AddScoped<IInsuranceNotificationSettingsService, InsuranceNotificationSettingsService>();
         services.AddScoped<IInsuranceRenewalReminderService, InsuranceRenewalReminderService>();
-        
 
+        // Maintenance   
+        services.AddScoped<IFixedAssetMaintenanceService, FixedAssetMaintenanceService>();
+        services.AddScoped<IFixedAssetMaintenanceNotificationSettingsService, FixedAssetMaintenanceNotificationSettingsService>();
+        services.AddScoped<IFixedAssetMaintenanceNotificationRecipientService, FixedAssetMaintenanceNotificationRecipientService>();
+        services.AddScoped<IFixedAssetMaintenanceReminderService, FixedAssetMaintenanceReminderService>();
+        
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();
 

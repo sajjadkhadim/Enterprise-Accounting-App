@@ -11,6 +11,7 @@ using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
 using Accounting.FixedAssets.Domain.Insurance.Interfaces;
+using Accounting.FixedAssets.Domain.Maintenance.Interfaces;
 using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
@@ -24,6 +25,8 @@ using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
 using Accounting.FixedAssets.Infrastructure.Insurance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Insurance.Services;
+using Accounting.FixedAssets.Infrastructure.Maintenance.Repositories;
+using Accounting.FixedAssets.Infrastructure.Maintenance.Services;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
 using Accounting.FixedAssets.Infrastructure.PhysicalVerification.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
@@ -81,8 +84,17 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetInsuranceRenewalHistoryRepository, FixedAssetInsuranceRenewalHistoryRepository>();
 
         services.AddScoped<IFixedAssetInsuranceNotificationSettingsRepository, FixedAssetInsuranceNotificationSettingsRepository>();
-        services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddScoped<IInsuranceRenewalReminderScheduler, InsuranceRenewalReminderScheduler>();
+
+        services.AddScoped<IFixedAssetMaintenanceScheduleRepository, FixedAssetMaintenanceScheduleRepository>();
+        services.AddScoped<IFixedAssetMaintenanceWorkOrderRepository, FixedAssetMaintenanceWorkOrderRepository>();
+
+        services.AddScoped<IFixedAssetMaintenanceNotificationSettingsRepository, FixedAssetMaintenanceNotificationSettingsRepository>();
+        services.AddScoped<IFixedAssetMaintenanceNotificationRecipientRepository, FixedAssetMaintenanceNotificationRecipientRepository>();
+
+
+        services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
+        services.AddHostedService<MaintenanceOverdueBackgroundService>();
 
         return services;
     }
