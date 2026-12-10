@@ -92,6 +92,11 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetMaintenanceNotificationSettingsRepository, FixedAssetMaintenanceNotificationSettingsRepository>();
         services.AddScoped<IFixedAssetMaintenanceNotificationRecipientRepository, FixedAssetMaintenanceNotificationRecipientRepository>();
 
+        services.AddScoped<IFixedAssetMaintenanceVendorRepository, FixedAssetMaintenanceVendorRepository>();
+        services.AddScoped<IFixedAssetMaintenanceVendorInvoiceRepository, FixedAssetMaintenanceVendorInvoiceRepository>();
+        services.AddScoped<IFixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository, FixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository>();
+        services.AddScoped<IFixedAssetMaintenanceVendorInvoicePaymentRepository, FixedAssetMaintenanceVendorInvoicePaymentRepository>();
+
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();

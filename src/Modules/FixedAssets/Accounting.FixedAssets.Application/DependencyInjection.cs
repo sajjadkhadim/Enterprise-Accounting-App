@@ -112,7 +112,10 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetMaintenanceNotificationSettingsService, FixedAssetMaintenanceNotificationSettingsService>();
         services.AddScoped<IFixedAssetMaintenanceNotificationRecipientService, FixedAssetMaintenanceNotificationRecipientService>();
         services.AddScoped<IFixedAssetMaintenanceReminderService, FixedAssetMaintenanceReminderService>();
-        
+
+        services.AddScoped<IFixedAssetMaintenanceVendorService, FixedAssetMaintenanceVendorService>();
+        services.AddScoped<IFixedAssetMaintenanceVendorInvoiceService, FixedAssetMaintenanceVendorInvoiceService>();
+
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();
 

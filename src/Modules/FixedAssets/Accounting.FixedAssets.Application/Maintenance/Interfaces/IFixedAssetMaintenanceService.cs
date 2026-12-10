@@ -132,4 +132,20 @@ public interface IFixedAssetMaintenanceService
         Guid accountingBookId,
         Accounting.FixedAssets.Domain.Maintenance.Enums.MaintenanceStatus status,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<MaintenanceCostReportDto>> GetMaintenanceCostReportAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MaintenanceVendorPerformanceReportDto>> GetVendorPerformanceReportAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            DateOnly fromDate,
+            DateOnly toDate,
+            CancellationToken cancellationToken = default);
 }

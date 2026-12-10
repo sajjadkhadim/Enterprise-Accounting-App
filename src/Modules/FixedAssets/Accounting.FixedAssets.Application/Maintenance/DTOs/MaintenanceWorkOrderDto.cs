@@ -12,6 +12,7 @@ public sealed record MaintenanceWorkOrderDto(
     MaintenanceType MaintenanceType,
     MaintenancePriority Priority,
     MaintenanceStatus Status,
+    Guid? VendorId,
     string? VendorName,
     string? VendorContact,
     DateOnly ScheduledDate,

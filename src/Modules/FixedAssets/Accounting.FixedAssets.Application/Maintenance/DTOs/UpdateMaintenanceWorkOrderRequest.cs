@@ -7,6 +7,7 @@ public sealed record UpdateMaintenanceWorkOrderRequest(
     string Title,
     string Description,
     MaintenancePriority Priority,
+    Guid? VendorId,
     string? VendorName,
     string? VendorContact,
     DateOnly ScheduledDate,

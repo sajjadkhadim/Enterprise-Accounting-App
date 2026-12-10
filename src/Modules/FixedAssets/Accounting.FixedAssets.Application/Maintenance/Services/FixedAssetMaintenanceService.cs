@@ -12,17 +12,20 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
 {
     private readonly IFixedAssetMaintenanceScheduleRepository _scheduleRepository;
     private readonly IFixedAssetMaintenanceWorkOrderRepository _workOrderRepository;
+    private readonly IFixedAssetMaintenanceVendorRepository _vendorRepository;
     private readonly IFixedAssetMaintenanceNotificationSettingsRepository _notificationSettingsRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public FixedAssetMaintenanceService(
         IFixedAssetMaintenanceScheduleRepository scheduleRepository,
         IFixedAssetMaintenanceWorkOrderRepository workOrderRepository,
+        IFixedAssetMaintenanceVendorRepository vendorRepository,
         IFixedAssetMaintenanceNotificationSettingsRepository notificationSettingsRepository,
         IUnitOfWork unitOfWork)
     {
         _scheduleRepository = scheduleRepository;
         _workOrderRepository = workOrderRepository;
+        _vendorRepository = vendorRepository;
         _notificationSettingsRepository = notificationSettingsRepository;
         _unitOfWork = unitOfWork;
     }
@@ -142,12 +145,12 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
     }
 
     public async Task<IReadOnlyList<MaintenanceScheduleDto>> GetSchedulesByDateRangeAsync(
-    Guid tenantId,
-    Guid companyId,
-    Guid accountingBookId,
-    DateOnly fromDate,
-    DateOnly toDate,
-    CancellationToken cancellationToken = default)
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
     {
         if (fromDate > toDate)
             throw new ArgumentException("From date cannot be after to date.");
@@ -226,6 +229,19 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
                     throw new InvalidOperationException("The maintenance schedule is inactive.");
             }
 
+            if (request.VendorId.HasValue)
+            {
+                var vendor = await _vendorRepository.GetByIdAsync(
+                    tenantId,
+                    companyId,
+                    request.VendorId.Value,
+                    ct);
+
+                if (vendor is null || !vendor.IsActive)
+                    throw new InvalidOperationException(
+                        "The selected maintenance vendor does not exist or is inactive.");
+            }
+
             var workOrderNumber = await GenerateWorkOrderNumberAsync(
                 tenantId, companyId, request.AccountingBookId, ct);
 
@@ -240,6 +256,7 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
                 request.Description,
                 request.MaintenanceType,
                 request.Priority,
+                request.VendorId,
                 request.VendorName,
                 request.VendorContact,
                 request.ScheduledDate,
@@ -272,7 +289,6 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
             return workOrder.Id;
         }, cancellationToken);
     }
-
 
     public async Task CompleteWorkOrderAsync(
         Guid tenantId,
@@ -314,7 +330,6 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
         }, cancellationToken);
     }
 
-
     public async Task CancelWorkOrderAsync(
         Guid tenantId,
         Guid companyId,
@@ -347,10 +362,24 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
                 tenantId, companyId, request.AccountingBookId, workOrderId, ct)
                 ?? throw new InvalidOperationException("Maintenance work order was not found.");
 
+            if (request.VendorId.HasValue)
+            {
+                var vendor = await _vendorRepository.GetByIdAsync(
+                    tenantId,
+                    companyId,
+                    request.VendorId.Value,
+                    ct);
+
+                if (vendor is null || !vendor.IsActive)
+                    throw new InvalidOperationException(
+                        "The selected maintenance vendor does not exist or is inactive.");
+            }
+
             workOrder.UpdateDetails(
                 request.Title,
                 request.Description,
                 request.Priority,
+                request.VendorId,
                 request.VendorName,
                 request.VendorContact,
                 request.ScheduledDate,
@@ -360,7 +389,6 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
             return workOrder.Id;
         }, cancellationToken);
     }
-
 
     public async Task ActivateScheduleAsync(
         Guid tenantId,
@@ -381,7 +409,6 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
             return schedule.Id;
         }, cancellationToken);
     }
-
 
     public async Task<MaintenanceWorkOrderDto?> GetWorkOrderAsync(
         Guid tenantId,
@@ -423,11 +450,11 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
     }
 
     public async Task<MaintenanceDashboardDto> GetDashboardAsync(
-    Guid tenantId,
-    Guid companyId,
-    Guid accountingBookId,
-    DateOnly asOfDate,
-    CancellationToken cancellationToken = default)
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly asOfDate,
+        CancellationToken cancellationToken = default)
     {
         var schedules = await _scheduleRepository.GetAllAsync(
             tenantId,
@@ -480,7 +507,8 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
         return new MaintenanceDashboardDto(
             TotalSchedules: schedules.Count,
             ActiveSchedules: schedules.Count(x => x.IsActive),
-            DueSchedules: schedules.Count(x => x.IsActive && x.NextDueDate.HasValue && x.NextDueDate.Value <= asOfDate),
+            DueSchedules: schedules.Count(x =>
+                x.IsActive && x.NextDueDate.HasValue && x.NextDueDate.Value <= asOfDate),
             UpcomingSchedules: upcomingSchedules,
             OverdueWorkOrders: workOrders.Count(x => x.Status == MaintenanceStatus.Overdue),
             ScheduledWorkOrders: workOrders.Count(x => x.Status == MaintenanceStatus.Scheduled),
@@ -489,10 +517,10 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
     }
 
     private async Task<string> GenerateWorkOrderNumberAsync(
-    Guid tenantId,
-    Guid companyId,
-    Guid accountingBookId,
-    CancellationToken cancellationToken)
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        CancellationToken cancellationToken)
     {
         var datePart = DateTime.UtcNow.ToString("yyyyMMdd");
 
@@ -547,6 +575,7 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
             workOrder.MaintenanceType,
             workOrder.Priority,
             workOrder.Status,
+            workOrder.VendorId,
             workOrder.VendorName,
             workOrder.VendorContact,
             workOrder.ScheduledDate,
@@ -560,5 +589,111 @@ public sealed class FixedAssetMaintenanceService : IFixedAssetMaintenanceService
             workOrder.CompletedByUserId,
             workOrder.CreatedAtUtc,
             workOrder.UpdatedAtUtc);
+    }
+
+    public async Task<IReadOnlyList<MaintenanceCostReportDto>> GetMaintenanceCostReportAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (fromDate > toDate)
+            throw new ArgumentException("From date cannot be after to date.");
+
+        var workOrders = await _workOrderRepository.GetByDateRangeAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        return workOrders
+            .Where(x => x.Status == MaintenanceStatus.Completed)
+            .GroupBy(x => new { x.FixedAssetId, x.CurrencyCode })
+            .Select(group =>
+            {
+                var estimatedCost = group.Sum(x => x.EstimatedCost);
+                var actualCost = group.Sum(x => x.ActualCost);
+
+                return new MaintenanceCostReportDto(
+                    FixedAssetId: group.Key.FixedAssetId,
+                    TotalEstimatedCost: estimatedCost,
+                    TotalActualCost: actualCost,
+                    CostVariance: actualCost - estimatedCost,
+                    WorkOrderCount: group.Count(),
+                    CurrencyCode: group.Key.CurrencyCode);
+            })
+            .OrderByDescending(x => x.TotalActualCost)
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<MaintenanceVendorPerformanceReportDto>> GetVendorPerformanceReportAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default)
+    {
+        if (fromDate > toDate)
+            throw new ArgumentException("From date cannot be after to date.");
+
+        var workOrders = await _workOrderRepository.GetByDateRangeAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            fromDate,
+            toDate,
+            cancellationToken);
+
+        var vendors = await _vendorRepository.GetAllAsync(
+            tenantId,
+            companyId,
+            includeInactive: true,
+            cancellationToken);
+
+        var vendorNames = vendors.ToDictionary(
+            x => x.Id,
+            x => x.VendorName);
+
+        return workOrders
+            .Where(x => x.VendorId.HasValue)
+            .GroupBy(x => new
+            {
+                VendorId = x.VendorId!.Value,
+                x.CurrencyCode
+            })
+            .Select(group =>
+            {
+                var completed = group.Count(
+                    x => x.Status == MaintenanceStatus.Completed);
+
+                var cancelled = group.Count(
+                    x => x.Status == MaintenanceStatus.Cancelled);
+
+                var estimatedCost = group.Sum(x => x.EstimatedCost);
+                var actualCost = group.Sum(x => x.ActualCost);
+
+                return new MaintenanceVendorPerformanceReportDto(
+                    VendorId: group.Key.VendorId,
+                    VendorName: vendorNames.TryGetValue(
+                        group.Key.VendorId,
+                        out var name)
+                        ? name
+                        : group.First().VendorName ?? "Unknown Vendor",
+                    TotalWorkOrders: group.Count(),
+                    CompletedWorkOrders: completed,
+                    PendingWorkOrders: group.Count() - completed - cancelled,
+                    CancelledWorkOrders: cancelled,
+                    TotalEstimatedCost: estimatedCost,
+                    TotalActualCost: actualCost,
+                    CostVariance: actualCost - estimatedCost,
+                    CurrencyCode: group.Key.CurrencyCode);
+            })
+            .OrderByDescending(x => x.TotalActualCost)
+            .ToList();
     }
 }

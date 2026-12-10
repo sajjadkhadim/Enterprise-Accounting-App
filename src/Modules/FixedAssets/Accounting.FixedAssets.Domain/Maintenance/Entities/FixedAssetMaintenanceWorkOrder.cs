@@ -19,6 +19,7 @@ public sealed class FixedAssetMaintenanceWorkOrder : TenantEntity
     public MaintenancePriority Priority { get; private set; }
     public MaintenanceStatus Status { get; private set; }
 
+    public Guid? VendorId { get; private set; }
     public string? VendorName { get; private set; }
     public string? VendorContact { get; private set; }
 
@@ -51,6 +52,7 @@ public sealed class FixedAssetMaintenanceWorkOrder : TenantEntity
         string description,
         MaintenanceType maintenanceType,
         MaintenancePriority priority,
+        Guid? vendorId,
         string? vendorName,
         string? vendorContact,
         DateOnly scheduledDate,
@@ -108,6 +110,7 @@ public sealed class FixedAssetMaintenanceWorkOrder : TenantEntity
         Description = description.Trim();
         MaintenanceType = maintenanceType;
         Priority = priority;
+        VendorId = vendorId == Guid.Empty ? null : vendorId;
         VendorName = vendorName?.Trim();
         VendorContact = vendorContact?.Trim();
         ScheduledDate = scheduledDate;
@@ -186,6 +189,7 @@ public sealed class FixedAssetMaintenanceWorkOrder : TenantEntity
         string title,
         string description,
         MaintenancePriority priority,
+        Guid? vendorId,
         string? vendorName,
         string? vendorContact,
         DateOnly scheduledDate,
@@ -216,6 +220,7 @@ public sealed class FixedAssetMaintenanceWorkOrder : TenantEntity
         Title = title.Trim();
         Description = description.Trim();
         Priority = priority;
+        VendorId = vendorId == Guid.Empty ? null : vendorId;
         VendorName = vendorName?.Trim();
         VendorContact = vendorContact?.Trim();
         ScheduledDate = scheduledDate;

@@ -10,6 +10,7 @@ public sealed record CreateMaintenanceWorkOrderRequest(
     string Description,
     MaintenanceType MaintenanceType,
     MaintenancePriority Priority,
+    Guid? VendorId,
     string? VendorName,
     string? VendorContact,
     DateOnly ScheduledDate,

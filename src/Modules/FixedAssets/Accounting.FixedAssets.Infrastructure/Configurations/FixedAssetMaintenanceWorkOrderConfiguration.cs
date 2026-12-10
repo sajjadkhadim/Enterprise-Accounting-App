@@ -38,6 +38,9 @@ public sealed class FixedAssetMaintenanceWorkOrderConfiguration
             .HasConversion<int>()
             .IsRequired();
 
+        builder.Property(x => x.VendorId)
+            .IsRequired(false);
+
         builder.Property(x => x.VendorName)
             .HasMaxLength(200);
 
@@ -97,5 +100,10 @@ public sealed class FixedAssetMaintenanceWorkOrderConfiguration
             x.Status,
             x.ScheduledDate
         });
+
+        builder.HasOne<FixedAssetMaintenanceVendor>()
+            .WithMany()
+            .HasForeignKey(x => x.VendorId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
