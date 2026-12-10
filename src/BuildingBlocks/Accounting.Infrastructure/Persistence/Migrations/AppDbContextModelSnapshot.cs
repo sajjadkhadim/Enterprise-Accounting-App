@@ -3943,6 +3943,94 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("fixed_asset_insurance_coverages", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceNotificationRecipient", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("NotificationSettingsId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("notification_settings_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_notification_recipients");
+
+                    b.HasIndex("NotificationSettingsId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_notification_recipients_notification_");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "UserId")
+                        .HasDatabaseName("ix_fixed_asset_insurance_notification_recipients_tenant_id_com");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "NotificationSettingsId", "UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_notification_recipients_tenant_id_com1");
+
+                    b.ToTable("fixed_asset_insurance_notification_recipients", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceNotificationSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<int>("FirstReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("first_reminder_days");
+
+                    b.Property<bool>("RenewalRemindersEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("renewal_reminders_enabled");
+
+                    b.Property<int>("SecondReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("second_reminder_days");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("ThirdReminderDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("third_reminder_days");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_insurance_notification_settings");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_insurance_notification_settings_tenant_id_compa");
+
+                    b.ToTable("fixed_asset_insurance_notification_settings", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5593,6 +5681,149 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.Notifications.Domain.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DeduplicationKey")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("deduplication_key");
+
+                    b.Property<string>("FailureReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("failure_reason");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("message");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at_utc");
+
+                    b.Property<Guid>("RecipientUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recipient_user_id");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<DateTime?>("ScheduledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scheduled_at_utc");
+
+                    b.Property<DateTime?>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at_utc");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notifications");
+
+                    b.HasIndex("TenantId", "DeduplicationKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notifications_tenant_id_deduplication_key")
+                        .HasFilter("deduplication_key IS NOT NULL");
+
+                    b.HasIndex("TenantId", "Status", "ScheduledAtUtc")
+                        .HasDatabaseName("ix_notifications_tenant_id_status_scheduled_at_utc");
+
+                    b.HasIndex("TenantId", "CompanyId", "RecipientUserId", "CreatedAtUtc")
+                        .HasDatabaseName("ix_notifications_tenant_id_company_id_recipient_user_id_create");
+
+                    b.HasIndex("TenantId", "CompanyId", "RecipientUserId", "Status")
+                        .HasDatabaseName("ix_notifications_tenant_id_company_id_recipient_user_id_status");
+
+                    b.ToTable("notifications", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Notifications.Domain.Entities.NotificationPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("Channel")
+                        .HasColumnType("integer")
+                        .HasColumnName("channel");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_enabled");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer")
+                        .HasColumnName("type");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notification_preferences");
+
+                    b.HasIndex("TenantId", "UserId", "Type", "Channel")
+                        .IsUnique()
+                        .HasDatabaseName("ix_notification_preferences_tenant_id_user_id_type_channel");
+
+                    b.ToTable("notification_preferences", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.HasOne("Accounting.Domain.GeneralLedger.Entities.AccountingBook", null)
@@ -6103,6 +6334,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_fixed_asset_insurance_coverages_fixed_asset_insurance_polic");
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceNotificationRecipient", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceNotificationSettings", null)
+                        .WithMany("Recipients")
+                        .HasForeignKey("NotificationSettingsId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_insurance_notification_recipients_fixed_asset_i");
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePremiumPayment", b =>
                 {
                     b.HasOne("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsurancePolicy", null)
@@ -6399,6 +6640,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.CashManagement.Domain.Statements.Entities.BankStatement", b =>
                 {
                     b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Insurance.Entities.FixedAssetInsuranceNotificationSettings", b =>
+                {
+                    b.Navigation("Recipients");
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.Journals.Entities.JournalEntry", b =>

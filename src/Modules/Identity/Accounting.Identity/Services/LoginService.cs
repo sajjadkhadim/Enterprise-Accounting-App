@@ -65,6 +65,11 @@ public sealed class LoginService : ILoginService
                      && x.IsActive,
                 cancellationToken);
 
+        var userRole = await (from ur in _dbContext.UserRoles
+                              join r in _dbContext.Roles on ur.RoleId equals r.Id
+                              where ur.UserId == user.Id
+                              select new { Role = r.Name }).FirstOrDefaultAsync(cancellationToken);
+
         if (membership is null)
             throw new UnauthorizedAccessException(
                 "Invalid email or password.");
@@ -82,7 +87,8 @@ public sealed class LoginService : ILoginService
             user.Id,
             user.Email!,
             membership.TenantId,
-            membership.Role);
+            membership.Role,
+            userRole.Role);
 
         return new LoginResponse
         {

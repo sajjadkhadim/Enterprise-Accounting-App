@@ -19,7 +19,8 @@ public sealed class JwtTokenService : IJwtTokenService
         Guid userId,
         string email,
         Guid tenantId,
-        string tenantRole)
+        string tenantRole,
+        string userRole)
     {
         var issuer = _configuration["Jwt:Issuer"]
             ?? throw new InvalidOperationException("JWT issuer is missing.");
@@ -50,6 +51,7 @@ public sealed class JwtTokenService : IJwtTokenService
             new Claim(JwtRegisteredClaimNames.Email, email),
             new Claim("tenant_id", tenantId.ToString()),
             new Claim("tenant_role", tenantRole),
+            new Claim(ClaimTypes.Role, userRole),
             new Claim(
                 JwtRegisteredClaimNames.Jti,
                 Guid.NewGuid().ToString())

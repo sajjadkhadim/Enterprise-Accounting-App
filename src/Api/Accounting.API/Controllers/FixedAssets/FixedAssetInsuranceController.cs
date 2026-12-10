@@ -1,6 +1,8 @@
 
 using System.Security.Claims;
 using Accounting.Domain.Common.Interfaces;
+using Accounting.FixedAssets.Application.Insurance.DTOs;
+using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Services;
 using Accounting.FixedAssets.Domain.Insurance.Enums;
 using Accounting.FixedAssets.Domain.Insurance.Interfaces;
@@ -39,6 +41,8 @@ public sealed class FixedAssetInsuranceController : ControllerBase
     private readonly GetInsurancePremiumExpenseReportService _premiumExpenseReport;
     private readonly GetInsuranceClaimsReportService _claimsReport;
     private readonly GetInsurancePolicyRenewalHistoryService _renewalHistoryReport;
+    private readonly IInsuranceNotificationSettingsService _notificationSettingsService;
+    private readonly IInsuranceRenewalReminderService _renewalReminderService;
 
     public FixedAssetInsuranceController(
         ITenantContext tenantContext,
@@ -65,6 +69,8 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         GetInsurancePremiumExpenseReportService premiumExpenseReport,
         GetInsuranceClaimsReportService claimsReport,
         GetInsurancePolicyRenewalHistoryService renewalHistoryReport,
+        IInsuranceNotificationSettingsService notificationSettingsService,
+        IInsuranceRenewalReminderService renewalReminderService,
         IFixedAssetInsuranceAuditLogRepository auditRepository)
     {
         _tenantContext = tenantContext;
@@ -91,6 +97,8 @@ public sealed class FixedAssetInsuranceController : ControllerBase
         _premiumExpenseReport = premiumExpenseReport;
         _claimsReport = claimsReport;
         _renewalHistoryReport = renewalHistoryReport;
+        _notificationSettingsService = notificationSettingsService;
+        _renewalReminderService = renewalReminderService;
         _auditRepository = auditRepository;
     }
 
@@ -555,6 +563,64 @@ public sealed class FixedAssetInsuranceController : ControllerBase
             cancellationToken);
 
         return Ok(result);
+    }
+
+    [HttpGet("notification-settings")]
+    [Authorize(Roles = "CompanyAdmin")]
+    public async Task<IActionResult> GetNotificationSettings(
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        var settings = await _notificationSettingsService.GetAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            cancellationToken);
+
+        return Ok(settings);
+    }
+
+    [HttpPut("notification-settings")]
+    [Authorize(Roles = "CompanyAdmin")]
+    public async Task<IActionResult> UpdateNotificationSettings(
+        UpdateInsuranceNotificationSettingsRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        await _notificationSettingsService.UpdateAsync(
+            tenantId,
+            companyId,
+            request,
+            cancellationToken);
+
+        return NoContent();
+    }
+
+    [HttpPost("renewal-reminders/run")]
+    [Authorize(Roles = "CompanyAdmin")]
+    public async Task<IActionResult> RunRenewalReminders(
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        var count = await _renewalReminderService.SendRenewalRemindersAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            DateOnly.FromDateTime(DateTime.UtcNow),
+            cancellationToken);
+
+        return Ok(new
+        {
+            CreatedNotifications = count
+        });
     }
 
     private bool TryGetContext(

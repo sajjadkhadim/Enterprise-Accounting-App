@@ -16,6 +16,7 @@ using Accounting.CashManagement.Application.DependencyInjection;
 using Accounting.CashManagement.Infrastructure.DependencyInjection;
 using Accounting.FixedAssets.Application.DependencyInjection;
 using Accounting.FixedAssets.Infrastructure.DependencyInjection;
+using Accounting.Notifications.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,6 +76,8 @@ builder.Services.AddCashManagementInfrastructure();
 
 builder.Services.AddFixedAssetsApplication();
 builder.Services.AddFixedAssetsInfrastructure();
+
+builder.Services.AddNotificationsInfrastructure();
 
 builder.Services.AddIdentityModule(builder.Configuration);
 

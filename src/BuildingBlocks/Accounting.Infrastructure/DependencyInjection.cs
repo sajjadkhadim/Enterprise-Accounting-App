@@ -41,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<TenantSessionInterceptor>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        
+        services.AddScoped<IBackgroundTenantContextAccessor, BackgroundTenantContextAccessor>();
 
         services.AddChartOfAccountsInfrastructure();
 

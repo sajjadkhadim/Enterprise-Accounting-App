@@ -1,5 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup>
+    <ProjectReference Include="..\Accounting.Notifications.Domain\Accounting.Notifications.Domain.csproj" />
+    <ProjectReference Include="..\Accounting.Notifications.Application\Accounting.Notifications.Application.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

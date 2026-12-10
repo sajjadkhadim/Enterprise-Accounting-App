@@ -32,6 +32,7 @@
     <ProjectReference Include="..\..\Modules\CashManagement\Accounting.CashManagement.Infrastructure\Accounting.CashManagement.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\FixedAssets\Accounting.FixedAssets.Application\Accounting.FixedAssets.Application.csproj" />
     <ProjectReference Include="..\..\Modules\FixedAssets\Accounting.FixedAssets.Infrastructure\Accounting.FixedAssets.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Accounting.Notifications.Infrastructure\Accounting.Notifications.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

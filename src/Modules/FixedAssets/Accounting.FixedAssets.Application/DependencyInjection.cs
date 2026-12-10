@@ -4,6 +4,7 @@ using Accounting.FixedAssets.Application.Budgets.Services;
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
+using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
 using Accounting.FixedAssets.Application.PhysicalVerification.Services;
@@ -101,6 +102,9 @@ public static class DependencyInjection
         services.AddScoped<GetInsurancePremiumExpenseReportService>();
         services.AddScoped<GetInsuranceClaimsReportService>();
         services.AddScoped<GetInsurancePolicyRenewalHistoryService>();
+        services.AddScoped<IInsuranceNotificationSettingsService, InsuranceNotificationSettingsService>();
+        services.AddScoped<IInsuranceRenewalReminderService, InsuranceRenewalReminderService>();
+        
 
         // Periods
         services.AddScoped<GetFixedAssetPeriodCloseReadinessService>();

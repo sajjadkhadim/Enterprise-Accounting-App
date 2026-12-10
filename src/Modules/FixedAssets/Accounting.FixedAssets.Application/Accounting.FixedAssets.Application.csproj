@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Accounting.FixedAssets.Domain\Accounting.FixedAssets.Domain.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Application\Accounting.Application.csproj" />
     <ProjectReference Include="..\..\GeneralLedger\Accounting.GeneralLedger.Application\Accounting.GeneralLedger.Application.csproj" />
+    <ProjectReference Include="..\..\Notifications\Accounting.Notifications.Application\Accounting.Notifications.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

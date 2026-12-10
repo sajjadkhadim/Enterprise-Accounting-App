@@ -3,6 +3,7 @@ using Accounting.FixedAssets.Application.Assets.Interfaces;
 using Accounting.FixedAssets.Application.Assets.Services;
 using Accounting.FixedAssets.Application.Budgets.Interfaces;
 using Accounting.FixedAssets.Application.Disposal.Interfaces;
+using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Periods.Interfaces;
 using Accounting.FixedAssets.Application.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
@@ -15,12 +16,14 @@ using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
+using Accounting.FixedAssets.Infrastructure.BackgroundJobs;
 using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
 using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
 using Accounting.FixedAssets.Infrastructure.Insurance.Repositories;
+using Accounting.FixedAssets.Infrastructure.Insurance.Services;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
 using Accounting.FixedAssets.Infrastructure.PhysicalVerification.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
@@ -76,8 +79,11 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetInsurancePremiumPaymentRepository, FixedAssetInsurancePremiumPaymentRepository>();
         services.AddScoped<IFixedAssetInsuranceSettingsRepository, FixedAssetInsuranceSettingsRepository>();
         services.AddScoped<IFixedAssetInsuranceRenewalHistoryRepository, FixedAssetInsuranceRenewalHistoryRepository>();
-        
-        
+
+        services.AddScoped<IFixedAssetInsuranceNotificationSettingsRepository, FixedAssetInsuranceNotificationSettingsRepository>();
+        services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
+        services.AddScoped<IInsuranceRenewalReminderScheduler, InsuranceRenewalReminderScheduler>();
+
         return services;
     }
 }

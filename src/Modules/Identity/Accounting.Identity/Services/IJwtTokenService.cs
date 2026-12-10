@@ -6,7 +6,8 @@ public interface IJwtTokenService
         Guid userId,
         string email,
         Guid tenantId,
-        string tenantRole);
+        string tenantRole,
+        string userRole);
 
     DateTime GetAccessTokenExpirationUtc();
 }

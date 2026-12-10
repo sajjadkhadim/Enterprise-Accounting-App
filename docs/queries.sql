@@ -1193,3 +1193,164 @@ SELECT
     approval_journal_entry_id
 FROM fixed_asset_insurance_claims
 WHERE id = '8593083c-0c13-4d79-8e30-edd4d09786bc';  
+
+
+SELECT
+    c.claim_number,
+    c.settled_amount,
+    c.status,
+    c.settlement_journal_entry_id,
+    j.journal_number,
+    j.status AS journal_status
+FROM fixed_asset_insurance_claims c
+LEFT JOIN journal_entries j
+    ON j.id = c.settlement_journal_entry_id
+WHERE c.claim_number = 'CLM-2027-002';
+
+SELECT
+    p.id AS payment_id,
+    p.amount,
+    p.currency_code,
+    p.journal_entry_id,
+    j.journal_number,
+    j.status AS journal_status
+FROM fixed_asset_insurance_premium_payments p
+LEFT JOIN journal_entries j
+    ON j.id = p.journal_entry_id
+WHERE p.id = '8fd0efe7-c80e-4ca2-a8e7-da3d95c4aeb7';
+
+
+
+SELECT
+    schemaname,
+    tablename,
+    rowsecurity
+    -- forcerowsecurity
+FROM pg_tables
+WHERE schemaname = 'public'
+  AND rowsecurity = TRUE
+ORDER BY tablename;
+
+
+SELECT
+    u."Email",
+    r."Name" AS "Role"
+FROM "AspNetUsers" u
+LEFT JOIN "AspNetUserRoles" ur ON ur."UserId" = u."Id"
+LEFT JOIN "AspNetRoles" r ON r."Id" = ur."RoleId"
+WHERE u."Email" IN (
+    'admin@development.local',
+    'reviewer@development.local'
+);
+
+
+
+
+
+select * from users;
+select * from roles;
+select * from user_roles;
+
+SELECT
+    u.email,
+    r.name AS role
+FROM users u
+LEFT JOIN user_roles ur ON ur.user_id = u.id
+LEFT JOIN roles r ON r.id = ur.role_id
+WHERE u.email IN (
+    'admin@development.local',
+    'reviewer@development.local'
+);
+
+SELECT
+    table_name,
+    column_name,
+    data_type,
+    is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name IN ('users', 'roles', 'user_roles')
+ORDER BY table_name, ordinal_position;
+
+
+BEGIN;
+
+-- Create the role if it does not already exist.
+INSERT INTO roles (
+    id,
+    name,
+    normalized_name,
+    concurrency_stamp
+)
+SELECT
+    gen_random_uuid(),
+    'CompanyAdmin',
+    'COMPANYADMIN',
+    gen_random_uuid()::text
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM roles
+    WHERE normalized_name = 'COMPANYADMIN'
+);
+
+-- Assign the role to the development admin.
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u
+CROSS JOIN roles r
+WHERE u.email = 'admin@development.local'
+  AND r.normalized_name = 'COMPANYADMIN'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM user_roles ur
+      WHERE ur.user_id = u.id
+        AND ur.role_id = r.id
+  );
+
+COMMIT;
+
+
+SELECT id, email
+FROM users
+WHERE email = 'admin@development.local';
+
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name IN (
+      'fixed_asset_insurance_notification_settings',
+      'fixed_asset_insurance_notification_recipients'
+  );
+
+
+SELECT
+    id,
+    policy_number,
+    policy_end_date,
+    status
+FROM fixed_asset_insurance_policies
+WHERE accounting_book_id = 'a58e9953-c92c-4678-bcfd-d427aac0f775'
+  AND status = 2;
+
+SELECT
+    id,
+    recipient_user_id,
+    type,
+    channel,
+    status,
+    title,
+    message,
+    deduplication_key,
+    created_at_utc
+FROM notifications
+WHERE recipient_user_id = '01a20c98-06a2-7525-951c-8e99938cf764'
+ORDER BY created_at_utc DESC;
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name IN (
+      'notifications',
+      'notification_preferences'
+  );
