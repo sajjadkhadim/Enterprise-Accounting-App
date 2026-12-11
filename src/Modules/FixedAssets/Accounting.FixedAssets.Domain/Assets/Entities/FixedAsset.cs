@@ -411,6 +411,54 @@ public sealed class FixedAsset
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
+    public void RecordPartialDisposal(
+    decimal acquisitionCostDisposed,
+    decimal accumulatedDepreciationDisposed,
+    decimal accumulatedImpairmentDisposed,
+    decimal revaluationAdjustmentDisposed)
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+            throw new InvalidOperationException(
+                "Only active or fully depreciated assets can have partial disposals.");
+
+        if (acquisitionCostDisposed <= 0 ||
+            acquisitionCostDisposed > AcquisitionCost)
+            throw new ArgumentException(
+                "Invalid acquisition cost disposal amount.");
+
+        if (accumulatedDepreciationDisposed < 0 ||
+            accumulatedDepreciationDisposed > AccumulatedDepreciation)
+            throw new ArgumentException(
+                "Invalid accumulated depreciation disposal amount.");
+
+        if (accumulatedImpairmentDisposed < 0 ||
+            accumulatedImpairmentDisposed > AccumulatedImpairment)
+            throw new ArgumentException(
+                "Invalid accumulated impairment disposal amount.");
+
+        if (Math.Sign(revaluationAdjustmentDisposed) !=
+                Math.Sign(RevaluationAdjustment) &&
+            revaluationAdjustmentDisposed != 0)
+            throw new ArgumentException(
+                "Invalid revaluation adjustment disposal amount.");
+
+        if (Math.Abs(revaluationAdjustmentDisposed) >
+            Math.Abs(RevaluationAdjustment))
+            throw new ArgumentException(
+                "Revaluation adjustment disposal amount exceeds the asset balance.");
+
+        AcquisitionCost = decimal.Round(AcquisitionCost - acquisitionCostDisposed, 2);
+
+        AccumulatedDepreciation = decimal.Round(AccumulatedDepreciation - accumulatedDepreciationDisposed, 2);
+
+        AccumulatedImpairment = decimal.Round(AccumulatedImpairment - accumulatedImpairmentDisposed, 2);
+
+        RevaluationAdjustment = decimal.Round(RevaluationAdjustment - revaluationAdjustmentDisposed, 2);
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void WriteOff()
     {
         if (Status != FixedAssetStatus.Active &&

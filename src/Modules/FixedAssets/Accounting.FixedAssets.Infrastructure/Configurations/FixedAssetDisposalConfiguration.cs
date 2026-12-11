@@ -31,11 +31,30 @@ public sealed class FixedAssetDisposalConfiguration
             table.HasCheckConstraint(
                 "ck_fixed_asset_disposals_proceeds",
                 "disposal_proceeds >= 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_asset_disposals_disposal_costs",
+                "disposal_costs >= 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_asset_disposals_percentage",
+                """
+                (disposal_scope = 1 AND disposal_percentage = 100)
+                OR
+                (disposal_scope = 2 AND disposal_percentage > 0 AND disposal_percentage < 100)
+                """);
         });
 
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.DisposalMethod)
+            .IsRequired();
+
+        builder.Property(x => x.DisposalScope)
+            .IsRequired();
+
+        builder.Property(x => x.DisposalPercentage)
+            .HasPrecision(5, 2)
             .IsRequired();
 
         builder.Property(x => x.OriginalCost)
@@ -62,6 +81,10 @@ public sealed class FixedAssetDisposalConfiguration
             .HasPrecision(18, 2)
             .IsRequired();
 
+        builder.Property(x => x.DisposalCosts)
+            .HasPrecision(18, 2)
+            .IsRequired();
+
         builder.Property(x => x.GainOrLoss)
             .HasPrecision(18, 2)
             .IsRequired();
@@ -76,6 +99,20 @@ public sealed class FixedAssetDisposalConfiguration
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 
+        builder.Property(x => x.Status)
+            .IsRequired();
+
+        builder.Property(x => x.RejectionReason)
+                .HasMaxLength(500);
+
+        builder.Property(x => x.PostedAtUtc);
+
+        builder.Property(x => x.SubmittedAtUtc);
+
+        builder.Property(x => x.ApprovedAtUtc);
+
+        builder.Property(x => x.RejectedAtUtc);
+
         builder.HasOne<Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset>()
             .WithMany()
             .HasForeignKey(x => x.FixedAssetId)
@@ -87,7 +124,7 @@ public sealed class FixedAssetDisposalConfiguration
             x.CompanyId,
             x.AccountingBookId,
             x.FixedAssetId
-        }).IsUnique();
+        });
 
         builder.HasIndex(x => new
         {
@@ -96,5 +133,6 @@ public sealed class FixedAssetDisposalConfiguration
             x.AccountingBookId,
             x.DisposalDate
         });
+
     }
 }

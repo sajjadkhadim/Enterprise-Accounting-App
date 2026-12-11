@@ -80,6 +80,14 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetDisposalSettingsService>();
         services.AddScoped<CreateFixedAssetDisposalJournalService>();
         services.AddScoped<PostFixedAssetDisposalService>();
+        services.AddScoped<ListFixedAssetDisposalsService>();
+        services.AddScoped<SubmitFixedAssetDisposalService>();
+        services.AddScoped<ApproveFixedAssetDisposalService>();
+        services.AddScoped<RejectFixedAssetDisposalService>();
+        services.AddScoped<CancelFixedAssetDisposalService>();
+        services.AddScoped<GetFixedAssetDisposalReportService>();
+        services.AddScoped<ExportFixedAssetDisposalsExcelService>();
+        services.AddScoped<ExportFixedAssetDisposalsPdfService>();
 
         // Insurance
         services.AddScoped<CreateInsurancePolicyService>();

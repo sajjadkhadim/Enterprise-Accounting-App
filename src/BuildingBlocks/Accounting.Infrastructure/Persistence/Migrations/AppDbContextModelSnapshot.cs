@@ -3554,6 +3554,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("accumulated_impairment");
 
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("company_id");
@@ -3573,6 +3577,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<decimal>("DisposalCosts")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("disposal_costs");
+
                     b.Property<DateOnly>("DisposalDate")
                         .HasColumnType("date")
                         .HasColumnName("disposal_date");
@@ -3581,10 +3590,19 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("disposal_method");
 
+                    b.Property<decimal>("DisposalPercentage")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("disposal_percentage");
+
                     b.Property<decimal>("DisposalProceeds")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("disposal_proceeds");
+
+                    b.Property<int>("DisposalScope")
+                        .HasColumnType("integer")
+                        .HasColumnName("disposal_scope");
 
                     b.Property<Guid>("FixedAssetId")
                         .HasColumnType("uuid")
@@ -3613,10 +3631,27 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("posted_at_utc");
 
+                    b.Property<DateTime?>("RejectedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rejected_at_utc");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
                     b.Property<decimal>("RevaluationAdjustment")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("revaluation_adjustment");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
@@ -3632,7 +3667,6 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_fixed_asset_disposals_tenant_id_company_id_accounting_book_");
 
                     b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
-                        .IsUnique()
                         .HasDatabaseName("ix_fixed_asset_disposals_tenant_id_company_id_accounting_book_1");
 
                     b.ToTable("fixed_asset_disposals", null, t =>
@@ -3641,9 +3675,13 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_fixed_asset_disposals_accumulated_impairment", "accumulated_impairment >= 0");
 
+                            t.HasCheckConstraint("ck_fixed_asset_disposals_disposal_costs", "disposal_costs >= 0");
+
                             t.HasCheckConstraint("ck_fixed_asset_disposals_net_book_value", "net_book_value >= 0");
 
                             t.HasCheckConstraint("ck_fixed_asset_disposals_original_cost", "original_cost > 0");
+
+                            t.HasCheckConstraint("ck_fixed_asset_disposals_percentage", "(disposal_scope = 1 AND disposal_percentage = 100)\r\nOR\r\n(disposal_scope = 2 AND disposal_percentage > 0 AND disposal_percentage < 100)");
 
                             t.HasCheckConstraint("ck_fixed_asset_disposals_proceeds", "disposal_proceeds >= 0");
                         });

@@ -57,6 +57,10 @@ public sealed class PostFixedAssetDisposalService
             if (disposal is null)
                 throw new InvalidOperationException("Disposal was not found.");
 
+            if (disposal.Status != AssetDisposalStatus.Approved)
+                throw new InvalidOperationException(
+                    "Only approved disposals can be posted.");
+
             if (disposal.PostedAtUtc.HasValue ||
                 !disposal.JournalEntryId.HasValue)
             {
@@ -100,12 +104,23 @@ public sealed class PostFixedAssetDisposalService
                 userId,
                 ct);
 
-            disposal.Post(journal.Id);
-
-            if (disposal.DisposalMethod == AssetDisposalMethod.WriteOff)
-                asset.WriteOff();
+            if (disposal.DisposalScope == AssetDisposalScope.Partial)
+            {
+                asset.RecordPartialDisposal(
+                    disposal.OriginalCost,
+                    disposal.AccumulatedDepreciation,
+                    disposal.AccumulatedImpairment,
+                    disposal.RevaluationAdjustment);
+            }
             else
-                asset.Dispose();
+            {
+                if (disposal.DisposalMethod == AssetDisposalMethod.WriteOff)
+                    asset.WriteOff();
+                else
+                    asset.Dispose();
+            }
+
+            disposal.Post(journal.Id);
 
             await _balanceHistoryService.ExecuteAsync(
                 tenantId,
@@ -123,6 +138,8 @@ public sealed class PostFixedAssetDisposalService
                 disposal.Id,
                 disposal.FixedAssetId,
                 disposal.DisposalMethod,
+                disposal.DisposalScope,
+                disposal.DisposalPercentage,
                 disposal.DisposalDate,
                 disposal.OriginalCost,
                 disposal.AccumulatedDepreciation,
@@ -130,11 +147,17 @@ public sealed class PostFixedAssetDisposalService
                 disposal.RevaluationAdjustment,
                 disposal.NetBookValue,
                 disposal.DisposalProceeds,
+                disposal.DisposalCosts,
                 disposal.GainOrLoss,
                 disposal.CurrencyCode,
                 disposal.Description,
                 disposal.JournalEntryId,
+                disposal.Status,
+                disposal.RejectionReason,
                 disposal.CreatedAtUtc,
+                disposal.SubmittedAtUtc,
+                disposal.ApprovedAtUtc,
+                disposal.RejectedAtUtc,
                 disposal.PostedAtUtc);
         }, cancellationToken);
     }

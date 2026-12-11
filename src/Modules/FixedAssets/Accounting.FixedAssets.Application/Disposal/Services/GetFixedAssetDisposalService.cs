@@ -36,6 +36,8 @@ public sealed class GetFixedAssetDisposalService
                 disposal.Id,
                 disposal.FixedAssetId,
                 disposal.DisposalMethod,
+                disposal.DisposalScope,
+                disposal.DisposalPercentage,
                 disposal.DisposalDate,
                 disposal.OriginalCost,
                 disposal.AccumulatedDepreciation,
@@ -43,11 +45,17 @@ public sealed class GetFixedAssetDisposalService
                 disposal.RevaluationAdjustment,
                 disposal.NetBookValue,
                 disposal.DisposalProceeds,
+                disposal.DisposalCosts,
                 disposal.GainOrLoss,
                 disposal.CurrencyCode,
                 disposal.Description,
                 disposal.JournalEntryId,
+                disposal.Status,
+                disposal.RejectionReason,
                 disposal.CreatedAtUtc,
+                disposal.SubmittedAtUtc,
+                disposal.ApprovedAtUtc,
+                disposal.RejectedAtUtc,
                 disposal.PostedAtUtc);
     }
 }
