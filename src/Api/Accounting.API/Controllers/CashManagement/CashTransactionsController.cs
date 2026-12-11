@@ -1,5 +1,6 @@
 
 using System.Security.Claims;
+using Accounting.API.Services.CashManagement;
 using Accounting.CashManagement.Application.Transactions.DTOs;
 using Accounting.CashManagement.Application.Transactions.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -19,6 +20,7 @@ public sealed class CashTransactionsController : ControllerBase
     private readonly ApproveCashTransactionService _approveService;
     private readonly PostCashTransactionService _postService;
     private readonly VoidCashTransactionService _voidService;
+    private readonly PostMaintenanceVendorInvoiceCashTransactionService _maintenanceInvoicePostService;
 
     public CashTransactionsController(
         CreateCashTransactionService createService,
@@ -27,7 +29,8 @@ public sealed class CashTransactionsController : ControllerBase
         SubmitCashTransactionForApprovalService submitService,
         ApproveCashTransactionService approveService,
         PostCashTransactionService postService,
-        VoidCashTransactionService voidService)
+        VoidCashTransactionService voidService,
+        PostMaintenanceVendorInvoiceCashTransactionService maintenanceInvoicePostService)
     {
         _createService = createService;
         _inquiryService = inquiryService;
@@ -36,6 +39,7 @@ public sealed class CashTransactionsController : ControllerBase
         _approveService = approveService;
         _postService = postService;
         _voidService = voidService;
+        _maintenanceInvoicePostService = maintenanceInvoicePostService;
     }
 
     [HttpPost]
@@ -151,6 +155,25 @@ public sealed class CashTransactionsController : ControllerBase
     {
         var result = await _voidService.ExecuteAsync(
             transactionId,
+            cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpPost("{transactionId:guid}/post-maintenance-invoice-payment")]
+    public async Task<IActionResult> PostMaintenanceInvoicePayment(
+    Guid transactionId,
+    CancellationToken cancellationToken)
+    {
+        var userClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!Guid.TryParse(userClaim, out var userId) ||
+            userId == Guid.Empty)
+            return Forbid();
+
+        var result = await _maintenanceInvoicePostService.ExecuteAsync(
+            transactionId,
+            userId,
             cancellationToken);
 
         return Ok(result);

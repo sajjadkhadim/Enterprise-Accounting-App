@@ -24,6 +24,9 @@ public sealed class CashTransaction : TenantEntity
     public Guid? JournalEntryId { get; private set; }
     public Guid? ReversalJournalEntryId { get; private set; }
 
+    public string? SourceReferenceType { get; private set; }
+    public Guid? SourceReferenceId { get; private set; }
+
     public DateTime CreatedAtUtc { get; private set; }
 
     private CashTransaction() { }
@@ -145,5 +148,24 @@ public sealed class CashTransaction : TenantEntity
 
         ReversalJournalEntryId = reversalJournalEntryId;
         Status = CashTransactionStatus.Reversed;
+    }
+
+    public void SetSourceReference(string sourceReferenceType, Guid sourceReferenceId)
+    {
+        if (Status != CashTransactionStatus.Draft)
+            throw new InvalidOperationException(
+                "Source reference can only be set on draft transactions.");
+
+        if (string.IsNullOrWhiteSpace(sourceReferenceType))
+            throw new ArgumentException("Source reference type is required.");
+
+        if (sourceReferenceType.Trim().Length > 100)
+            throw new ArgumentException("Source reference type cannot exceed 100 characters.");
+
+        if (sourceReferenceId == Guid.Empty)
+            throw new ArgumentException("Source reference ID is required.");
+
+        SourceReferenceType = sourceReferenceType.Trim();
+        SourceReferenceId = sourceReferenceId;
     }
 }

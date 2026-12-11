@@ -42,6 +42,13 @@ public interface IFixedAssetMaintenanceVendorInvoiceRepository
         Guid accountingBookId,
         CancellationToken cancellationToken = default);
 
+    Task<FixedAssetMaintenanceVendorInvoice?> GetForUpdateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> ExistsByInvoiceNumberAsync(
         Guid tenantId,
         Guid companyId,

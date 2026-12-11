@@ -17,6 +17,7 @@ using Accounting.CashManagement.Infrastructure.DependencyInjection;
 using Accounting.FixedAssets.Application.DependencyInjection;
 using Accounting.FixedAssets.Infrastructure.DependencyInjection;
 using Accounting.Notifications.Infrastructure;
+using Accounting.API.Services.CashManagement;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -83,6 +84,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 
+builder.Services.AddScoped<PostMaintenanceVendorInvoiceCashTransactionService>();
 // builder.Services.AddScoped<IDevelopmentSeedService, DevelopmentSeedServiceAdmin>();
 builder.Services.AddScoped<IDevelopmentSeedService, DevelopmentSeedServiceReviewer>();
 

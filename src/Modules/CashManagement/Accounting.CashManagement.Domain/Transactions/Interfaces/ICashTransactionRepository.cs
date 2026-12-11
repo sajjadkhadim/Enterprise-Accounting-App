@@ -51,6 +51,14 @@ public interface ICashTransactionRepository
         Guid bankAccountId,
         CancellationToken cancellationToken = default);
 
+    Task<CashTransaction?> GetBySourceReferenceAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        string sourceReferenceType,
+        Guid sourceReferenceId,
+        CancellationToken cancellationToken = default);
+        
     Task AddAsync(
         CashTransaction transaction,
         CancellationToken cancellationToken = default);

@@ -120,6 +120,28 @@ public sealed class FixedAssetMaintenanceVendorInvoiceRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<FixedAssetMaintenanceVendorInvoice?> GetForUpdateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<FixedAssetMaintenanceVendorInvoice>()
+            .FromSqlInterpolated($"""
+            SELECT *
+            FROM fixed_asset_maintenance_vendor_invoices
+            WHERE id = {invoiceId}
+              AND tenant_id = {tenantId}
+              AND company_id = {companyId}
+              AND accounting_book_id = {accountingBookId}
+            FOR UPDATE
+            """)
+            .IgnoreQueryFilters()
+            .AsTracking()
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<bool> ExistsByInvoiceNumberAsync(
         Guid tenantId,
         Guid companyId,

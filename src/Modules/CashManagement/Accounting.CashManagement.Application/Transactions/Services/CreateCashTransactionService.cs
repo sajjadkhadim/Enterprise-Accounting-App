@@ -108,6 +108,21 @@ public sealed class CreateCashTransactionService
                     request.Amount,
                     normalizedCurrency);
 
+                if (request.SourceReferenceType is not null ||
+                    request.SourceReferenceId is not null)
+                {
+                    if (string.IsNullOrWhiteSpace(request.SourceReferenceType) ||
+                        request.SourceReferenceId is null)
+                    {
+                        throw new ArgumentException(
+                            "Both source reference type and ID must be provided.");
+                    }
+
+                    transaction.SetSourceReference(
+                        request.SourceReferenceType,
+                        request.SourceReferenceId.Value);
+                }
+
                 await _repository.AddAsync(transaction, ct);
                 await _repository.SaveChangesAsync(ct);
 

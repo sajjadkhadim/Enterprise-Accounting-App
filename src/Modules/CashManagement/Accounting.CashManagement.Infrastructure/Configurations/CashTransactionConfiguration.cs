@@ -166,7 +166,11 @@ public sealed class CashTransactionConfiguration
         builder.Property(x => x.CreatedAtUtc)
             .IsRequired();
 
-       // builder.Ignore(x => x.DomainEvents);
+        builder.Property(x => x.SourceReferenceType)
+            .HasMaxLength(100);
+
+        builder.Property(x => x.SourceReferenceId);
+        // builder.Ignore(x => x.DomainEvents);
 
         builder.HasIndex(x => new
         {
@@ -206,5 +210,14 @@ public sealed class CashTransactionConfiguration
         })
         .IsUnique()
         .HasFilter("reversal_journal_entry_id IS NOT NULL");
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.AccountingBookId,
+            x.SourceReferenceType,
+            x.SourceReferenceId
+        });
     }
 }

@@ -2406,6 +2406,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("reversal_journal_entry_id");
 
+                    b.Property<Guid?>("SourceReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_reference_id");
+
+                    b.Property<string>("SourceReferenceType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_reference_type");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer")
                         .HasColumnName("status");
@@ -2465,6 +2474,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "TransactionNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_cash_transactions_tenant_id_company_id_accounting_book_id_t1");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "SourceReferenceType", "SourceReferenceId")
+                        .HasDatabaseName("ix_cash_transactions_tenant_id_company_id_accounting_book_id_s");
 
                     b.ToTable("cash_transactions", null, t =>
                         {

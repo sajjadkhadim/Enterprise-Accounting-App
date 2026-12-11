@@ -163,6 +163,26 @@ public sealed class CashTransactionRepository : ICashTransactionRepository
                 cancellationToken);
     }
 
+    public async Task<CashTransaction?> GetBySourceReferenceAsync(
+    Guid tenantId,
+    Guid companyId,
+    Guid accountingBookId,
+    string sourceReferenceType,
+    Guid sourceReferenceId,
+    CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<CashTransaction>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                x => x.TenantId == tenantId &&
+                     x.CompanyId == companyId &&
+                     x.AccountingBookId == accountingBookId &&
+                     x.SourceReferenceType == sourceReferenceType &&
+                     x.SourceReferenceId == sourceReferenceId,
+                cancellationToken);
+    }
+
     public async Task AddAsync(
         CashTransaction transaction,
         CancellationToken cancellationToken = default)

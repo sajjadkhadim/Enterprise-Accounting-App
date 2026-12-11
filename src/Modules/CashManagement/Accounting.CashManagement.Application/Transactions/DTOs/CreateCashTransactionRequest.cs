@@ -12,4 +12,6 @@ public sealed record CreateCashTransactionRequest(
     DateOnly TransactionDate,
     CashTransactionType TransactionType,
     decimal Amount,
-    string CurrencyCode);
+    string CurrencyCode,
+    string? SourceReferenceType = null,
+    Guid? SourceReferenceId = null);
