@@ -4,6 +4,7 @@ using Accounting.Infrastructure.ChartOfAccountsFeature;
 using Accounting.Infrastructure.Persistence;
 using Accounting.Infrastructure.Persistence.Context;
 using Accounting.Infrastructure.Persistence.Interceptors;
+using Accounting.Infrastructure.Services;
 using Accounting.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -41,9 +42,11 @@ public static class DependencyInjection
         services.AddScoped<TenantSessionInterceptor>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        
+
         services.AddScoped<IBackgroundTenantContextAccessor, BackgroundTenantContextAccessor>();
 
+        services.AddTransient<IEmailSender, SmtpEmailSender>();
+        
         services.AddChartOfAccountsInfrastructure();
 
         return services;

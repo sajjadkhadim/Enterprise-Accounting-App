@@ -901,4 +901,43 @@ public sealed class FixedAssetMaintenanceController : ControllerBase
             "application/pdf",
             $"maintenance-invoice-{invoice.InvoiceNumber}.pdf");
     }
+
+    [HttpPost("invoices/{invoiceId:guid}/email")]
+    public async Task<IActionResult> EmailVendorInvoice(
+    Guid invoiceId,
+    [FromBody] EmailMaintenanceVendorInvoiceRequest request,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
+            return BadRequest("A tenant and company must be selected.");
+
+        await _vendorInvoiceService.EmailInvoiceAsync(
+            tenantId,
+            companyId,
+            invoiceId,
+            userId,
+            request,
+            cancellationToken);
+
+        return Ok(new { message = "Vendor invoice email sent successfully." });
+    }
+
+    [HttpGet("invoices/{invoiceId:guid}/email-history")]
+    public async Task<IActionResult> GetVendorInvoiceEmailHistory(
+    Guid invoiceId,
+    [FromQuery] Guid accountingBookId,
+    CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
+            return BadRequest("A tenant and company must be selected.");
+
+        var history = await _vendorInvoiceService.GetEmailHistoryAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            invoiceId,
+            cancellationToken);
+
+        return Ok(history);
+    }
 }

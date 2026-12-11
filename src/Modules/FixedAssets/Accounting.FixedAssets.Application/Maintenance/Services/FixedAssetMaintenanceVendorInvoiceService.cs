@@ -17,7 +17,9 @@ public sealed class FixedAssetMaintenanceVendorInvoiceService
     private readonly IFixedAssetMaintenanceWorkOrderRepository _workOrderRepository;
     private readonly IFixedAssetMaintenanceVendorInvoicePaymentRepository _paymentRepository;
     private readonly IFixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository _approvalHistoryRepository;
+    private readonly IFixedAssetMaintenanceVendorInvoiceEmailHistoryRepository _emailHistoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEmailSender _emailSender;
 
     public FixedAssetMaintenanceVendorInvoiceService(
         IFixedAssetMaintenanceVendorInvoiceRepository invoiceRepository,
@@ -25,14 +27,18 @@ public sealed class FixedAssetMaintenanceVendorInvoiceService
         IFixedAssetMaintenanceWorkOrderRepository workOrderRepository,
         IFixedAssetMaintenanceVendorInvoicePaymentRepository paymentRepository,
         IFixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository approvalHistoryRepository,
-        IUnitOfWork unitOfWork)
+        IFixedAssetMaintenanceVendorInvoiceEmailHistoryRepository emailHistoryRepository,
+        IUnitOfWork unitOfWork,
+        IEmailSender emailSender)
     {
         _invoiceRepository = invoiceRepository;
         _vendorRepository = vendorRepository;
         _workOrderRepository = workOrderRepository;
         _paymentRepository = paymentRepository;
         _approvalHistoryRepository = approvalHistoryRepository;
+        _emailHistoryRepository = emailHistoryRepository;
         _unitOfWork = unitOfWork;
+        _emailSender = emailSender;
     }
 
     public async Task<MaintenanceVendorInvoiceDto> CreateAsync(
@@ -721,6 +727,163 @@ public sealed class FixedAssetMaintenanceVendorInvoiceService
                 x.ActionAtUtc,
                 x.Comments))
             .ToList();
+    }
+
+    public async Task EmailInvoiceAsync(
+     Guid tenantId,
+     Guid companyId,
+     Guid invoiceId,
+     Guid userId,
+     EmailMaintenanceVendorInvoiceRequest request,
+     CancellationToken cancellationToken = default)
+    {
+        if (userId == Guid.Empty)
+            throw new ArgumentException("A valid user is required.");
+
+        if (string.IsNullOrWhiteSpace(request.RecipientEmail))
+            throw new ArgumentException("Recipient email is required.");
+
+        try
+        {
+            _ = new System.Net.Mail.MailAddress(request.RecipientEmail);
+        }
+        catch (FormatException)
+        {
+            throw new ArgumentException("Recipient email is invalid.");
+        }
+
+        var invoice = await _invoiceRepository.GetByIdAsync(
+            tenantId,
+            companyId,
+            request.AccountingBookId,
+            invoiceId,
+            cancellationToken);
+
+        if (invoice is null)
+            throw new KeyNotFoundException("Vendor invoice was not found.");
+
+        if (invoice.ApprovalStatus != MaintenanceVendorInvoiceApprovalStatus.Approved)
+            throw new InvalidOperationException(
+                "Only approved vendor invoices can be emailed.");
+
+        var invoiceDto = Map(invoice);
+
+        var pdfGenerator = new MaintenanceVendorInvoicePdfGenerator();
+        var pdf = pdfGenerator.Generate(invoiceDto);
+
+        var message = string.IsNullOrWhiteSpace(request.Message)
+            ? "Please find the approved maintenance vendor invoice attached."
+            : System.Net.WebUtility.HtmlEncode(request.Message);
+
+        var body = $"""
+        <h2>Maintenance Vendor Invoice</h2>
+        <p>{message}</p>
+        <p><strong>Invoice:</strong> {System.Net.WebUtility.HtmlEncode(invoice.InvoiceNumber)}</p>
+        <p><strong>Amount:</strong> {invoice.Amount:N2} {System.Net.WebUtility.HtmlEncode(invoice.CurrencyCode)}</p>
+        <p>Please find the invoice PDF attached.</p>
+        """;
+
+        var subject = $"Maintenance Invoice {invoice.InvoiceNumber}";
+
+        var attachments = new[]
+        {
+        new EmailAttachment(
+            $"maintenance-invoice-{invoice.InvoiceNumber}.pdf",
+            pdf,
+            "application/pdf")
+    };
+
+        try
+        {
+            await _emailSender.SendAsync(
+                request.RecipientEmail,
+                subject,
+                body,
+                true,
+                cancellationToken,
+                attachments);
+
+            var history = new FixedAssetMaintenanceVendorInvoiceEmailHistory(
+                tenantId,
+                companyId,
+                request.AccountingBookId,
+                invoiceId,
+                request.RecipientEmail,
+                subject,
+                userId,
+                true);
+
+            await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                await _emailHistoryRepository.AddAsync(history, ct);
+                await _emailHistoryRepository.SaveChangesAsync(ct);
+                return history;
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            var errorMessage = ex.Message.Length > 2000
+                ? ex.Message[..2000]
+                : ex.Message;
+
+            var history = new FixedAssetMaintenanceVendorInvoiceEmailHistory(
+                tenantId,
+                companyId,
+                request.AccountingBookId,
+                invoiceId,
+                request.RecipientEmail,
+                subject,
+                userId,
+                false,
+                errorMessage);
+
+            await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                await _emailHistoryRepository.AddAsync(history, ct);
+                await _emailHistoryRepository.SaveChangesAsync(ct);
+                return history;
+            }, cancellationToken);
+
+            throw;
+        }
+    }
+
+    public async Task<IReadOnlyList<MaintenanceVendorInvoiceEmailHistoryDto>>
+    GetEmailHistoryAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid invoiceId,
+        CancellationToken cancellationToken = default)
+    {
+        var invoice = await _invoiceRepository.GetByIdAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            invoiceId,
+            cancellationToken);
+
+        if (invoice is null)
+            throw new KeyNotFoundException("Vendor invoice was not found.");
+
+        var history = await _emailHistoryRepository.GetByInvoiceAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            invoiceId,
+            cancellationToken);
+
+        return history.Select(x => new MaintenanceVendorInvoiceEmailHistoryDto
+        {
+            Id = x.Id,
+            InvoiceId = x.InvoiceId,
+            RecipientEmail = x.RecipientEmail,
+            Subject = x.Subject,
+            SentByUserId = x.SentByUserId,
+            SentAtUtc = x.SentAtUtc,
+            IsSuccessful = x.IsSuccessful,
+            ErrorMessage = x.ErrorMessage
+        }).ToList();
     }
 
     private static MaintenanceVendorInvoiceDto Map(

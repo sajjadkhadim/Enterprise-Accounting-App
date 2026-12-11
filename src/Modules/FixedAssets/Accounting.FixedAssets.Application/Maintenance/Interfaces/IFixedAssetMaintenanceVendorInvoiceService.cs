@@ -73,7 +73,7 @@ public interface IFixedAssetMaintenanceVendorInvoiceService
         Guid companyId,
         ExportMaintenanceVendorInvoicesRequest request,
         CancellationToken cancellationToken = default);
-        
+
     Task<MaintenanceVendorInvoiceDto> RecordPaymentAsync(
         Guid tenantId,
         Guid companyId,
@@ -113,4 +113,19 @@ public interface IFixedAssetMaintenanceVendorInvoiceService
             Guid accountingBookId,
             Guid invoiceId,
             CancellationToken cancellationToken = default);
+
+    Task EmailInvoiceAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid invoiceId,
+        Guid userId,
+        EmailMaintenanceVendorInvoiceRequest request,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MaintenanceVendorInvoiceEmailHistoryDto>> GetEmailHistoryAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
 }

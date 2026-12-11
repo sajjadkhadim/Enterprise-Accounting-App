@@ -4783,6 +4783,70 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("fixed_asset_maintenance_vendor_invoice_approval_history", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceVendorInvoiceEmailHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("error_message");
+
+                    b.Property<Guid>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<bool>("IsSuccessful")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_successful");
+
+                    b.Property<string>("RecipientEmail")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("recipient_email");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at_utc");
+
+                    b.Property<Guid>("SentByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("sent_by_user_id");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("subject");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_maintenance_vendor_invoice_email_history");
+
+                    b.HasIndex("InvoiceId")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_vendor_invoice_email_history_invoic");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "InvoiceId", "SentAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_maintenance_vendor_invoice_email_history_tenant");
+
+                    b.ToTable("fixed_asset_maintenance_vendor_invoice_email_history", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceVendorInvoicePayment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7013,6 +7077,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_maintenance_vendor_invoice_approval_history_fix");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceVendorInvoiceEmailHistory", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceVendorInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_maintenance_vendor_invoice_email_history_fixed_");
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Maintenance.Entities.FixedAssetMaintenanceVendorInvoicePayment", b =>
