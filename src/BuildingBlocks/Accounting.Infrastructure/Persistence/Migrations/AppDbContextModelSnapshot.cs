@@ -5440,6 +5440,173 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Retirement.Entities.FixedAssetRetirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<Guid?>("CompletedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("completed_by_user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("DecommissioningCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("decommissioning_cost");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<string>("EvidenceFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("evidence_file_name");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("evidence_reference");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime?>("RejectedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rejected_at_utc");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("rejection_reason");
+
+                    b.Property<DateOnly>("RetirementDate")
+                        .HasColumnType("date")
+                        .HasColumnName("retirement_date");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_retirements");
+
+                    b.HasIndex("FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_retirements_fixed_asset_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_retirements_tenant_id_company_id_accounting_boo");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_retirements_tenant_id_company_id_accounting_boo1");
+
+                    b.ToTable("fixed_asset_retirements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_fixed_asset_retirements_decommissioning_cost", "decommissioning_cost >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Retirement.Entities.FixedAssetRetirementHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<Guid>("RetirementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("retirement_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_retirement_history");
+
+                    b.HasIndex("RetirementId")
+                        .HasDatabaseName("ix_fixed_asset_retirement_history_retirement_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "RetirementId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_retirement_history_tenant_id_company_id_account");
+
+                    b.ToTable("fixed_asset_retirement_history", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Revaluations.Entities.AssetRevaluation", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7166,6 +7333,26 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_fixed_asset_physical_verification_items_fixed_asset_physica");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Retirement.Entities.FixedAssetRetirement", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Assets.Entities.FixedAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FixedAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_retirements_fixed_assets_fixed_asset_id");
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Retirement.Entities.FixedAssetRetirementHistory", b =>
+                {
+                    b.HasOne("Accounting.FixedAssets.Domain.Retirement.Entities.FixedAssetRetirement", null)
+                        .WithMany()
+                        .HasForeignKey("RetirementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_fixed_asset_retirement_history_fixed_asset_retirements_reti");
                 });
 
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Transfers.Entities.FixedAssetIntercompanySettings", b =>

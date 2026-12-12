@@ -11,6 +11,7 @@ using Accounting.FixedAssets.Application.Maintenance.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
 using Accounting.FixedAssets.Application.PhysicalVerification.Services;
 using Accounting.FixedAssets.Application.Reconciliation.Services;
+using Accounting.FixedAssets.Application.Retirement.Services;
 using Accounting.FixedAssets.Application.Revaluations.Interfaces;
 using Accounting.FixedAssets.Application.Revaluations.Services;
 using Accounting.FixedAssets.Application.Transfers.Services;
@@ -141,6 +142,22 @@ public static class DependencyInjection
         services.AddScoped<RecordFixedAssetBalanceHistoryService>();
         services.AddScoped<RecordFixedAssetOpeningBalanceService>();
         services.AddScoped<CorrectFixedAssetOpeningBalanceHistoryService>();
+
+        // Retirement
+        services.AddScoped<CreateFixedAssetRetirementService>();
+        services.AddScoped<GetFixedAssetRetirementService>();
+        services.AddScoped<ListFixedAssetRetirementsService>();
+        services.AddScoped<UpdateFixedAssetRetirementService>();
+        services.AddScoped<SubmitFixedAssetRetirementService>();
+        services.AddScoped<ApproveFixedAssetRetirementService>();
+        services.AddScoped<RejectFixedAssetRetirementService>();
+        services.AddScoped<CancelFixedAssetRetirementService>();
+        services.AddScoped<CompleteFixedAssetRetirementService>();
+        services.AddScoped<GetFixedAssetRetirementReportService>();
+        services.AddScoped<ExportFixedAssetRetirementReportToExcelService>();
+        services.AddScoped<ExportFixedAssetRetirementReportToPdfService>();
+        services.AddScoped<RecordFixedAssetRetirementHistoryService>();
+        services.AddScoped<GetFixedAssetRetirementHistoryService>();
 
         // Transfers
         services.AddScoped<CreateFixedAssetTransferService>();

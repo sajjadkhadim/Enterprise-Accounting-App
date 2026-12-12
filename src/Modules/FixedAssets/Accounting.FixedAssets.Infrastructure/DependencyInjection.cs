@@ -14,6 +14,7 @@ using Accounting.FixedAssets.Domain.Insurance.Interfaces;
 using Accounting.FixedAssets.Domain.Maintenance.Interfaces;
 using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
+using Accounting.FixedAssets.Domain.Retirement.Interfaces;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
@@ -30,6 +31,7 @@ using Accounting.FixedAssets.Infrastructure.Maintenance.Services;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
 using Accounting.FixedAssets.Infrastructure.PhysicalVerification.Repositories;
 using Accounting.FixedAssets.Infrastructure.Repositories;
+using Accounting.FixedAssets.Infrastructure.Retirement.Repositories;
 using Accounting.FixedAssets.Infrastructure.Revaluations.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
@@ -97,6 +99,9 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository, FixedAssetMaintenanceVendorInvoiceApprovalHistoryRepository>();
         services.AddScoped<IFixedAssetMaintenanceVendorInvoicePaymentRepository, FixedAssetMaintenanceVendorInvoicePaymentRepository>();
         services.AddScoped<IFixedAssetMaintenanceVendorInvoiceEmailHistoryRepository, FixedAssetMaintenanceVendorInvoiceEmailHistoryRepository>();
+
+        services.AddScoped<IFixedAssetRetirementRepository, FixedAssetRetirementRepository>();
+        services.AddScoped<IFixedAssetRetirementHistoryRepository, FixedAssetRetirementHistoryRepository>();
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();

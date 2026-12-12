@@ -470,6 +470,19 @@ public sealed class FixedAsset
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
+    public void Retire()
+    {
+        if (Status != FixedAssetStatus.Active &&
+            Status != FixedAssetStatus.FullyDepreciated)
+        {
+            throw new InvalidOperationException(
+                "Only active or fully depreciated assets can be retired.");
+        }
+
+        Status = FixedAssetStatus.Retired;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     private void EnsureCapitalized()
     {
         if (Status != FixedAssetStatus.Active &&

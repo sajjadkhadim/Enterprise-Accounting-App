@@ -6,5 +6,6 @@ public enum FixedAssetStatus
     Active = 2,
     FullyDepreciated = 3,
     Disposed = 4,
-    WrittenOff = 5
+    WrittenOff = 5,
+    Retired = 6
 }
