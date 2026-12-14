@@ -4,8 +4,11 @@ using Accounting.FixedAssets.Application.Budgets.Services;
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
+using Accounting.FixedAssets.Application.Impairment.Interfaces;
+using Accounting.FixedAssets.Application.Impairment.Services;
 using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Services;
+using Accounting.FixedAssets.Application.Leases.Services;
 using Accounting.FixedAssets.Application.Maintenance.Interfaces;
 using Accounting.FixedAssets.Application.Maintenance.Services;
 using Accounting.FixedAssets.Application.Periods.Services;
@@ -15,6 +18,7 @@ using Accounting.FixedAssets.Application.Retirement.Services;
 using Accounting.FixedAssets.Application.Revaluations.Interfaces;
 using Accounting.FixedAssets.Application.Revaluations.Services;
 using Accounting.FixedAssets.Application.Transfers.Services;
+using Accounting.FixedAssets.Domain.Leases.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Revaluations.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,6 +32,7 @@ public static class DependencyInjection
         // Categories
         services.AddScoped<CreateFixedAssetCategoryService>();
         services.AddScoped<GetFixedAssetCategoryService>();
+        services.AddScoped<ChangeFixedAssetCategoryMeasurementModelService>();
 
         // Assets
         services.AddScoped<CreateFixedAssetService>();
@@ -73,6 +78,7 @@ public static class DependencyInjection
         services.AddScoped<ExportFixedAssetDepreciationVariancePdfService>();
         services.AddScoped<UpdateFixedAssetDepreciationVarianceSettingsService>();
         services.AddScoped<GetFixedAssetDepreciationVarianceSettingsService>();
+        services.AddScoped<UpdateFixedAssetDepreciationAssumptionsService>();
 
         // Disposal
         services.AddScoped<CreateFixedAssetDisposalService>();
@@ -89,6 +95,23 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetDisposalReportService>();
         services.AddScoped<ExportFixedAssetDisposalsExcelService>();
         services.AddScoped<ExportFixedAssetDisposalsPdfService>();
+
+        // Impairment
+        services.AddScoped<CreateFixedAssetImpairmentService>();
+        services.AddScoped<GetFixedAssetImpairmentService>();
+        services.AddScoped<ListFixedAssetImpairmentsService>();
+        services.AddScoped<SubmitFixedAssetImpairmentService>();
+        services.AddScoped<ApproveFixedAssetImpairmentService>();
+        services.AddScoped<RejectFixedAssetImpairmentService>();
+        services.AddScoped<CancelFixedAssetImpairmentService>();
+        services.AddScoped<RecordFixedAssetImpairmentHistoryService>();
+        services.AddScoped<GetFixedAssetImpairmentHistoryService>();
+        services.AddScoped<ConfigureFixedAssetImpairmentAccountsService>();
+        services.AddScoped<ValidateFixedAssetImpairmentAccountsService>();
+        services.AddScoped<CreateFixedAssetImpairmentJournalService>();
+        services.AddScoped<FixedAssetImpairmentReversalCalculator>();
+        services.AddScoped<IHypotheticalCarryingAmountService, CalculateHypotheticalCarryingAmountService>();
+        services.AddScoped<PostFixedAssetImpairmentService>();
 
         // Insurance
         services.AddScoped<CreateInsurancePolicyService>();
@@ -115,6 +138,22 @@ public static class DependencyInjection
         services.AddScoped<GetInsurancePolicyRenewalHistoryService>();
         services.AddScoped<IInsuranceNotificationSettingsService, InsuranceNotificationSettingsService>();
         services.AddScoped<IInsuranceRenewalReminderService, InsuranceRenewalReminderService>();
+
+        // Leases
+        services.AddScoped<ILeaseDiscountingCalculator, LeaseDiscountingCalculator>();
+        services.AddScoped<ILeasePaymentScheduleGenerator, LeasePaymentScheduleGenerator>();
+        services.AddScoped<CalculateLeaseInitialMeasurementService>();
+        services.AddScoped<GenerateLeasePaymentScheduleService>();
+        services.AddScoped<RecordLeaseHistoryService>();
+        services.AddScoped<CreateFixedAssetLeaseService>();
+        services.AddScoped<ApproveFixedAssetLeaseService>();
+        services.AddScoped<ActivateFixedAssetLeaseService>();
+        services.AddScoped<GetLeasePaymentSchedulesService>();
+        services.AddScoped<RecordLeasePaymentService>();
+        services.AddScoped<GetLeasePaymentTransactionsService>();
+        services.AddScoped<ApproveLeasePaymentService>();
+        services.AddScoped<PostLeasePaymentService>();
+        services.AddScoped<SubmitFixedAssetLeaseService>();
 
         // Maintenance   
         services.AddScoped<IFixedAssetMaintenanceService, FixedAssetMaintenanceService>();

@@ -1,3 +1,4 @@
+
 using Accounting.FixedAssets.Domain.Revaluations.Entities;
 using Accounting.FixedAssets.Domain.Revaluations.Enums;
 using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
@@ -67,6 +68,60 @@ public sealed class AssetRevaluationRepository : IAssetRevaluationRepository
                      x.ReferenceNumber == normalizedReference,
                 cancellationToken);
     }
+
+    public async Task<IReadOnlyList<AssetRevaluation>> GetPostedByAssetAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<AssetRevaluation>()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.Status == AssetRevaluationStatus.Posted &&
+                x.RevaluationDate <= throughDate)
+            .OrderBy(x => x.RevaluationDate)
+            .ThenBy(x => x.CreatedAtUtc)
+            .ThenBy(x => x.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<AssetRevaluation>> GetHistoricalMovementsThroughDateAsync(
+    Guid tenantId,
+    Guid companyId,
+    Guid accountingBookId,
+    Guid fixedAssetId,
+    DateOnly throughDate,
+    CancellationToken cancellationToken = default)
+{
+    var endOfDateUtc = throughDate.ToDateTime(
+        TimeOnly.MaxValue,
+        DateTimeKind.Utc);
+
+    return await _context.Set<AssetRevaluation>()
+        .AsNoTracking()
+        .Where(x =>
+            x.TenantId == tenantId &&
+            x.CompanyId == companyId &&
+            x.AccountingBookId == accountingBookId &&
+            x.FixedAssetId == fixedAssetId &&
+            x.RevaluationDate <= throughDate &&
+            x.PostedAtUtc != null &&
+            x.PostedAtUtc <= endOfDateUtc &&
+            (x.Status == AssetRevaluationStatus.Posted ||
+             (x.Status == AssetRevaluationStatus.Reversed &&
+              x.ReversedAtUtc.HasValue &&
+              x.ReversedAtUtc > endOfDateUtc)))
+        .OrderBy(x => x.RevaluationDate)
+        .ThenBy(x => x.CreatedAtUtc)
+        .ThenBy(x => x.Id)
+        .ToListAsync(cancellationToken);
+}
 
     public async Task AddAsync(
         AssetRevaluation revaluation,

@@ -59,9 +59,15 @@ public sealed class CreateFixedAssetDepreciationService
             throw new ArgumentException(
                 "Tenant, company, book, and user IDs are required.");
 
-        if (request.PeriodStartDate == default ||
+        if (request.FixedAssetId == Guid.Empty ||
+            request.PeriodStartDate == default ||
             request.PeriodEndDate < request.PeriodStartDate)
-            throw new ArgumentException("Invalid depreciation period.");
+            throw new ArgumentException("Invalid depreciation request.");
+
+        if (request.DepreciationAmount < 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(request.DepreciationAmount),
+                "Depreciation amount cannot be negative.");
 
         return await _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
@@ -81,50 +87,20 @@ public sealed class CreateFixedAssetDepreciationService
                     throw new InvalidOperationException(
                         "Only active assets can receive depreciation.");
 
-                if (asset.DepreciationMethod == DepreciationMethod.UnitsOfProduction)
-                {
-                    if (!asset.EstimatedTotalUnits.HasValue ||
-                        asset.EstimatedTotalUnits.Value <= 0)
-                        throw new InvalidOperationException(
-                            "The asset's estimated production capacity is not configured.");
-
-                    if (!request.UnitsProduced.HasValue ||
-                        request.UnitsProduced.Value <= 0)
-                        throw new ArgumentException(
-                            "Units produced are required and must be greater than zero for Units of Production depreciation.");
-
-                    if (request.UnitsProduced.Value >
-                        asset.EstimatedTotalUnits.Value)
-                        throw new ArgumentException(
-                            "Units produced cannot exceed the asset's estimated total production capacity.");
-
-                    var previouslyRecordedUnits =
-                        await _depreciationRepository.GetTotalUnitsProducedAsync(
-                            tenantId,
-                            companyId,
-                            accountingBookId,
-                            asset.Id,
-                            ct);
-
-                    if (previouslyRecordedUnits + request.UnitsProduced.Value >
-                        asset.EstimatedTotalUnits.Value)
-                        throw new InvalidOperationException(
-                            "Cumulative production units would exceed the asset's estimated total production capacity.");
-                }
-                else if (request.UnitsProduced.HasValue)
-                {
-                    throw new ArgumentException(
-                        "Units produced can only be supplied for Units of Production depreciation.");
-                }
-
-                if (request.DepreciationAmount <= 0 ||
-                    request.DepreciationAmount >
-                    asset.DepreciableAmount - asset.AccumulatedDepreciation)
+                if (!asset.CapitalizationDate.HasValue)
                     throw new InvalidOperationException(
-                        "Depreciation amount exceeds the remaining depreciable amount.");
+                        "The asset must be capitalized before depreciation.");
 
-                if (asset.CapitalizationDate.HasValue &&
-                    request.PeriodEndDate < asset.CapitalizationDate.Value)
+                var firstDepreciationDate = new DateOnly(
+                    asset.CapitalizationDate.Value.Year,
+                    asset.CapitalizationDate.Value.Month,
+                    1).AddMonths(1);
+
+                if (request.PeriodStartDate < firstDepreciationDate)
+                    throw new InvalidOperationException(
+                        "Depreciation cannot begin before the month following capitalization.");
+
+                if (request.PeriodEndDate < asset.CapitalizationDate.Value)
                     throw new InvalidOperationException(
                         "Depreciation period cannot end before capitalization.");
 
@@ -153,7 +129,94 @@ public sealed class CreateFixedAssetDepreciationService
                         "The fixed asset category is unavailable or inactive.");
 
                 var accumulatedBefore = asset.AccumulatedDepreciation;
+                var netBookValueBefore = asset.NetBookValue;
+
+                if (request.DepreciationAmount >
+                    asset.DepreciableAmount - asset.AccumulatedDepreciation)
+                    throw new InvalidOperationException(
+                        "Depreciation amount exceeds the remaining depreciable amount.");
+
                 var unitsProduced = request.UnitsProduced ?? 0m;
+
+                if (asset.DepreciationMethod == DepreciationMethod.UnitsOfProduction)
+                {
+                    if (!asset.EstimatedTotalUnits.HasValue ||
+                        asset.EstimatedTotalUnits.Value <= 0)
+                        throw new InvalidOperationException(
+                            "The asset's estimated production capacity is not configured.");
+
+                    if (request.UnitsProduced.HasValue &&
+                        request.UnitsProduced.Value < 0)
+                        throw new ArgumentOutOfRangeException(
+                            nameof(request.UnitsProduced));
+
+                    var previouslyRecordedUnits =
+                        await _depreciationRepository.GetTotalUnitsProducedAsync(
+                            tenantId,
+                            companyId,
+                            accountingBookId,
+                            asset.Id,
+                            ct);
+
+                    if (previouslyRecordedUnits + unitsProduced >
+                        asset.EstimatedTotalUnits.Value)
+                        throw new InvalidOperationException(
+                            "Cumulative production units would exceed the asset's estimated total production capacity.");
+                }
+                else if (request.UnitsProduced.HasValue)
+                {
+                    throw new ArgumentException(
+                        "Units produced can only be supplied for Units of Production depreciation.");
+                }
+
+                if (request.DepreciationAmount == 0)
+                {
+                    var noDepreciation =
+                        FixedAssetDepreciation.CreateNoDepreciation(
+                            tenantId,
+                            companyId,
+                            accountingBookId,
+                            asset.Id,
+                            request.PeriodStartDate,
+                            request.PeriodEndDate,
+                            accumulatedBefore,
+                            netBookValueBefore,
+                            asset.DepreciationMethod ==
+                                DepreciationMethod.UnitsOfProduction
+                                ? unitsProduced
+                                : null);
+
+                    noDepreciation.MarkNoDepreciationCompleted();
+
+                    await _depreciationRepository.AddAsync(
+                        noDepreciation,
+                        ct);
+
+                    await _depreciationRepository.SaveChangesAsync(ct);
+
+                    return new FixedAssetDepreciationResponse(
+                        noDepreciation.Id,
+                        noDepreciation.FixedAssetId,
+                        noDepreciation.PeriodStartDate,
+                        noDepreciation.PeriodEndDate,
+                        noDepreciation.DepreciationAmount,
+                        noDepreciation.AccumulatedDepreciationBefore,
+                        noDepreciation.AccumulatedDepreciationAfter,
+                        noDepreciation.UnitsProduced ?? 0m,
+                        Guid.Empty,
+                        noDepreciation.Status,
+                        noDepreciation.CreatedAtUtc,
+                        noDepreciation.PostedAtUtc,
+                        noDepreciation.ReversedAtUtc);
+                }
+
+                if (asset.DepreciationMethod == DepreciationMethod.UnitsOfProduction)
+                {
+                    if (!request.UnitsProduced.HasValue ||
+                        request.UnitsProduced.Value <= 0)
+                        throw new ArgumentException(
+                            "Positive depreciation using Units of Production requires units produced greater than zero.");
+                }
 
                 var depreciation = new FixedAssetDepreciation(
                     tenantId,
@@ -164,7 +227,11 @@ public sealed class CreateFixedAssetDepreciationService
                     request.PeriodEndDate,
                     request.DepreciationAmount,
                     accumulatedBefore,
-                    unitsProduced);
+                    netBookValueBefore,
+                    asset.DepreciationMethod ==
+                        DepreciationMethod.UnitsOfProduction
+                        ? unitsProduced
+                        : null);
 
                 var journalNumber = await _journalNumberGenerator.GenerateNextAsync(
                     tenantId,
@@ -229,7 +296,7 @@ public sealed class CreateFixedAssetDepreciationService
                     depreciation.DepreciationAmount,
                     depreciation.AccumulatedDepreciationBefore,
                     depreciation.AccumulatedDepreciationAfter,
-                    depreciation.UnitsProduced,
+                    depreciation.UnitsProduced ?? 0m,
                     journal.Id,
                     depreciation.Status,
                     depreciation.CreatedAtUtc,

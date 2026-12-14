@@ -134,8 +134,8 @@ public sealed class FixedAssetDepreciationRepository
                 x.CompanyId == companyId &&
                 x.AccountingBookId == accountingBookId &&
                 x.FixedAssetId == assetId &&
-                x.Status != DepreciationEntryStatus.Reversed &&
-                x.Status != DepreciationEntryStatus.Cancelled &&
+                (x.Status == DepreciationEntryStatus.Posted ||
+                 x.Status == DepreciationEntryStatus.NoDepreciation) &&
                 x.UnitsProduced.HasValue)
             .Select(x => x.UnitsProduced!.Value)
             .SumAsync(cancellationToken);
@@ -185,6 +185,58 @@ public sealed class FixedAssetDepreciationRepository
             .SumAsync(
                 x => x.DepreciationAmount,
                 cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<FixedAssetDepreciation>> GetPostedByAssetAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<FixedAssetDepreciation>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.Status == DepreciationEntryStatus.Posted &&
+                x.PeriodEndDate <= throughDate)
+            .OrderBy(x => x.PeriodStartDate)
+            .ThenBy(x => x.PeriodEndDate)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<FixedAssetDepreciation>> GetHistoricalMovementsThroughDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default)
+    {
+        var endOfDateUtc = throughDate.ToDateTime(
+            TimeOnly.MaxValue,
+            DateTimeKind.Utc);
+
+        return await _context.Set<FixedAssetDepreciation>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.FixedAssetId == fixedAssetId &&
+                x.PeriodEndDate <= throughDate &&
+                x.PostedAtUtc != null &&
+                x.PostedAtUtc <= endOfDateUtc &&
+                (x.Status != DepreciationEntryStatus.Reversed ||
+                 x.ReversedAtUtc > endOfDateUtc))
+            .OrderBy(x => x.PeriodStartDate)
+            .ThenBy(x => x.PeriodEndDate)
+            .ThenBy(x => x.Id)
+            .ToListAsync(cancellationToken);
     }
 
     public Task AddAsync(

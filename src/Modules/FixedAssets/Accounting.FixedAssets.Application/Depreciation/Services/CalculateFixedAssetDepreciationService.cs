@@ -11,15 +11,18 @@ public sealed class CalculateFixedAssetDepreciationService
 {
     private readonly IFixedAssetRepository _assetRepository;
     private readonly IFixedAssetDepreciationRepository _depreciationRepository;
+    private readonly IFixedAssetDepreciationAssumptionsRepository _assumptionsRepository;
     private readonly FixedAssetDepreciationCalculator _calculator;
 
     public CalculateFixedAssetDepreciationService(
         IFixedAssetRepository assetRepository,
         IFixedAssetDepreciationRepository depreciationRepository,
+        IFixedAssetDepreciationAssumptionsRepository assumptionsRepository,
         FixedAssetDepreciationCalculator calculator)
     {
         _assetRepository = assetRepository;
         _depreciationRepository = depreciationRepository;
+        _assumptionsRepository = assumptionsRepository;
         _calculator = calculator;
     }
 
@@ -38,8 +41,7 @@ public sealed class CalculateFixedAssetDepreciationService
             accountingBookId == Guid.Empty ||
             assetId == Guid.Empty)
         {
-            throw new ArgumentException(
-                "All identifiers are required.");
+            throw new ArgumentException("All identifiers are required.");
         }
 
         if (periodEndDate < periodStartDate)
@@ -76,24 +78,72 @@ public sealed class CalculateFixedAssetDepreciationService
                 "Depreciation period cannot start before capitalization.");
         }
 
-        if (asset.AccumulatedDepreciation >= asset.DepreciableAmount)
+        var firstDepreciationDate = new DateOnly(
+            asset.CapitalizationDate!.Value.Year,
+            asset.CapitalizationDate.Value.Month,
+            1).AddMonths(1);
+
+        if (periodStartDate < firstDepreciationDate)
         {
             throw new InvalidOperationException(
-                "The asset is already fully depreciated.");
+                "Depreciation cannot begin before the month following capitalization.");
+        }
+
+        var assumptions = await _assumptionsRepository.GetEffectiveAsync(
+            tenantId,
+            companyId,
+            accountingBookId,
+            assetId,
+            periodStartDate,
+            cancellationToken);
+
+        // Legacy assets may not have an assumptions record because
+        // the assumptions feature was introduced after their capitalization.
+        if (assumptions is null &&
+            (asset.AccumulatedImpairment > 0 ||
+             asset.RevaluationAdjustment != 0))
+        {
+            throw new InvalidOperationException(
+                "This asset has impairment or revaluation adjustments but no " +
+                "historical depreciation assumptions. Historical assumptions " +
+                "must be established before calculating further depreciation.");
+        }
+
+        var method = assumptions?.DepreciationMethod
+                     ?? asset.DepreciationMethod;
+
+        var frequency = assumptions?.DepreciationFrequency
+                        ?? asset.DepreciationFrequency;
+
+        var acquisitionCost = assumptions?.AcquisitionCost
+                              ?? asset.AcquisitionCost;
+
+        var residualValue = assumptions?.ResidualValue
+                            ?? asset.ResidualValue;
+
+        var usefulLifeMonths = assumptions?.UsefulLifeMonths
+                               ?? asset.UsefulLifeMonths;
+
+        var estimatedTotalUnits = assumptions?.EstimatedTotalUnits
+                                  ?? asset.EstimatedTotalUnits;
+
+        if (asset.NetBookValue <= residualValue)
+        {
+            throw new InvalidOperationException(
+                "The asset has no remaining depreciable carrying amount.");
         }
 
         var monthsInPeriod = GetMonthsInPeriod(
-            asset.DepreciationFrequency,
+            frequency,
             periodStartDate,
             periodEndDate);
 
         decimal? previouslyRecordedUnits = null;
 
-        if (asset.DepreciationMethod ==
-            DepreciationMethod.UnitsOfProduction)
+        if (method == DepreciationMethod.UnitsOfProduction)
         {
-            if (!asset.EstimatedTotalUnits.HasValue ||
-                asset.EstimatedTotalUnits.Value <= 0)
+            if (!estimatedTotalUnits.HasValue ||
+                estimatedTotalUnits.Value <= 0)
             {
                 throw new InvalidOperationException(
                     "The asset's estimated total production units are not configured.");
@@ -114,7 +164,7 @@ public sealed class CalculateFixedAssetDepreciationService
                     cancellationToken);
 
             if (previouslyRecordedUnits.Value + unitsProduced.Value >
-                asset.EstimatedTotalUnits.Value)
+                estimatedTotalUnits.Value)
             {
                 throw new InvalidOperationException(
                     "Cumulative production units would exceed the asset's estimated total production capacity.");
@@ -126,16 +176,68 @@ public sealed class CalculateFixedAssetDepreciationService
                 "Units produced can only be supplied for Units of Production depreciation.");
         }
 
-        var depreciationAmount = _calculator.Calculate(
-            asset.DepreciationMethod,
-            asset.AcquisitionCost,
-            asset.ResidualValue,
-            asset.DepreciableAmount,
-            asset.AccumulatedDepreciation,
-            asset.UsefulLifeMonths,
-            monthsInPeriod,
-            asset.EstimatedTotalUnits,
-            unitsProduced);
+        decimal depreciationAmount;
+
+        if (assumptions is null)
+        {
+            // Preserve the original calculation for eligible legacy assets.
+            depreciationAmount = _calculator.Calculate(
+                method,
+                acquisitionCost,
+                residualValue,
+                acquisitionCost - residualValue,
+                asset.AccumulatedDepreciation,
+                usefulLifeMonths,
+                monthsInPeriod,
+                estimatedTotalUnits,
+                unitsProduced);
+        }
+        else
+        {
+            // Prospective calculation uses the current carrying amount,
+            // remaining useful life and remaining production capacity.
+            var elapsedMonths = GetElapsedMonths(
+                assumptions.EffectiveFromDate,
+                periodStartDate);
+
+            var remainingUsefulLifeMonths = Math.Max(
+                1,
+                usefulLifeMonths - elapsedMonths);
+
+            decimal? remainingEstimatedUnits = null;
+
+            if (method == DepreciationMethod.UnitsOfProduction)
+            {
+                remainingEstimatedUnits =
+                    estimatedTotalUnits!.Value -
+                    previouslyRecordedUnits!.Value;
+
+                if (remainingEstimatedUnits <= 0)
+                {
+                    throw new InvalidOperationException(
+                        "No estimated production units remain for depreciation.");
+                }
+            }
+
+            depreciationAmount = _calculator.CalculateProspective(
+                method,
+                asset.NetBookValue,
+                residualValue,
+                remainingUsefulLifeMonths,
+                monthsInPeriod,
+                estimatedTotalUnits,
+                remainingEstimatedUnits,
+                unitsProduced);
+        }
+
+        var depreciableCarryingAmount = asset.NetBookValue - residualValue;
+
+        depreciationAmount = Math.Min(
+            depreciationAmount,
+            decimal.Round(
+                depreciableCarryingAmount,
+                2,
+                MidpointRounding.AwayFromZero));
 
         var accumulatedAfter = decimal.Round(
             asset.AccumulatedDepreciation + depreciationAmount,
@@ -143,7 +245,7 @@ public sealed class CalculateFixedAssetDepreciationService
             MidpointRounding.AwayFromZero);
 
         var netBookValueAfter = decimal.Round(
-            asset.AcquisitionCost - accumulatedAfter,
+            asset.NetBookValue - depreciationAmount,
             2,
             MidpointRounding.AwayFromZero);
 
@@ -153,20 +255,34 @@ public sealed class CalculateFixedAssetDepreciationService
             asset.Name,
             periodStartDate,
             periodEndDate,
-            asset.AcquisitionCost,
-            asset.ResidualValue,
-            asset.DepreciableAmount,
+            acquisitionCost,
+            residualValue,
+            asset.NetBookValue - residualValue,
             asset.AccumulatedDepreciation,
             depreciationAmount,
             accumulatedAfter,
             netBookValueAfter,
-            asset.UsefulLifeMonths,
-            asset.DepreciationMethod.ToString(),
-            asset.DepreciationFrequency.ToString(),
+            usefulLifeMonths,
+            method.ToString(),
+            frequency.ToString(),
             asset.CurrencyCode,
-            asset.EstimatedTotalUnits,
+            estimatedTotalUnits,
             unitsProduced,
             asset.ProductionUnitOfMeasure);
+    }
+
+    private static int GetElapsedMonths(
+        DateOnly effectiveFromDate,
+        DateOnly periodStartDate)
+    {
+        var months =
+            (periodStartDate.Year - effectiveFromDate.Year) * 12 +
+            periodStartDate.Month - effectiveFromDate.Month;
+
+        if (periodStartDate.Day < effectiveFromDate.Day)
+            months--;
+
+        return Math.Max(0, months);
     }
 
     private static int GetMonthsInPeriod(

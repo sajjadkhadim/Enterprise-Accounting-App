@@ -11,9 +11,6 @@ namespace Accounting.Infrastructure.Persistence.Context;
 public sealed class AppDbContextFactory
     : IDesignTimeDbContextFactory<AppDbContext>
 {
-    private const string UserSecretsId =
-        "c34d8430-8243-4d5a-bef3-275667b3a7b3";
-
     public AppDbContext CreateDbContext(string[] args)
     {
         var apiProjectPath = Path.GetFullPath(
@@ -64,8 +61,7 @@ public sealed class AppDbContextFactory
             configurations);
     }
 
-    private static IEnumerable<IAppDbContextModelConfiguration>
-        LoadModuleConfigurations()
+    private static IEnumerable<IAppDbContextModelConfiguration> LoadModuleConfigurations()
     {
         var assemblyNames = new[]
         {
@@ -77,8 +73,7 @@ public sealed class AppDbContextFactory
             "Accounting.Notifications.Infrastructure"
         };
 
-        var configurations =
-            new List<IAppDbContextModelConfiguration>();
+        var configurations = new List<IAppDbContextModelConfiguration>();
 
         foreach (var assemblyName in assemblyNames)
         {

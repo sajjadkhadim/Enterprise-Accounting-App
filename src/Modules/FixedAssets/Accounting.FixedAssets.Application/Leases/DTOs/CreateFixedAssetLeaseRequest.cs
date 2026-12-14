@@ -1,0 +1,37 @@
+using Accounting.FixedAssets.Domain.Leases.Enums;
+
+namespace Accounting.FixedAssets.Application.Leases.DTOs;
+
+public sealed record CreateFixedAssetLeaseRequest(
+    Guid CompanyId,
+    Guid AccountingBookId,
+    Guid FixedAssetId,
+    string LeaseNumber,
+    string Description,
+    string LessorName,
+    LeaseClassification Classification,
+    DateOnly CommencementDate,
+    DateOnly StartDate,
+    DateOnly EndDate,
+    string CurrencyCode,
+    LeasePaymentFrequency PaymentFrequency,
+    LeasePaymentTiming PaymentTiming,
+    decimal PeriodicPayment,
+    decimal DiscountRate,
+    LeaseDiscountRateType DiscountRateType,
+    int PaymentCount,
+    decimal InitialDirectCosts,
+    decimal LeaseIncentives,
+    decimal InitialRestorationCost,
+    bool HasPurchaseOption,
+    decimal PurchaseOptionAmount,
+    bool ReasonablyCertainToExercisePurchaseOption,
+    bool HasTerminationOption,
+    DateOnly? TerminationOptionDate,
+    bool ReasonablyCertainNotToTerminate,
+    bool IsShortTermExemptionApplied,
+    bool IsLowValueExemptionApplied,
+    Guid LeaseLiabilityAccountId,
+    Guid RightOfUseAssetAccountId,
+    Guid DepreciationExpenseAccountId,
+    Guid InterestExpenseAccountId);

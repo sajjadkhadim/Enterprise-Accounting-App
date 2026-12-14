@@ -10,7 +10,9 @@ using Accounting.FixedAssets.Domain.Assets.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
+using Accounting.FixedAssets.Domain.Impairment.Interfaces;
 using Accounting.FixedAssets.Domain.Insurance.Interfaces;
+using Accounting.FixedAssets.Domain.Leases.Interfaces;
 using Accounting.FixedAssets.Domain.Maintenance.Interfaces;
 using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
 using Accounting.FixedAssets.Domain.Reconciliation.Interfaces;
@@ -24,8 +26,10 @@ using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Repositories;
 using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
+using Accounting.FixedAssets.Infrastructure.Impairment.Repositories;
 using Accounting.FixedAssets.Infrastructure.Insurance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Insurance.Services;
+using Accounting.FixedAssets.Infrastructure.Leases.Repositories;
 using Accounting.FixedAssets.Infrastructure.Maintenance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Maintenance.Services;
 using Accounting.FixedAssets.Infrastructure.Persistence.Reconciliation.Repositories;
@@ -52,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetDisposalRepository, FixedAssetDisposalRepository>();
         services.AddScoped<IFixedAssetDisposalSettingsRepository, FixedAssetDisposalSettingsRepository>();
         services.AddScoped<IFixedAssetDisposalAccountValidator, FixedAssetDisposalAccountValidator>();
+        services.AddScoped<IFixedAssetCategoryMeasurementHistoryRepository, FixedAssetCategoryMeasurementHistoryRepository>();
 
         services.AddScoped<IFixedAssetTransferRepository, FixedAssetTransferRepository>();
         services.AddScoped<IFixedAssetTransferAccountingBookRepository, FixedAssetTransferAccountingBookRepository>();
@@ -72,6 +77,7 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetBalanceHistoryRepository, FixedAssetBalanceHistoryRepository>();
         services.AddScoped<IFixedAssetDepreciationVarianceRepository, FixedAssetDepreciationVarianceRepository>();
         services.AddScoped<IFixedAssetDepreciationVarianceSettingsRepository, FixedAssetDepreciationVarianceSettingsRepository>();
+        services.AddScoped<IFixedAssetDepreciationAssumptionsRepository, FixedAssetDepreciationAssumptionsRepository>();
 
         services.AddScoped<IFixedAssetPhysicalVerificationRepository, FixedAssetPhysicalVerificationRepository>();
         services.AddScoped<IFixedAssetPhysicalVerificationItemRepository, FixedAssetPhysicalVerificationItemRepository>();
@@ -102,6 +108,17 @@ public static class DependencyInjection
 
         services.AddScoped<IFixedAssetRetirementRepository, FixedAssetRetirementRepository>();
         services.AddScoped<IFixedAssetRetirementHistoryRepository, FixedAssetRetirementHistoryRepository>();
+
+        services.AddScoped<IFixedAssetImpairmentRepository, FixedAssetImpairmentRepository>();
+        services.AddScoped<IFixedAssetImpairmentHistoryRepository, FixedAssetImpairmentHistoryRepository>();
+        services.AddScoped<IFixedAssetImpairmentAccountsRepository, FixedAssetImpairmentAccountsRepository>();
+
+        services.AddScoped<IFixedAssetLeaseRepository, FixedAssetLeaseRepository>();
+        services.AddScoped<ILeasePaymentScheduleRepository, LeasePaymentScheduleRepository>();
+        services.AddScoped<ILeaseLiabilityTransactionRepository, LeaseLiabilityTransactionRepository>();
+        services.AddScoped<IFixedAssetLeaseModificationRepository, FixedAssetLeaseModificationRepository>();
+        services.AddScoped<IFixedAssetLeaseHistoryRepository, FixedAssetLeaseHistoryRepository>();
+        services.AddScoped<ILeasePaymentTransactionRepository, LeasePaymentTransactionRepository>();
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();

@@ -1,6 +1,7 @@
 
 using Accounting.FixedAssets.Domain.Assets.Entities;
 using Accounting.FixedAssets.Domain.Depreciation.Entities;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -15,7 +16,7 @@ public sealed class FixedAssetDepreciationConfiguration
         {
             table.HasCheckConstraint(
                 "ck_fixed_asset_depreciations_amount",
-                "depreciation_amount > 0");
+                "depreciation_amount >= 0");
 
             table.HasCheckConstraint(
                 "ck_fixed_asset_depreciations_accumulated",
@@ -27,7 +28,11 @@ public sealed class FixedAssetDepreciationConfiguration
 
             table.HasCheckConstraint(
                 "ck_fixed_asset_depreciations_units_produced",
-                "units_produced IS NULL OR units_produced > 0");
+                "units_produced IS NULL OR units_produced >= 0");
+
+            table.HasCheckConstraint(
+                "ck_fixed_asset_depreciations_status_amount",
+                "((status = 5 AND depreciation_amount = 0 AND journal_entry_id IS NULL) OR (status <> 5 AND depreciation_amount > 0))");
         });
 
         builder.HasKey(x => x.Id);
@@ -48,6 +53,7 @@ public sealed class FixedAssetDepreciationConfiguration
             .HasPrecision(18, 4);
 
         builder.Property(x => x.Status)
+            .HasConversion<int>()
             .IsRequired();
 
         builder.Property(x => x.CreatedAtUtc)

@@ -18,12 +18,28 @@ public interface IAssetRevaluationRepository
         Guid revaluationId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<AssetRevaluation>> GetPostedByAssetAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<AssetRevaluation>> GetHistoricalMovementsThroughDateAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly throughDate,
+        CancellationToken cancellationToken = default);
+        
     Task<bool> ExistsByReferenceNumberAsync(
         Guid tenantId,
         Guid companyId,
         Guid accountingBookId,
         string referenceNumber,
-        CancellationToken cancellationToken = default);   
+        CancellationToken cancellationToken = default);
 
     Task AddAsync(
         AssetRevaluation revaluation,

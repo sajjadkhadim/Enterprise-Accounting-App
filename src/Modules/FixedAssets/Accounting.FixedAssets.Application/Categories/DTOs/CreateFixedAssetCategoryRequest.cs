@@ -1,3 +1,5 @@
+
+using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
 namespace Accounting.FixedAssets.Application.Categories.DTOs;
@@ -11,4 +13,5 @@ public sealed record CreateFixedAssetCategoryRequest(
     Guid DepreciationExpenseAccountId,
     DepreciationMethod DefaultDepreciationMethod,
     int DefaultUsefulLifeMonths,
-    decimal DefaultResidualValuePercentage);
+    decimal DefaultResidualValuePercentage,
+    FixedAssetMeasurementModel MeasurementModel = FixedAssetMeasurementModel.CostModel);

@@ -42,6 +42,7 @@ public sealed class GetFixedAssetCategoryService
             category.DefaultDepreciationMethod,
             category.DefaultUsefulLifeMonths,
             category.DefaultResidualValuePercentage,
+             category.MeasurementModel,
             category.IsActive,
             category.CreatedAtUtc,
             category.UpdatedAtUtc ?? category.CreatedAtUtc);

@@ -45,41 +45,86 @@ public sealed class FixedAssetDepreciation
         decimal netBookValueBefore,
         decimal? unitsProduced = null)
     {
-        if (tenantId == Guid.Empty ||
-            companyId == Guid.Empty ||
-            accountingBookId == Guid.Empty ||
-            fixedAssetId == Guid.Empty)
-            throw new ArgumentException(
-                "Tenant, company, accounting book, and asset IDs are required.");
-
-        if (periodStartDate == default ||
-            periodEndDate < periodStartDate)
-            throw new ArgumentException(
-                "The depreciation period is invalid.");
+        ValidateIdentityAndPeriod(
+            tenantId, companyId, accountingBookId, fixedAssetId,
+            periodStartDate, periodEndDate);
 
         if (depreciationAmount <= 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(depreciationAmount));
+            throw new ArgumentOutOfRangeException(nameof(depreciationAmount));
 
         if (accumulatedDepreciationBefore < 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(accumulatedDepreciationBefore));
+            throw new ArgumentOutOfRangeException(nameof(accumulatedDepreciationBefore));
 
         if (netBookValueBefore < 0)
-            throw new ArgumentOutOfRangeException(
-                nameof(netBookValueBefore));
+            throw new ArgumentOutOfRangeException(nameof(netBookValueBefore));
 
         if (unitsProduced.HasValue && unitsProduced.Value <= 0)
             throw new ArgumentOutOfRangeException(
                 nameof(unitsProduced),
                 "Units produced must be greater than zero.");
 
+        Initialize(
+            tenantId, companyId, accountingBookId, fixedAssetId,
+            periodStartDate, periodEndDate,
+            depreciationAmount, accumulatedDepreciationBefore,
+            netBookValueBefore, unitsProduced,
+            DepreciationEntryStatus.Draft);
+    }
+
+    public static FixedAssetDepreciation CreateNoDepreciation(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate,
+        decimal accumulatedDepreciationBefore,
+        decimal netBookValueBefore,
+        decimal? unitsProduced = null)
+    {
+        ValidateIdentityAndPeriod(
+            tenantId, companyId, accountingBookId, fixedAssetId,
+            periodStartDate, periodEndDate);
+
+        if (accumulatedDepreciationBefore < 0)
+            throw new ArgumentOutOfRangeException(nameof(accumulatedDepreciationBefore));
+
+        if (netBookValueBefore < 0)
+            throw new ArgumentOutOfRangeException(nameof(netBookValueBefore));
+
+        if (unitsProduced < 0)
+            throw new ArgumentOutOfRangeException(nameof(unitsProduced));
+
+        var entry = new FixedAssetDepreciation();
+
+        entry.Initialize(
+            tenantId, companyId, accountingBookId, fixedAssetId,
+            periodStartDate, periodEndDate,
+            0m, accumulatedDepreciationBefore,
+            netBookValueBefore, unitsProduced,
+            DepreciationEntryStatus.NoDepreciation);
+
+        return entry;
+    }
+
+    private void Initialize(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate,
+        decimal depreciationAmount,
+        decimal accumulatedDepreciationBefore,
+        decimal netBookValueBefore,
+        decimal? unitsProduced,
+        DepreciationEntryStatus status)
+    {
         Id = Guid.NewGuid();
         TenantId = tenantId;
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
         FixedAssetId = fixedAssetId;
-
         PeriodStartDate = periodStartDate;
         PeriodEndDate = periodEndDate;
 
@@ -96,8 +141,28 @@ public sealed class FixedAssetDepreciation
             ? decimal.Round(unitsProduced.Value, 4)
             : null;
 
-        Status = DepreciationEntryStatus.Draft;
+        Status = status;
         CreatedAtUtc = DateTime.UtcNow;
+    }
+
+    private static void ValidateIdentityAndPeriod(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid fixedAssetId,
+        DateOnly periodStartDate,
+        DateOnly periodEndDate)
+    {
+        if (tenantId == Guid.Empty ||
+            companyId == Guid.Empty ||
+            accountingBookId == Guid.Empty ||
+            fixedAssetId == Guid.Empty)
+            throw new ArgumentException(
+                "Tenant, company, accounting book, and asset IDs are required.");
+
+        if (periodStartDate == default ||
+            periodEndDate < periodStartDate)
+            throw new ArgumentException("The depreciation period is invalid.");
     }
 
     public void AssociateJournalEntry(Guid journalEntryId)
@@ -107,8 +172,7 @@ public sealed class FixedAssetDepreciation
                 "Only draft depreciation entries can be associated with a journal.");
 
         if (journalEntryId == Guid.Empty)
-            throw new ArgumentException(
-                "Journal entry ID is required.");
+            throw new ArgumentException("Journal entry ID is required.");
 
         if (JournalEntryId.HasValue)
             throw new InvalidOperationException(
@@ -124,14 +188,26 @@ public sealed class FixedAssetDepreciation
                 "Only draft depreciation entries can be posted.");
 
         if (journalEntryId == Guid.Empty)
-            throw new ArgumentException(
-                "Journal entry ID is required.");
+            throw new ArgumentException("Journal entry ID is required.");
 
         if (JournalEntryId != journalEntryId)
             throw new InvalidOperationException(
                 "The journal entry does not match the associated journal.");
 
         Status = DepreciationEntryStatus.Posted;
+        PostedAtUtc = DateTime.UtcNow;
+    }
+
+    public void MarkNoDepreciationCompleted()
+    {
+        if (Status != DepreciationEntryStatus.NoDepreciation)
+            throw new InvalidOperationException(
+                "Only no-depreciation entries can be completed.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A no-depreciation entry cannot have a journal.");
+
         PostedAtUtc = DateTime.UtcNow;
     }
 

@@ -2,6 +2,9 @@
 using Accounting.Application.Abstractions;
 using Accounting.FixedAssets.Application.Assets.DTOs;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
+using Accounting.FixedAssets.Domain.Depreciation.Entities;
+using Accounting.FixedAssets.Domain.Depreciation.Enums;
+using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.GeneralLedger.Domain.Journals.Interfaces;
 
@@ -10,15 +13,18 @@ namespace Accounting.FixedAssets.Application.Assets.Services;
 public sealed class CapitalizeFixedAssetService
 {
     private readonly IFixedAssetRepository _assetRepository;
+    private readonly IFixedAssetDepreciationAssumptionsRepository _assumptionsRepository;
     private readonly IJournalEntryRepository _journalRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public CapitalizeFixedAssetService(
         IFixedAssetRepository assetRepository,
+        IFixedAssetDepreciationAssumptionsRepository assumptionsRepository,
         IJournalEntryRepository journalRepository,
         IUnitOfWork unitOfWork)
     {
         _assetRepository = assetRepository;
+        _assumptionsRepository = assumptionsRepository;
         _journalRepository = journalRepository;
         _unitOfWork = unitOfWork;
     }
@@ -70,7 +76,25 @@ public sealed class CapitalizeFixedAssetService
 
                 asset.Capitalize(capitalizationDate);
 
+                var assumptions = new FixedAssetDepreciationAssumptions(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    asset.Id,
+                    capitalizationDate,
+                    asset.AcquisitionCost,
+                    asset.ResidualValue,
+                    asset.DepreciationMethod,
+                    asset.DepreciationFrequency,
+                    asset.UsefulLifeMonths,
+                    asset.EstimatedTotalUnits,
+                    null,
+                    DepreciationAssumptionChangeReason.InitialCapitalization);
+
+                await _assumptionsRepository.AddAsync(assumptions, ct);
+
                 await _assetRepository.SaveChangesAsync(ct);
+                await _assumptionsRepository.SaveChangesAsync(ct);
 
                 return new FixedAssetResponse(
                     asset.Id,

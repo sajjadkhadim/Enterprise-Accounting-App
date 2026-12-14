@@ -46,6 +46,5 @@ public sealed class CreateJournalLineRequest
     public string CurrencyCode { get; init; } = string.Empty;
 
     [EnumDataType(typeof(CashFlowActivity))]
-    public CashFlowActivity CashFlowActivity { get; init; } =
-        CashFlowActivity.Excluded;
+    public CashFlowActivity CashFlowActivity { get; init; } = CashFlowActivity.Excluded;
 }

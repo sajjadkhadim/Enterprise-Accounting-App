@@ -1,3 +1,4 @@
+
 using Accounting.Domain.Common.Interfaces;
 using Accounting.FixedAssets.Application.Categories.DTOs;
 using Accounting.FixedAssets.Application.Categories.Services;
@@ -13,17 +14,20 @@ public sealed class FixedAssetCategoriesController : ControllerBase
 {
     private readonly CreateFixedAssetCategoryService _createService;
     private readonly GetFixedAssetCategoryService _getService;
+    private readonly ChangeFixedAssetCategoryMeasurementModelService _changeMeasurementModelService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
     public FixedAssetCategoriesController(
         CreateFixedAssetCategoryService createService,
         GetFixedAssetCategoryService getService,
+        ChangeFixedAssetCategoryMeasurementModelService changeMeasurementModelService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _createService = createService;
         _getService = getService;
+        _changeMeasurementModelService = changeMeasurementModelService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -84,6 +88,40 @@ public sealed class FixedAssetCategoriesController : ControllerBase
         catch (InvalidOperationException)
         {
             return NotFound();
+        }
+    }
+
+    [HttpPut("{accountingBookId:guid}/{categoryId:guid}/measurement-model")]
+    public async Task<IActionResult> ChangeMeasurementModel(
+        Guid accountingBookId,
+        Guid categoryId,
+        [FromBody] ChangeFixedAssetCategoryMeasurementModelRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return BadRequest("A tenant and company must be selected.");
+
+        try
+        {
+            await _changeMeasurementModelService.ExecuteAsync(
+                accountingBookId,
+                categoryId,
+                request,
+                cancellationToken);
+
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 }

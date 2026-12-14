@@ -170,6 +170,70 @@ public sealed class FixedAsset
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
+    public void UpdateDepreciationSettings(
+        decimal residualValue,
+        DepreciationMethod depreciationMethod,
+        DepreciationFrequency depreciationFrequency,
+        int usefulLifeMonths,
+        decimal? estimatedTotalUnits,
+        string? productionUnitOfMeasure)
+    {
+        EnsureCapitalized();
+
+        if (!Enum.IsDefined(depreciationMethod))
+            throw new ArgumentOutOfRangeException(nameof(depreciationMethod));
+
+        if (!Enum.IsDefined(depreciationFrequency))
+            throw new ArgumentOutOfRangeException(nameof(depreciationFrequency));
+
+        if (residualValue < 0 || residualValue >= NetBookValue)
+            throw new ArgumentOutOfRangeException(
+                nameof(residualValue),
+                "Residual value must be non-negative and less than the current carrying amount.");
+
+        if (usefulLifeMonths <= 0)
+            throw new ArgumentOutOfRangeException(nameof(usefulLifeMonths));
+
+        if (depreciationMethod == DepreciationMethod.UnitsOfProduction)
+        {
+            if (!estimatedTotalUnits.HasValue ||
+                estimatedTotalUnits.Value <= 0)
+            {
+                throw new ArgumentException(
+                    "Estimated total units must be provided and greater than zero.",
+                    nameof(estimatedTotalUnits));
+            }
+
+            if (string.IsNullOrWhiteSpace(productionUnitOfMeasure))
+                throw new ArgumentException(
+                    "Production unit of measure is required.",
+                    nameof(productionUnitOfMeasure));
+        }
+
+        ResidualValue = decimal.Round(residualValue, 2);
+        DepreciationMethod = depreciationMethod;
+        DepreciationFrequency = depreciationFrequency;
+        UsefulLifeMonths = usefulLifeMonths;
+
+        if (depreciationMethod == DepreciationMethod.UnitsOfProduction)
+        {
+            EstimatedTotalUnits = decimal.Round(
+                estimatedTotalUnits!.Value, 4);
+
+            ProductionUnitOfMeasure = NormalizeRequired(
+                productionUnitOfMeasure!,
+                30,
+                nameof(productionUnitOfMeasure));
+        }
+        else
+        {
+            EstimatedTotalUnits = null;
+            ProductionUnitOfMeasure = null;
+        }
+
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
     public void Capitalize(DateOnly capitalizationDate)
     {
         if (Status != FixedAssetStatus.Draft)
@@ -412,10 +476,10 @@ public sealed class FixedAsset
     }
 
     public void RecordPartialDisposal(
-    decimal acquisitionCostDisposed,
-    decimal accumulatedDepreciationDisposed,
-    decimal accumulatedImpairmentDisposed,
-    decimal revaluationAdjustmentDisposed)
+        decimal acquisitionCostDisposed,
+        decimal accumulatedDepreciationDisposed,
+        decimal accumulatedImpairmentDisposed,
+        decimal revaluationAdjustmentDisposed)
     {
         if (Status != FixedAssetStatus.Active &&
             Status != FixedAssetStatus.FullyDepreciated)
@@ -449,11 +513,8 @@ public sealed class FixedAsset
                 "Revaluation adjustment disposal amount exceeds the asset balance.");
 
         AcquisitionCost = decimal.Round(AcquisitionCost - acquisitionCostDisposed, 2);
-
         AccumulatedDepreciation = decimal.Round(AccumulatedDepreciation - accumulatedDepreciationDisposed, 2);
-
         AccumulatedImpairment = decimal.Round(AccumulatedImpairment - accumulatedImpairmentDisposed, 2);
-
         RevaluationAdjustment = decimal.Round(RevaluationAdjustment - revaluationAdjustmentDisposed, 2);
 
         UpdatedAtUtc = DateTime.UtcNow;

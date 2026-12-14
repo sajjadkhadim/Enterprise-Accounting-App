@@ -4,7 +4,7 @@
     <ProjectReference Include="..\Accounting.FixedAssets.Domain\Accounting.FixedAssets.Domain.csproj" />
     <ProjectReference Include="..\Accounting.FixedAssets.Application\Accounting.FixedAssets.Application.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
-  </ItemGroup>
+    </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="EFCore.NamingConventions" Version="10.0.0" />

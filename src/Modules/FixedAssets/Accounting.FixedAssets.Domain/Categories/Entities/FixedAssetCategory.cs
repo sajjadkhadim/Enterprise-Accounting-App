@@ -1,6 +1,7 @@
 
 namespace Accounting.FixedAssets.Domain.Categories.Entities;
 
+using Accounting.FixedAssets.Domain.Assets.Enums;
 using Accounting.FixedAssets.Domain.Depreciation.Enums;
 
 public sealed class FixedAssetCategory
@@ -23,6 +24,7 @@ public sealed class FixedAssetCategory
     public decimal DefaultResidualValuePercentage { get; private set; }
 
     public bool IsActive { get; private set; }
+    public FixedAssetMeasurementModel MeasurementModel { get; private set; }
 
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? UpdatedAtUtc { get; private set; }
@@ -43,7 +45,9 @@ public sealed class FixedAssetCategory
         DepreciationMethod defaultDepreciationMethod,
         int defaultUsefulLifeMonths,
         decimal defaultResidualValuePercentage,
-        string? description = null)
+        string? description = null,
+        FixedAssetMeasurementModel measurementModel =
+            FixedAssetMeasurementModel.CostModel)
     {
         if (tenantId == Guid.Empty)
             throw new ArgumentException("Tenant ID is required.");
@@ -79,6 +83,9 @@ public sealed class FixedAssetCategory
             throw new ArgumentOutOfRangeException(
                 nameof(defaultResidualValuePercentage));
 
+        if (!Enum.IsDefined(measurementModel))
+            throw new ArgumentOutOfRangeException(nameof(measurementModel));
+
         Id = Guid.NewGuid();
         TenantId = tenantId;
         CompanyId = companyId;
@@ -100,14 +107,17 @@ public sealed class FixedAssetCategory
             defaultResidualValuePercentage;
 
         IsActive = true;
+        MeasurementModel = measurementModel;
         CreatedAtUtc = DateTime.UtcNow;
     }
+
 
     public void UpdateDetails(
         string name,
         string? description,
         int usefulLifeMonths,
-        decimal residualValuePercentage)
+        decimal residualValuePercentage,
+        FixedAssetMeasurementModel? measurementModel = null)
     {
         if (usefulLifeMonths <= 0)
             throw new ArgumentOutOfRangeException(
@@ -118,21 +128,37 @@ public sealed class FixedAssetCategory
             throw new ArgumentOutOfRangeException(
                 nameof(residualValuePercentage));
 
+        if (measurementModel.HasValue &&
+            !Enum.IsDefined(measurementModel.Value))
+            throw new ArgumentOutOfRangeException(nameof(measurementModel));
+
         Name = NormalizeName(name);
         Description = NormalizeDescription(description);
         DefaultUsefulLifeMonths = usefulLifeMonths;
         DefaultResidualValuePercentage = residualValuePercentage;
 
+        if (measurementModel.HasValue)
+            MeasurementModel = measurementModel.Value;
+
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
-    public void ChangeDefaultDepreciationMethod(
-        DepreciationMethod method)
+
+    public void ChangeDefaultDepreciationMethod(DepreciationMethod method)
     {
         if (!Enum.IsDefined(method))
             throw new ArgumentOutOfRangeException(nameof(method));
 
         DefaultDepreciationMethod = method;
+        UpdatedAtUtc = DateTime.UtcNow;
+    }
+
+    public void ChangeMeasurementModel(FixedAssetMeasurementModel model)
+    {
+        if (!Enum.IsDefined(model))
+            throw new ArgumentOutOfRangeException(nameof(model));
+
+        MeasurementModel = model;
         UpdatedAtUtc = DateTime.UtcNow;
     }
 
