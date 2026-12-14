@@ -4777,6 +4777,117 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("fixed_asset_insurance_settings", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Inventory.Entities.FixedAssetBarcode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BarcodeType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("barcode_type");
+
+                    b.Property<string>("BarcodeValue")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("barcode_value");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_barcodes");
+
+                    b.HasIndex("TenantId", "CompanyId", "BarcodeValue")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_barcodes_tenant_id_company_id_barcode_value");
+
+                    b.HasIndex("TenantId", "CompanyId", "FixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_barcodes_tenant_id_company_id_fixed_asset_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "IsActive")
+                        .HasDatabaseName("ix_fixed_asset_barcodes_tenant_id_company_id_is_active");
+
+                    b.ToTable("fixed_asset_barcodes", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Inventory.Entities.FixedAssetBarcodeScan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BarcodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("barcode_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("DeviceIdentifier")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("device_identifier");
+
+                    b.Property<Guid>("FixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fixed_asset_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime>("ScannedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("scanned_at_utc");
+
+                    b.Property<Guid>("ScannedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("scanned_by_user_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_barcode_scans");
+
+                    b.HasIndex("TenantId", "ScannedByUserId", "ScannedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_barcode_scans_tenant_id_scanned_by_user_id_scan");
+
+                    b.HasIndex("TenantId", "CompanyId", "BarcodeId", "ScannedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_barcode_scans_tenant_id_company_id_barcode_id_s");
+
+                    b.HasIndex("TenantId", "CompanyId", "FixedAssetId", "ScannedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_barcode_scans_tenant_id_company_id_fixed_asset_");
+
+                    b.ToTable("fixed_asset_barcode_scans", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Leases.Entities.FixedAssetLease", b =>
                 {
                     b.Property<Guid>("Id")

@@ -8,6 +8,7 @@ using Accounting.FixedAssets.Application.Impairment.Interfaces;
 using Accounting.FixedAssets.Application.Impairment.Services;
 using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Services;
+using Accounting.FixedAssets.Application.Inventory.Services;
 using Accounting.FixedAssets.Application.Leases.Services;
 using Accounting.FixedAssets.Application.Maintenance.Interfaces;
 using Accounting.FixedAssets.Application.Maintenance.Services;
@@ -138,6 +139,15 @@ public static class DependencyInjection
         services.AddScoped<GetInsurancePolicyRenewalHistoryService>();
         services.AddScoped<IInsuranceNotificationSettingsService, InsuranceNotificationSettingsService>();
         services.AddScoped<IInsuranceRenewalReminderService, InsuranceRenewalReminderService>();
+
+        // Inventory
+        services.AddScoped<CreateFixedAssetBarcodeService>();
+        services.AddScoped<GetFixedAssetBarcodesService>();
+        services.AddScoped<DeactivateFixedAssetBarcodeService>();
+        services.AddScoped<GenerateFixedAssetBarcodeImageService>();
+        services.AddScoped<GenerateFixedAssetBarcodeLabelService>();
+        services.AddScoped<ScanFixedAssetBarcodeService>();
+        services.AddScoped<GetFixedAssetBarcodeScanHistoryService>();
 
         // Leases
         services.AddScoped<ILeaseDiscountingCalculator, LeaseDiscountingCalculator>();

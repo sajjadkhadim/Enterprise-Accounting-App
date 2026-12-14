@@ -12,6 +12,7 @@ using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
 using Accounting.FixedAssets.Domain.Impairment.Interfaces;
 using Accounting.FixedAssets.Domain.Insurance.Interfaces;
+using Accounting.FixedAssets.Domain.Inventory.Interfaces;
 using Accounting.FixedAssets.Domain.Leases.Interfaces;
 using Accounting.FixedAssets.Domain.Maintenance.Interfaces;
 using Accounting.FixedAssets.Domain.PhysicalVerification.Interfaces;
@@ -29,6 +30,7 @@ using Accounting.FixedAssets.Infrastructure.Disposal.Validators;
 using Accounting.FixedAssets.Infrastructure.Impairment.Repositories;
 using Accounting.FixedAssets.Infrastructure.Insurance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Insurance.Services;
+using Accounting.FixedAssets.Infrastructure.Inventory.Repositories;
 using Accounting.FixedAssets.Infrastructure.Leases.Repositories;
 using Accounting.FixedAssets.Infrastructure.Maintenance.Repositories;
 using Accounting.FixedAssets.Infrastructure.Maintenance.Services;
@@ -119,6 +121,9 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetLeaseModificationRepository, FixedAssetLeaseModificationRepository>();
         services.AddScoped<IFixedAssetLeaseHistoryRepository, FixedAssetLeaseHistoryRepository>();
         services.AddScoped<ILeasePaymentTransactionRepository, LeasePaymentTransactionRepository>();
+
+        services.AddScoped<IFixedAssetBarcodeRepository, FixedAssetBarcodeRepository>();
+        services.AddScoped<IFixedAssetBarcodeScanRepository, FixedAssetBarcodeScanRepository>();
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();
