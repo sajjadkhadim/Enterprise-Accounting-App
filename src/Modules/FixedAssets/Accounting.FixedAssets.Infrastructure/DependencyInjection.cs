@@ -7,6 +7,7 @@ using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Periods.Interfaces;
 using Accounting.FixedAssets.Application.Reconciliation.Interfaces;
 using Accounting.FixedAssets.Domain.Assets.Interfaces;
+using Accounting.FixedAssets.Domain.Capitalization.Interfaces;
 using Accounting.FixedAssets.Domain.Categories.Interfaces;
 using Accounting.FixedAssets.Domain.Depreciation.Interfaces;
 using Accounting.FixedAssets.Domain.Disposal.Interfaces;
@@ -22,6 +23,7 @@ using Accounting.FixedAssets.Domain.Revaluations.Interfaces;
 using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
 using Accounting.FixedAssets.Infrastructure.BackgroundJobs;
+using Accounting.FixedAssets.Infrastructure.Capitalization.Repositories;
 using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
 using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
@@ -124,6 +126,13 @@ public static class DependencyInjection
 
         services.AddScoped<IFixedAssetBarcodeRepository, FixedAssetBarcodeRepository>();
         services.AddScoped<IFixedAssetBarcodeScanRepository, FixedAssetBarcodeScanRepository>();
+
+        services.AddScoped<IFixedAssetCipProjectRepository, FixedAssetCipProjectRepository>();
+        services.AddScoped<IFixedAssetCipCostRepository, FixedAssetCipCostRepository>();
+        services.AddScoped<IFixedAssetCipCapitalizationApprovalRepository, FixedAssetCipCapitalizationApprovalRepository>();
+        services.AddScoped<IFixedAssetCipPeriodCloseRepository, FixedAssetCipPeriodCloseRepository>();
+        services.AddScoped<IFixedAssetCipPeriodCloseAuditRepository, FixedAssetCipPeriodCloseAuditRepository>();
+        services.AddScoped<IFixedAssetCipPeriodReopeningRequestRepository, FixedAssetCipPeriodReopeningRequestRepository>();
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();

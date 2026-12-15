@@ -9,6 +9,7 @@ public sealed record FixedAssetCategoryResponse(
     string Name,
     string? Description,
     Guid AssetAccountId,
+    Guid ConstructionInProgressAccountId,
     Guid AccumulatedDepreciationAccountId,
     Guid DepreciationExpenseAccountId,
     DepreciationMethod DefaultDepreciationMethod,

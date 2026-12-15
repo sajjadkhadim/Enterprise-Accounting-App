@@ -18,6 +18,7 @@ using Accounting.FixedAssets.Application.DependencyInjection;
 using Accounting.FixedAssets.Infrastructure.DependencyInjection;
 using Accounting.Notifications.Infrastructure;
 using Accounting.API.Services.CashManagement;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -59,6 +60,8 @@ builder.Services.AddSwaggerGen(options =>
                 "Bearer", document)] = []
         });
 });
+
+QuestPDF.Settings.License = LicenseType.Community;
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

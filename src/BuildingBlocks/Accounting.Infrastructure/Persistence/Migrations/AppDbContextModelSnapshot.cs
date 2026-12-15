@@ -3285,6 +3285,462 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipCapitalizationApproval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CapitalizationJournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("capitalization_journal_entry_id");
+
+                    b.Property<Guid?>("CapitalizedFixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("capitalized_fixed_asset_id");
+
+                    b.Property<Guid>("CipProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cip_project_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime?>("ConsumedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("RequestedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("requested_amount");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("ReviewComments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("review_comments");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at_utc");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_capitalization_approvals");
+
+                    b.HasIndex("CapitalizedFixedAssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_cip_capitalization_approvals_capitalized_fixed_")
+                        .HasFilter("capitalized_fixed_asset_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "RequestedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_cip_capitalization_approvals_tenant_id_requeste");
+
+                    b.HasIndex("TenantId", "CompanyId", "CipProjectId")
+                        .HasDatabaseName("ix_fixed_asset_cip_capitalization_approvals_tenant_id_company_");
+
+                    b.HasIndex("TenantId", "CompanyId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_cip_capitalization_approvals_tenant_id_company_1");
+
+                    b.ToTable("fixed_asset_cip_capitalization_approvals", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipCost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime?>("CapitalizedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("capitalized_at_utc");
+
+                    b.Property<Guid?>("CapitalizedFixedAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("capitalized_fixed_asset_id");
+
+                    b.Property<Guid>("CipProjectId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cip_project_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CostCategory")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cost_category");
+
+                    b.Property<string>("CostReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("cost_reference");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsCapitalized")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_capitalized");
+
+                    b.Property<string>("SourceDocumentReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_document_reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("TransactionDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("transaction_date_utc");
+
+                    b.Property<string>("VendorName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("vendor_name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_costs");
+
+                    b.HasIndex("TenantId", "CompanyId", "CapitalizedFixedAssetId")
+                        .HasDatabaseName("ix_fixed_asset_cip_costs_tenant_id_company_id_capitalized_fixe");
+
+                    b.HasIndex("TenantId", "CompanyId", "CostReference")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_cip_costs_tenant_id_company_id_cost_reference");
+
+                    b.HasIndex("TenantId", "CompanyId", "CipProjectId", "TransactionDateUtc")
+                        .HasDatabaseName("ix_fixed_asset_cip_costs_tenant_id_company_id_cip_project_id_t");
+
+                    b.ToTable("fixed_asset_cip_costs", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipPeriodClose", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<DateTime>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid>("ClosedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("closed_by_user_id");
+
+                    b.Property<string>("ClosingComments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("closing_comments");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("FiscalPeriodId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("fiscal_period_id");
+
+                    b.Property<int>("ReconciledProjects")
+                        .HasColumnType("integer")
+                        .HasColumnName("reconciled_projects");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Closed")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalAccumulatedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_accumulated_cost");
+
+                    b.Property<int>("TotalProjects")
+                        .HasColumnType("integer")
+                        .HasColumnName("total_projects");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_period_closes");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId", "FiscalPeriodId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_cip_period_closes_tenant_id_company_id_accounti");
+
+                    b.ToTable("fixed_asset_cip_period_closes", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipPeriodCloseAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("comments");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<Guid>("PeriodCloseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_close_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_period_close_audits");
+
+                    b.HasIndex("TenantId", "CompanyId", "PerformedByUserId")
+                        .HasDatabaseName("ix_fixed_asset_cip_period_close_audits_tenant_id_company_id_pe");
+
+                    b.HasIndex("TenantId", "CompanyId", "PeriodCloseId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_cip_period_close_audits_tenant_id_company_id_pe1");
+
+                    b.ToTable("fixed_asset_cip_period_close_audits", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipPeriodReopeningRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("PeriodCloseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("period_close_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<string>("ReviewComments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("review_comments");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at_utc");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasDefaultValue("Pending")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_period_reopening_requests");
+
+                    b.HasIndex("TenantId", "RequestedAtUtc")
+                        .HasDatabaseName("ix_fixed_asset_cip_period_reopening_requests_tenant_id_request");
+
+                    b.HasIndex("TenantId", "CompanyId", "PeriodCloseId")
+                        .HasDatabaseName("ix_fixed_asset_cip_period_reopening_requests_tenant_id_company");
+
+                    b.HasIndex("TenantId", "CompanyId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_cip_period_reopening_requests_tenant_id_company1");
+
+                    b.ToTable("fixed_asset_cip_period_reopening_requests", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.FixedAssets.Domain.Capitalization.Entities.FixedAssetCipProject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ActualCompletionDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actual_completion_date_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("AED")
+                        .HasColumnName("currency_code");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime?>("ExpectedCompletionDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expected_completion_date_utc");
+
+                    b.Property<string>("ProjectCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("project_code");
+
+                    b.Property<string>("ProjectName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("project_name");
+
+                    b.Property<DateTime>("StartDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("start_date_utc");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalAccumulatedCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_accumulated_cost");
+
+                    b.HasKey("Id")
+                        .HasName("pk_fixed_asset_cip_projects");
+
+                    b.HasIndex("TenantId", "CompanyId", "ProjectCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_fixed_asset_cip_projects_tenant_id_company_id_project_code");
+
+                    b.HasIndex("TenantId", "CompanyId", "StartDateUtc")
+                        .HasDatabaseName("ix_fixed_asset_cip_projects_tenant_id_company_id_start_date_utc");
+
+                    b.HasIndex("TenantId", "CompanyId", "Status")
+                        .HasDatabaseName("ix_fixed_asset_cip_projects_tenant_id_company_id_status");
+
+                    b.ToTable("fixed_asset_cip_projects", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.FixedAssets.Domain.Categories.Entities.FixedAssetCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3313,6 +3769,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid")
                         .HasColumnName("company_id");
+
+                    b.Property<Guid>("ConstructionInProgressAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("construction_in_progress_account_id");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")

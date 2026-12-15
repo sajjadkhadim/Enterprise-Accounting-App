@@ -88,7 +88,7 @@ public sealed class LoginService : ILoginService
             user.Email!,
             membership.TenantId,
             membership.Role,
-            userRole.Role);
+            userRole?.Role ?? "DefaultRole");
 
         return new LoginResponse
         {

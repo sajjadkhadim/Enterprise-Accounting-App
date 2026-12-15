@@ -37,6 +37,7 @@ public sealed class GetFixedAssetCategoryService
             category.Name,
             category.Description,
             category.AssetAccountId,
+            category.ConstructionInProgressAccountId,
             category.AccumulatedDepreciationAccountId,
             category.DepreciationExpenseAccountId,
             category.DefaultDepreciationMethod,

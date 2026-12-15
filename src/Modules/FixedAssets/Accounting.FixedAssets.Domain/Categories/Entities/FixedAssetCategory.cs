@@ -16,6 +16,7 @@ public sealed class FixedAssetCategory
     public string? Description { get; private set; }
 
     public Guid AssetAccountId { get; private set; }
+    public Guid ConstructionInProgressAccountId { get; private set; }
     public Guid AccumulatedDepreciationAccountId { get; private set; }
     public Guid DepreciationExpenseAccountId { get; private set; }
 
@@ -40,6 +41,7 @@ public sealed class FixedAssetCategory
         string code,
         string name,
         Guid assetAccountId,
+        Guid constructionInProgressAccountId,
         Guid accumulatedDepreciationAccountId,
         Guid depreciationExpenseAccountId,
         DepreciationMethod defaultDepreciationMethod,
@@ -59,13 +61,17 @@ public sealed class FixedAssetCategory
             throw new ArgumentException("Accounting book ID is required.");
 
         if (assetAccountId == Guid.Empty ||
+            constructionInProgressAccountId == Guid.Empty ||
             accumulatedDepreciationAccountId == Guid.Empty ||
             depreciationExpenseAccountId == Guid.Empty)
             throw new ArgumentException(
                 "All fixed asset GL account IDs are required.");
 
-        if (assetAccountId == accumulatedDepreciationAccountId ||
+        if (assetAccountId == constructionInProgressAccountId ||
+            assetAccountId == accumulatedDepreciationAccountId ||
             assetAccountId == depreciationExpenseAccountId ||
+            constructionInProgressAccountId == accumulatedDepreciationAccountId ||
+            constructionInProgressAccountId == depreciationExpenseAccountId ||
             accumulatedDepreciationAccountId == depreciationExpenseAccountId)
             throw new ArgumentException(
                 "Fixed asset GL accounts must be different.");
@@ -96,15 +102,13 @@ public sealed class FixedAssetCategory
         Description = NormalizeDescription(description);
 
         AssetAccountId = assetAccountId;
-        AccumulatedDepreciationAccountId =
-            accumulatedDepreciationAccountId;
-        DepreciationExpenseAccountId =
-            depreciationExpenseAccountId;
+        ConstructionInProgressAccountId = constructionInProgressAccountId;
+        AccumulatedDepreciationAccountId = accumulatedDepreciationAccountId;
+        DepreciationExpenseAccountId = depreciationExpenseAccountId;
 
         DefaultDepreciationMethod = defaultDepreciationMethod;
         DefaultUsefulLifeMonths = defaultUsefulLifeMonths;
-        DefaultResidualValuePercentage =
-            defaultResidualValuePercentage;
+        DefaultResidualValuePercentage = defaultResidualValuePercentage;
 
         IsActive = true;
         MeasurementModel = measurementModel;
@@ -163,27 +167,31 @@ public sealed class FixedAssetCategory
     }
 
     public void ChangeAccounts(
-        Guid assetAccountId,
-        Guid accumulatedDepreciationAccountId,
-        Guid depreciationExpenseAccountId)
+    Guid assetAccountId,
+    Guid constructionInProgressAccountId,
+    Guid accumulatedDepreciationAccountId,
+    Guid depreciationExpenseAccountId)
     {
         if (assetAccountId == Guid.Empty ||
+            constructionInProgressAccountId == Guid.Empty ||
             accumulatedDepreciationAccountId == Guid.Empty ||
             depreciationExpenseAccountId == Guid.Empty)
             throw new ArgumentException(
                 "All fixed asset GL account IDs are required.");
 
-        if (assetAccountId == accumulatedDepreciationAccountId ||
+        if (assetAccountId == constructionInProgressAccountId ||
+            assetAccountId == accumulatedDepreciationAccountId ||
             assetAccountId == depreciationExpenseAccountId ||
+            constructionInProgressAccountId == accumulatedDepreciationAccountId ||
+            constructionInProgressAccountId == depreciationExpenseAccountId ||
             accumulatedDepreciationAccountId == depreciationExpenseAccountId)
             throw new ArgumentException(
                 "Fixed asset GL accounts must be different.");
 
         AssetAccountId = assetAccountId;
-        AccumulatedDepreciationAccountId =
-            accumulatedDepreciationAccountId;
-        DepreciationExpenseAccountId =
-            depreciationExpenseAccountId;
+        ConstructionInProgressAccountId = constructionInProgressAccountId;
+        AccumulatedDepreciationAccountId = accumulatedDepreciationAccountId;
+        DepreciationExpenseAccountId = depreciationExpenseAccountId;
 
         UpdatedAtUtc = DateTime.UtcNow;
     }

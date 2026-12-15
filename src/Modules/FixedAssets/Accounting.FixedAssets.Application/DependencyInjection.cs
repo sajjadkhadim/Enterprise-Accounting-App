@@ -1,6 +1,8 @@
 ﻿using Accounting.FixedAssets.Application.Assets.Interfaces;
 using Accounting.FixedAssets.Application.Assets.Services;
 using Accounting.FixedAssets.Application.Budgets.Services;
+using Accounting.FixedAssets.Application.Capitalization.Interfaces;
+using Accounting.FixedAssets.Application.Capitalization.Services;
 using Accounting.FixedAssets.Application.Categories.Services;
 using Accounting.FixedAssets.Application.Depreciation.Services;
 using Accounting.FixedAssets.Application.Disposal.Services;
@@ -65,6 +67,34 @@ public static class DependencyInjection
         services.AddScoped<GetFixedAssetDepreciationForecastService>();
         services.AddScoped<ExportFixedAssetDepreciationForecastService>();
         services.AddScoped<ExportFixedAssetDepreciationForecastPdfService>();
+
+        // Capitalization
+        services.AddScoped<CreateFixedAssetCipProjectService>();
+        services.AddScoped<GetFixedAssetCipProjectsService>();
+        services.AddScoped<CreateFixedAssetCipCostService>();
+        services.AddScoped<GetFixedAssetCipCostsService>();
+        services.AddScoped<CompleteFixedAssetCipProjectService>();
+        services.AddScoped<CancelFixedAssetCipProjectService>();
+        services.AddScoped<CapitalizeFixedAssetCipProjectService>();
+        services.AddScoped<IFixedAssetCipReportingService, FixedAssetCipReportingService>();
+        services.AddScoped<RequestFixedAssetCipCapitalizationApprovalService>();
+        services.AddScoped<ReviewFixedAssetCipCapitalizationApprovalService>();
+        services.AddScoped<GetFixedAssetCipCapitalizationApprovalsService>();
+        services.AddScoped<IFixedAssetCipCapitalizationApprovalService, FixedAssetCipCapitalizationApprovalService>();
+        services.AddScoped<IFixedAssetCipCapitalizationAuditReportingService, FixedAssetCipCapitalizationAuditReportingService>();
+        services.AddScoped<IFixedAssetCipFinancialReconciliationService, FixedAssetCipFinancialReconciliationService>();
+        services.AddScoped<IFixedAssetCipReconciliationDashboardService, FixedAssetCipReconciliationDashboardService>();
+        services.AddScoped<IFixedAssetCipPeriodCloseValidationService, FixedAssetCipPeriodCloseValidationService>();
+        services.AddScoped<IFixedAssetCipPeriodCloseService, CloseFixedAssetCipPeriodService>();
+        services.AddScoped<IFixedAssetCipPeriodCloseAuditService, FixedAssetCipPeriodCloseAuditService>();
+        services.AddScoped<IFixedAssetCipPeriodReopeningService, FixedAssetCipPeriodReopeningService>();
+        services.AddScoped<IFixedAssetCipPeriodRecloseService, RecloseFixedAssetCipPeriodService>();
+        services.AddScoped<IFixedAssetCipPeriodCloseReportingService, FixedAssetCipPeriodCloseReportingService>();
+        services.AddScoped<ExportFixedAssetCipPeriodClosePdfService>();
+        services.AddScoped<ExportFixedAssetCipPeriodCloseExcelService>();
+        services.AddScoped<IFixedAssetCipPeriodCloseDashboardService, FixedAssetCipPeriodCloseDashboardService>();
+        services.AddScoped<ExportFixedAssetCipPeriodCloseDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipPeriodCloseDashboardExcelService>();
 
         // Depreciation
         services.AddScoped<CreateFixedAssetDepreciationService>();

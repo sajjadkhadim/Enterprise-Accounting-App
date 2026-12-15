@@ -1243,10 +1243,6 @@ WHERE u."Email" IN (
     'reviewer@development.local'
 );
 
-
-
-
-
 select * from users;
 select * from roles;
 select * from user_roles;
@@ -1293,6 +1289,7 @@ WHERE NOT EXISTS (
     WHERE normalized_name = 'COMPANYADMIN'
 );
 
+
 -- Assign the role to the development admin.
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id
@@ -1308,6 +1305,37 @@ WHERE u.email = 'admin@development.local'
   );
 
 COMMIT;
+
+INSERT INTO roles (
+    id,
+    name,
+    normalized_name,
+    concurrency_stamp
+)
+SELECT
+    gen_random_uuid(),
+    'CompanyUser',
+    'COMPANYUSER',
+    gen_random_uuid()::text
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM roles
+    WHERE normalized_name = 'COMPANYUSER'
+);
+
+-- Assign the role to the development admin.
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u
+CROSS JOIN roles r
+WHERE u.email = 'reviewer@development.local'
+  AND r.normalized_name = 'COMPANYUSER'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM user_roles ur
+      WHERE ur.user_id = u.id
+        AND ur.role_id = r.id
+  );
 
 
 SELECT id, email
@@ -1354,3 +1382,22 @@ WHERE table_schema = 'public'
       'notifications',
       'notification_preferences'
   );
+
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+  AND table_name IN (
+      'fixed_asset_maintenance_schedules',
+      'fixed_asset_maintenance_work_orders'
+  );
+
+
+SELECT
+    COUNT(*) AS total_records,
+    COUNT(DISTINCT fixed_asset_id) AS assets_with_assumptions
+FROM fixed_asset_depreciation_assumptions;
+
+  
+SELECT *
+FROM fixed_asset_cip_period_close_audits
+WHERE PeriodCloseId = '19f2b305-c0af-4e7f-9a9f-0c17a5d3e6d5';

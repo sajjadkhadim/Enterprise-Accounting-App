@@ -4,8 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Accounting.FixedAssets.Infrastructure.Configurations;
 
-public sealed class FixedAssetCategoryConfiguration
-    : IEntityTypeConfiguration<FixedAssetCategory>
+public sealed class FixedAssetCategoryConfiguration : IEntityTypeConfiguration<FixedAssetCategory>
 {
     public void Configure(EntityTypeBuilder<FixedAssetCategory> builder)
     {
@@ -32,6 +31,18 @@ public sealed class FixedAssetCategoryConfiguration
 
         builder.Property(x => x.Description)
             .HasMaxLength(500);
+
+        builder.Property(x => x.AssetAccountId)
+            .IsRequired();
+
+        builder.Property(x => x.ConstructionInProgressAccountId)
+            .IsRequired();
+
+        builder.Property(x => x.AccumulatedDepreciationAccountId)
+            .IsRequired();
+
+        builder.Property(x => x.DepreciationExpenseAccountId)
+            .IsRequired();
 
         builder.Property(x => x.DefaultDepreciationMethod)
             .IsRequired();
