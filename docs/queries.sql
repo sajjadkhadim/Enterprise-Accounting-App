@@ -1401,3 +1401,5 @@ FROM fixed_asset_depreciation_assumptions;
 SELECT *
 FROM fixed_asset_cip_period_close_audits
 WHERE PeriodCloseId = '19f2b305-c0af-4e7f-9a9f-0c17a5d3e6d5';
+
+Select * from fixed_asset_cip_projects

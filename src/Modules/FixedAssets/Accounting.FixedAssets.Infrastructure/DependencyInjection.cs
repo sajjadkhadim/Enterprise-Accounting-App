@@ -2,6 +2,8 @@
 using Accounting.FixedAssets.Application.Assets.Interfaces;
 using Accounting.FixedAssets.Application.Assets.Services;
 using Accounting.FixedAssets.Application.Budgets.Interfaces;
+using Accounting.FixedAssets.Application.Capitalization.DTOs;
+using Accounting.FixedAssets.Application.Capitalization.Interfaces;
 using Accounting.FixedAssets.Application.Disposal.Interfaces;
 using Accounting.FixedAssets.Application.Insurance.Interfaces;
 using Accounting.FixedAssets.Application.Periods.Interfaces;
@@ -24,6 +26,7 @@ using Accounting.FixedAssets.Domain.Transfers.Interfaces;
 using Accounting.FixedAssets.Infrastructure.Assets.Repositories;
 using Accounting.FixedAssets.Infrastructure.BackgroundJobs;
 using Accounting.FixedAssets.Infrastructure.Capitalization.Repositories;
+using Accounting.FixedAssets.Infrastructure.Capitalization.Services;
 using Accounting.FixedAssets.Infrastructure.Categories.Repositories;
 using Accounting.FixedAssets.Infrastructure.Configurations;
 using Accounting.FixedAssets.Infrastructure.Depreciation.Repositories;
@@ -43,6 +46,7 @@ using Accounting.FixedAssets.Infrastructure.Retirement.Repositories;
 using Accounting.FixedAssets.Infrastructure.Revaluations.Repositories;
 using Accounting.FixedAssets.Infrastructure.Transfers.Repositories;
 using Accounting.Infrastructure.Persistence.Configurations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Accounting.FixedAssets.Infrastructure.DependencyInjection;
@@ -50,7 +54,7 @@ namespace Accounting.FixedAssets.Infrastructure.DependencyInjection;
 public static class DependencyInjection
 {
     public static IServiceCollection AddFixedAssetsInfrastructure(
-        this IServiceCollection services)
+        this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IAppDbContextModelConfiguration, FixedAssetsModelConfiguration>();
 
@@ -133,6 +137,16 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetCipPeriodCloseRepository, FixedAssetCipPeriodCloseRepository>();
         services.AddScoped<IFixedAssetCipPeriodCloseAuditRepository, FixedAssetCipPeriodCloseAuditRepository>();
         services.AddScoped<IFixedAssetCipPeriodReopeningRequestRepository, FixedAssetCipPeriodReopeningRequestRepository>();
+        services.AddScoped<IFixedAssetCipBudgetAlertRepository, FixedAssetCipBudgetAlertRepository>();
+        services.AddScoped<IFixedAssetCipBudgetNotificationSettingsRepository, FixedAssetCipBudgetNotificationSettingsRepository>();
+        services.AddScoped<IFixedAssetCipBudgetForecastSnapshotRepository, FixedAssetCipBudgetForecastSnapshotRepository>();
+        services.AddScoped<IFixedAssetCipProjectDocumentRepository, FixedAssetCipProjectDocumentRepository>();
+
+        services.Configure<DocumentStorageOptions>(configuration.GetSection(DocumentStorageOptions.SectionName));
+
+        services.AddScoped<IDocumentStorageService, LocalDocumentStorageService>();
+
+        services.AddScoped<IFixedAssetCipProjectDocumentVersionRepository, FixedAssetCipProjectDocumentVersionRepository>();
 
         services.AddHostedService<InsuranceRenewalReminderBackgroundService>();
         services.AddHostedService<MaintenanceOverdueBackgroundService>();

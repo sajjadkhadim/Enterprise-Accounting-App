@@ -83,6 +83,40 @@ public sealed class NotificationRepository : INotificationRepository
                 cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Notification>> GetByReferenceAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        Guid referenceId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<Notification>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.ReferenceType == referenceType &&
+                x.ReferenceId == referenceId)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Notification>> GetByReferenceTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Set<Notification>()
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.ReferenceType == referenceType)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(
         Notification notification,
         CancellationToken cancellationToken = default)

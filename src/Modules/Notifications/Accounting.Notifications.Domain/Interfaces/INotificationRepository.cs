@@ -29,6 +29,19 @@ public interface INotificationRepository
         string deduplicationKey,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Notification>> GetByReferenceAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        Guid referenceId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Notification>> GetByReferenceTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Notification notification,
         CancellationToken cancellationToken = default);

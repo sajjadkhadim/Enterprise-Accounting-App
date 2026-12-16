@@ -38,7 +38,7 @@ public class FixedAssetCipCost : TenantEntity
         string description,
         DateTime transactionDateUtc,
         decimal amount,
-        string currencyCode = "USD",
+        string currencyCode = "AED",
         string? vendorName = null,
         string? sourceDocumentReference = null)
         : base(tenantId)

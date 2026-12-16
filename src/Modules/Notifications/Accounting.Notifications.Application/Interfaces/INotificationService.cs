@@ -25,4 +25,18 @@ public interface INotificationService
         Guid userId,
         Guid notificationId,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<NotificationDto>> GetByReferenceAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        Guid referenceId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<NotificationDto>> GetByReferenceTypeAsync(
+        Guid tenantId,
+        Guid companyId,
+        string referenceType,
+        CancellationToken cancellationToken = default);
+
 }

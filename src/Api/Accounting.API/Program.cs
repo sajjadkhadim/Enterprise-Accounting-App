@@ -63,6 +63,7 @@ builder.Services.AddSwaggerGen(options =>
 
 QuestPDF.Settings.License = LicenseType.Community;
 
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -79,7 +80,7 @@ builder.Services.AddCashManagementApplication();
 builder.Services.AddCashManagementInfrastructure();
 
 builder.Services.AddFixedAssetsApplication();
-builder.Services.AddFixedAssetsInfrastructure();
+builder.Services.AddFixedAssetsInfrastructure(builder.Configuration);
 
 builder.Services.AddNotificationsInfrastructure();
 

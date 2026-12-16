@@ -95,6 +95,36 @@ public static class DependencyInjection
         services.AddScoped<IFixedAssetCipPeriodCloseDashboardService, FixedAssetCipPeriodCloseDashboardService>();
         services.AddScoped<ExportFixedAssetCipPeriodCloseDashboardPdfService>();
         services.AddScoped<ExportFixedAssetCipPeriodCloseDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipProjectBudgetService, FixedAssetCipProjectBudgetService>();
+        services.AddScoped<IFixedAssetCipBudgetDashboardService, FixedAssetCipBudgetDashboardService>();
+        services.AddScoped<IFixedAssetCipBudgetAlertService, FixedAssetCipBudgetAlertService>();
+        services.AddScoped<IFixedAssetCipBudgetAlertDashboardService, FixedAssetCipBudgetAlertDashboardService>();
+        services.AddScoped<ExportFixedAssetCipBudgetAlertDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipBudgetAlertDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipBudgetAlertEscalationService, FixedAssetCipBudgetAlertEscalationService>();
+        services.AddScoped<IFixedAssetCipBudgetNotificationSettingsService, FixedAssetCipBudgetNotificationSettingsService>();
+        services.AddScoped<IFixedAssetCipBudgetAlertNotificationHistoryService, FixedAssetCipBudgetAlertNotificationHistoryService>();
+        services.AddScoped<IFixedAssetCipBudgetAlertNotificationDashboardService, FixedAssetCipBudgetAlertNotificationDashboardService>();
+        services.AddScoped<ExportFixedAssetCipBudgetAlertNotificationDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipBudgetAlertNotificationDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastService, FixedAssetCipBudgetForecastService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastDashboardService, FixedAssetCipBudgetForecastDashboardService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastAccuracyService, FixedAssetCipBudgetForecastAccuracyService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastAccuracyDashboardService, FixedAssetCipBudgetForecastAccuracyDashboardService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastAccuracyDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastAccuracyDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastTrendService, FixedAssetCipBudgetForecastTrendService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastRiskService, FixedAssetCipBudgetForecastRiskService>();
+        services.AddScoped<IFixedAssetCipBudgetForecastRiskDashboardService, FixedAssetCipBudgetForecastRiskDashboardService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastRiskDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipBudgetForecastRiskDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipPortfolioDashboardService, FixedAssetCipPortfolioDashboardService>();
+        services.AddScoped<ExportFixedAssetCipPortfolioDashboardPdfService>();
+        services.AddScoped<ExportFixedAssetCipPortfolioDashboardExcelService>();
+        services.AddScoped<IFixedAssetCipProjectDocumentService, FixedAssetCipProjectDocumentService>();
+
 
         // Depreciation
         services.AddScoped<CreateFixedAssetDepreciationService>();

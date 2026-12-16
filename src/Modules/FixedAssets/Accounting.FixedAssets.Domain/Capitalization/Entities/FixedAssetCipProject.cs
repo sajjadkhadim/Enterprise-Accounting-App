@@ -16,6 +16,21 @@ public class FixedAssetCipProject : TenantEntity
     public DateTime? ActualCompletionDateUtc { get; private set; }
 
     public decimal TotalAccumulatedCost { get; private set; }
+    public decimal? ApprovedBudget { get; private set; }
+    public decimal BudgetUtilizationPercentage =>
+        ApprovedBudget.HasValue && ApprovedBudget.Value > 0
+            ? Math.Round(
+                TotalAccumulatedCost / ApprovedBudget.Value * 100m,
+                2)
+            : 0m;
+    public decimal BudgetVariance =>
+        ApprovedBudget.HasValue
+            ? ApprovedBudget.Value - TotalAccumulatedCost
+            : 0m;
+
+    public DateTime? BudgetApprovedAtUtc { get; private set; }
+
+    public Guid? BudgetApprovedByUserId { get; private set; }
     public string CurrencyCode { get; private set; } = "AED";
 
     public string Status { get; private set; } = "Open";
@@ -62,6 +77,27 @@ public class FixedAssetCipProject : TenantEntity
         ExpectedCompletionDateUtc = expectedCompletionDateUtc;
         Description = description?.Trim();
         CurrencyCode = currencyCode.Trim().ToUpperInvariant();
+    }
+
+    public void SetApprovedBudget(
+    decimal approvedBudget,
+    Guid approvedByUserId)
+    {
+        if (Status != "Open")
+            throw new InvalidOperationException(
+                "Budget can only be set for open CIP projects.");
+
+        if (approvedBudget <= 0)
+            throw new ArgumentException(
+                "Approved budget must be greater than zero.");
+
+        if (approvedByUserId == Guid.Empty)
+            throw new ArgumentException(
+                "Budget approver user ID is required.");
+
+        ApprovedBudget = approvedBudget;
+        BudgetApprovedByUserId = approvedByUserId;
+        BudgetApprovedAtUtc = DateTime.UtcNow;
     }
 
     public void AddAccumulatedCost(decimal amount)

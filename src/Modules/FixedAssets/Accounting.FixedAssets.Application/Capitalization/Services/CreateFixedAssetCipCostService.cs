@@ -1,5 +1,6 @@
 
 using Accounting.FixedAssets.Application.Capitalization.DTOs;
+using Accounting.FixedAssets.Application.Capitalization.Interfaces;
 using Accounting.FixedAssets.Domain.Capitalization.Entities;
 using Accounting.FixedAssets.Domain.Capitalization.Interfaces;
 
@@ -9,13 +10,16 @@ public class CreateFixedAssetCipCostService
 {
     private readonly IFixedAssetCipProjectRepository _projectRepository;
     private readonly IFixedAssetCipCostRepository _costRepository;
+    private readonly IFixedAssetCipBudgetAlertService _budgetAlertService;
 
     public CreateFixedAssetCipCostService(
         IFixedAssetCipProjectRepository projectRepository,
-        IFixedAssetCipCostRepository costRepository)
+        IFixedAssetCipCostRepository costRepository,
+        IFixedAssetCipBudgetAlertService budgetAlertService)
     {
         _projectRepository = projectRepository;
         _costRepository = costRepository;
+        _budgetAlertService = budgetAlertService;
     }
 
     public async Task<FixedAssetCipCostResponse> ExecuteAsync(
@@ -75,6 +79,13 @@ public class CreateFixedAssetCipCostService
         // Both repositories use the same scoped AppDbContext.
         // This SaveChanges persists the new cost and updated project together.
         await _projectRepository.SaveChangesAsync(cancellationToken);
+
+        // Generate budget alerts after the cost and project update are persisted.
+        await _budgetAlertService.GenerateAlertsAsync(
+            tenantId,
+            companyId,
+            cancellationToken);
+
 
         return FixedAssetCipCostResponse.FromEntity(cost);
     }

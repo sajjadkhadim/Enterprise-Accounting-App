@@ -127,6 +127,38 @@ public sealed class NotificationService : INotificationService
         }, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<NotificationDto>> GetByReferenceAsync(
+    Guid tenantId,
+    Guid companyId,
+    string referenceType,
+    Guid referenceId,
+    CancellationToken cancellationToken = default)
+    {
+        var notifications = await _notificationRepository.GetByReferenceAsync(
+            tenantId,
+            companyId,
+            referenceType,
+            referenceId,
+            cancellationToken);
+
+        return notifications.Select(Map).ToList();
+    }
+
+    public async Task<IReadOnlyList<NotificationDto>> GetByReferenceTypeAsync(
+    Guid tenantId,
+    Guid companyId,
+    string referenceType,
+    CancellationToken cancellationToken = default)
+    {
+        var notifications = await _notificationRepository.GetByReferenceTypeAsync(
+            tenantId,
+            companyId,
+            referenceType,
+            cancellationToken);
+
+        return notifications.Select(Map).ToList();
+    }
+
     private static NotificationDto Map(Notification notification)
     {
         return new NotificationDto(

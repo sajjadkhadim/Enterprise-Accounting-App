@@ -32,6 +32,13 @@ public class FixedAssetCipProjectConfiguration
         builder.Property(x => x.TotalAccumulatedCost)
             .HasPrecision(18, 2);
 
+        builder.Property(x => x.ApprovedBudget)
+            .HasPrecision(18, 2);
+
+        builder.Property(x => x.BudgetApprovedAtUtc);
+
+        builder.Property(x => x.BudgetApprovedByUserId);
+
         builder.Property(x => x.CurrencyCode)
             .IsRequired()
             .HasMaxLength(3)
