@@ -1,5 +1,7 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.GeneralLedger.Domain.Journals.Enums;
+using Accounting.Inventory.Application.Accounting.Interfaces;
 using Accounting.Inventory.Application.OpeningBalances.DTOs;
 using Accounting.Inventory.Application.OpeningBalances.Interfaces;
 using Accounting.Inventory.Domain.Item.Interfaces;
@@ -20,6 +22,8 @@ public sealed class InventoryOpeningBalanceService
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IWarehouseLocationRepository _locationRepository;
     private readonly IInventoryStockLedgerRepository _stockLedgerRepository;
+    private readonly IInventoryGlAccountMappingService _glMappingService;
+    private readonly IInventoryJournalService _inventoryJournalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public InventoryOpeningBalanceService(
@@ -28,6 +32,8 @@ public sealed class InventoryOpeningBalanceService
         IWarehouseRepository warehouseRepository,
         IWarehouseLocationRepository locationRepository,
         IInventoryStockLedgerRepository stockLedgerRepository,
+        IInventoryGlAccountMappingService glMappingService,
+        IInventoryJournalService inventoryJournalService,
         IUnitOfWork unitOfWork
         )
     {
@@ -36,6 +42,8 @@ public sealed class InventoryOpeningBalanceService
         _warehouseRepository = warehouseRepository;
         _locationRepository = locationRepository;
         _stockLedgerRepository = stockLedgerRepository;
+        _glMappingService = glMappingService;
+        _inventoryJournalService = inventoryJournalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -141,10 +149,14 @@ public sealed class InventoryOpeningBalanceService
     public async Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid openingBalanceId,
         Guid userId,
         CancellationToken cancellationToken = default)
     {
+        if (accountingBookId == Guid.Empty)
+            throw new ArgumentException("Accounting book ID is required.");
+
         await _unitOfWork.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -153,6 +165,16 @@ public sealed class InventoryOpeningBalanceService
                     companyId,
                     openingBalanceId,
                     ct);
+
+                var mapping = await _glMappingService.GetAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    ct);
+
+                if (mapping is null || !mapping.IsActive)
+                    throw new InvalidOperationException(
+                        "An active inventory GL account mapping is required.");
 
                 var existingEntries = await _stockLedgerRepository.GetBySourceAsync(
                     tenantId,
@@ -166,6 +188,34 @@ public sealed class InventoryOpeningBalanceService
                         "Stock ledger entries already exist for this opening balance.");
 
                 openingBalance.Post(userId);
+
+                var journalEntryId = await _inventoryJournalService.CreateDraftAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    userId,
+                    DateOnly.FromDateTime(openingBalance.OpeningDateUtc),
+                    $"Inventory Opening Balance {openingBalance.ReferenceNumber}",
+                    JournalType.General,
+                    new[]
+                    {
+                    new InventoryJournalLineRequest(
+                        mapping.InventoryAssetAccountId,
+                        "Inventory opening balance",
+                        openingBalance.TotalValue,
+                        0m,
+                        openingBalance.CurrencyCode),
+
+                    new InventoryJournalLineRequest(
+                        mapping.OpeningBalanceClearingAccountId,
+                        "Opening balance clearing",
+                        0m,
+                        openingBalance.TotalValue,
+                        openingBalance.CurrencyCode)
+                    },
+                    ct);
+
+                openingBalance.LinkJournalEntry(journalEntryId);
 
                 var ledgerEntry = new InventoryStockLedgerEntry(
                     tenantId,
@@ -223,7 +273,8 @@ public sealed class InventoryOpeningBalanceService
             CurrencyCode = balance.CurrencyCode,
             Status = balance.Status,
             PostedAtUtc = balance.PostedAtUtc,
-            PostedByUserId = balance.PostedByUserId
+            PostedByUserId = balance.PostedByUserId,
+            JournalEntryId = balance.JournalEntryId
         };
     }
 }

@@ -8643,6 +8643,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency_code");
 
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("posted_at_utc");
@@ -8673,6 +8677,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_inventory_adjustments");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .HasDatabaseName("ix_inventory_adjustments_tenant_id_journal_entry_id");
 
                     b.HasIndex("TenantId", "CompanyId", "AdjustmentNumber")
                         .IsUnique()
@@ -8778,6 +8785,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("issue_reason");
 
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("posted_at_utc");
@@ -8807,6 +8818,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_goods_issues");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .HasDatabaseName("ix_goods_issues_tenant_id_journal_entry_id");
 
                     b.HasIndex("TenantId", "CompanyId", "IssueNumber")
                         .IsUnique()
@@ -9057,6 +9071,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("item_type");
 
+                    b.Property<decimal>("StandardUnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("standard_unit_cost");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -9097,6 +9116,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InventoryItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("inventory_item_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
 
                     b.Property<DateTime>("OpeningDateUtc")
                         .HasColumnType("timestamp with time zone")
@@ -9151,6 +9174,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_inventory_opening_balances");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .HasDatabaseName("ix_inventory_opening_balances_tenant_id_journal_entry_id");
 
                     b.HasIndex("TenantId", "CompanyId", "ReferenceNumber")
                         .IsUnique()
@@ -9381,6 +9407,53 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_inventory_stock_transfer_lines_tenant_id_company_id_invento");
 
                     b.ToTable("inventory_stock_transfer_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.Valuation.Entities.InventoryCostingPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CostingMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("costing_method");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_costing_policies");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_costing_policies_tenant_id_company_id_accounting_");
+
+                    b.ToTable("inventory_costing_policies", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.Valuation.Entities.InventoryValuation", b =>

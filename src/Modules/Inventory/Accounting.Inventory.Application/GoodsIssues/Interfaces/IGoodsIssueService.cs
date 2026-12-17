@@ -24,7 +24,8 @@ public interface IGoodsIssueService
     Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid issueId,
         Guid userId,
-        CancellationToken ct = default);
+        CancellationToken cancellationToken = default);
 }

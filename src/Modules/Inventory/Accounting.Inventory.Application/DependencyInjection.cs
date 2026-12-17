@@ -41,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<IInventoryValuationService, InventoryValuationService>();
         services.AddScoped<IInventoryGlAccountMappingService, InventoryGlAccountMappingService>();
         services.AddScoped<IInventoryJournalService, InventoryJournalService>();
+        services.AddScoped<IInventoryCostingPolicyService, InventoryCostingPolicyService>();
+        services.AddScoped<IGoodsIssueCostingService, GoodsIssueCostingService>();
+
 
         return services;
 

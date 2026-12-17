@@ -1,5 +1,7 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.GeneralLedger.Domain.Journals.Enums;
+using Accounting.Inventory.Application.Accounting.Interfaces;
 using Accounting.Inventory.Application.GoodsIssues.DTOs;
 using Accounting.Inventory.Application.GoodsIssues.Interfaces;
 using Accounting.Inventory.Domain.GoodsIssues.Entities;
@@ -18,6 +20,9 @@ public class GoodsIssueService : IGoodsIssueService
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IWarehouseLocationRepository _locationRepository;
     private readonly IInventoryStockLedgerRepository _stockLedgerRepository;
+    private readonly IGoodsIssueCostingService _costingService;
+    private readonly IInventoryGlAccountMappingService _glMappingService;
+    private readonly IInventoryJournalService _inventoryJournalService;
     private readonly IUnitOfWork _unitOfWork;
 
     public GoodsIssueService(
@@ -26,6 +31,9 @@ public class GoodsIssueService : IGoodsIssueService
         IWarehouseRepository warehouseRepository,
         IWarehouseLocationRepository locationRepository,
         IInventoryStockLedgerRepository stockLedgerRepository,
+        IGoodsIssueCostingService costingService,
+        IInventoryGlAccountMappingService glMappingService,
+        IInventoryJournalService inventoryJournalService,
         IUnitOfWork unitOfWork)
     {
         _issueRepository = issueRepository;
@@ -33,6 +41,9 @@ public class GoodsIssueService : IGoodsIssueService
         _warehouseRepository = warehouseRepository;
         _locationRepository = locationRepository;
         _stockLedgerRepository = stockLedgerRepository;
+        _costingService = costingService;
+        _glMappingService = glMappingService;
+        _inventoryJournalService = inventoryJournalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -137,10 +148,10 @@ public class GoodsIssueService : IGoodsIssueService
         return issues.Select(MapToResponse).ToList();
     }
 
-
     public async Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid issueId,
         Guid userId,
         CancellationToken ct = default)
@@ -148,23 +159,41 @@ public class GoodsIssueService : IGoodsIssueService
         await _unitOfWork.ExecuteInTransactionAsync(
             async transactionCt =>
             {
+                if (accountingBookId == Guid.Empty)
+                    throw new ArgumentException("Accounting book ID is required.");
+
                 var issue = await _issueRepository.GetByIdAsync(
                     tenantId, companyId, issueId, transactionCt);
 
                 if (issue == null)
-                    throw new KeyNotFoundException(
-                        "Goods issue was not found.");
+                    throw new KeyNotFoundException("Goods issue was not found.");
+
+                var mapping = await _glMappingService.GetAsync(
+                    tenantId, companyId, accountingBookId);
+
+                if (mapping == null || !mapping.IsActive)
+                    throw new InvalidOperationException(
+                        "An active inventory GL account mapping is required.");
 
                 var existingEntries = await _stockLedgerRepository.GetBySourceAsync(
-                    tenantId,
-                    companyId,
-                    "GoodsIssue",
-                    issue.Id,
-                    transactionCt);
+                    tenantId, companyId, "GoodsIssue", issue.Id, transactionCt);
 
                 if (existingEntries.Count > 0)
                     throw new InvalidOperationException(
                         "Stock ledger entries already exist for this goods issue.");
+
+                var hasDuplicateStockLines = issue.Lines
+                    .GroupBy(x => new
+                    {
+                        x.InventoryItemId,
+                        x.WarehouseLocationId
+                    })
+                    .Any(group => group.Count() > 1);
+
+                if (hasDuplicateStockLines)
+                    throw new InvalidOperationException(
+                        "A goods issue cannot contain duplicate item and warehouse location lines. " +
+                        "Combine their quantities into one line.");
 
                 foreach (var line in issue.Lines)
                 {
@@ -178,16 +207,70 @@ public class GoodsIssueService : IGoodsIssueService
                             transactionCt);
 
                     if (availableQuantity < line.IssuedQuantity)
-                    {
                         throw new InvalidOperationException(
                             $"Insufficient stock for item {line.InventoryItemId}. " +
                             $"Available: {availableQuantity}, " +
                             $"Requested: {line.IssuedQuantity}.");
-                    }
                 }
+
+                // Calculate actual issue costs using the book's costing policy.
+                foreach (var line in issue.Lines)
+                {
+                    var costResult = await _costingService.CalculateCostAsync(
+                        tenantId,
+                        companyId,
+                        accountingBookId,
+                        line.InventoryItemId,
+                        line.WarehouseId,
+                        line.WarehouseLocationId,
+                        issue.IssueDateUtc,
+                        line.IssuedQuantity,
+                        issue.CurrencyCode,
+                        transactionCt);
+
+                    line.UpdateCost(costResult.UnitCost);
+                }
+
+                var totalIssueValue = issue.Lines.Sum(x => x.LineTotal);
+
+                if (totalIssueValue <= 0)
+                    throw new InvalidOperationException(
+                        "Goods issue value must be greater than zero to create an accounting journal.");
 
                 issue.Post(userId);
 
+                // Create a balanced draft journal:
+                // Debit Cost of Goods Sold.
+                // Credit Inventory Asset.
+                var journalId = await _inventoryJournalService.CreateDraftAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    userId,
+                    DateOnly.FromDateTime(issue.IssueDateUtc),
+                    $"Goods Issue {issue.IssueNumber}",
+                    JournalType.General,
+                    new[]
+                    {
+                    new InventoryJournalLineRequest(
+                        mapping.CostOfGoodsSoldAccountId,
+                        "Cost of goods sold",
+                        totalIssueValue,
+                        0m,
+                        issue.CurrencyCode),
+
+                    new InventoryJournalLineRequest(
+                        mapping.InventoryAssetAccountId,
+                        "Inventory issued",
+                        0m,
+                        totalIssueValue,
+                        issue.CurrencyCode)
+                    },
+                    transactionCt);
+
+                issue.LinkJournalEntry(journalId);
+
+                // Record stock movements using calculated costs.
                 foreach (var line in issue.Lines)
                 {
                     var ledgerEntry = new InventoryStockLedgerEntry(
@@ -198,7 +281,7 @@ public class GoodsIssueService : IGoodsIssueService
                         "GoodsIssue",
                         "GoodsIssue",
                         issue.Id,
-                        $"{issue.IssueNumber}:{line.Id.ToString("D")}",
+                        $"{issue.IssueNumber}:{line.Id:D}",
                         issue.IssueDateUtc,
                         -line.IssuedQuantity,
                         line.UnitCost,
@@ -217,6 +300,8 @@ public class GoodsIssueService : IGoodsIssueService
             ct);
     }
 
+
+
     private static GoodsIssueResponse MapToResponse(GoodsIssue issue)
     {
         return new GoodsIssueResponse
@@ -232,6 +317,7 @@ public class GoodsIssueService : IGoodsIssueService
             Status = issue.Status,
             PostedAtUtc = issue.PostedAtUtc,
             PostedByUserId = issue.PostedByUserId,
+            JournalEntryId = issue.JournalEntryId,
             TotalValue = issue.Lines.Sum(x => x.LineTotal),
             Lines = issue.Lines.Select(x => new GoodsIssueLineResponse
             {

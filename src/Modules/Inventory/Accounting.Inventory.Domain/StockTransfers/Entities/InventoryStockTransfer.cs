@@ -97,4 +97,5 @@ public sealed class InventoryStockTransfer : TenantEntity
         PostedAtUtc = DateTime.UtcNow;
         PostedByUserId = userId;
     }
+
 }

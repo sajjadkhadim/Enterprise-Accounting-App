@@ -33,6 +33,10 @@ public sealed class InventoryItemConfiguration
             .IsRequired()
             .HasMaxLength(30);
 
+        builder.Property(x => x.StandardUnitCost)
+            .HasPrecision(18, 4)
+            .IsRequired();
+
         builder.Property(x => x.IsActive)
             .IsRequired();
 

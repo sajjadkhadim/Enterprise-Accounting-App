@@ -45,6 +45,9 @@ public class GoodsIssueConfiguration : IEntityTypeConfiguration<GoodsIssue>
 
         builder.Property(x => x.PostedByUserId);
 
+        builder.Property(x => x.JournalEntryId)
+            .IsRequired(false);
+
         builder.HasMany(x => x.Lines)
             .WithOne()
             .HasForeignKey(x => x.GoodsIssueId)
@@ -66,6 +69,12 @@ public class GoodsIssueConfiguration : IEntityTypeConfiguration<GoodsIssue>
             x.CompanyId,
             x.WarehouseId,
             x.IssueDateUtc
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.JournalEntryId
         });
     }
 }

@@ -47,6 +47,9 @@ public sealed class InventoryAdjustmentConfiguration
 
         builder.Property(x => x.PostedByUserId);
 
+        builder.Property(x => x.JournalEntryId)
+            .IsRequired(false);
+
         builder.HasMany(x => x.Lines)
             .WithOne()
             .HasForeignKey(x => x.AdjustmentId)
@@ -68,6 +71,12 @@ public sealed class InventoryAdjustmentConfiguration
             x.CompanyId,
             x.WarehouseId,
             x.AdjustmentDateUtc
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.JournalEntryId
         });
     }
 }

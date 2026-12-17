@@ -28,18 +28,23 @@ public class InventoryGlAccountMappingsController : ControllerBase
 
     private bool TryGetContext(
            out Guid tenantId,
-           out Guid companyId,
-           out Guid userId)
+           out Guid companyId)
     {
         tenantId = Guid.Empty;
         companyId = Guid.Empty;
-        userId = Guid.Empty;
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return false;
 
         tenantId = _tenantContext.TenantId!.Value;
         companyId = _companyContext.CompanyId!.Value;
+
+        return true;
+    }
+
+    private bool TryGetUser(out Guid userId)
+    {
+        userId = Guid.Empty;
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -51,7 +56,7 @@ public class InventoryGlAccountMappingsController : ControllerBase
         [FromBody] SaveInventoryGlAccountMappingRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is missing.");
 
         try
@@ -76,7 +81,7 @@ public class InventoryGlAccountMappingsController : ControllerBase
         Guid accountingBookId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is missing.");
 
         var result = await _mappingService.GetAsync(
@@ -90,7 +95,7 @@ public class InventoryGlAccountMappingsController : ControllerBase
         Guid accountingBookId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is missing.");
 
         try

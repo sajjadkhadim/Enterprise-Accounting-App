@@ -32,7 +32,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
         [FromBody] CreateInventoryAdjustmentRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return Unauthorized();
 
         var result = await _adjustmentService.CreateAsync(
@@ -51,7 +51,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return Unauthorized();
 
         var result = await _adjustmentService.GetAllAsync(
@@ -67,7 +67,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
         Guid adjustmentId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return Unauthorized();
 
         var result = await _adjustmentService.GetByIdAsync(
@@ -82,14 +82,22 @@ public sealed class InventoryAdjustmentsController : ControllerBase
     [HttpPost("{adjustmentId:guid}/post")]
     public async Task<IActionResult> Post(
         Guid adjustmentId,
+        [FromQuery] Guid accountingBookId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return Unauthorized();
 
+        if (accountingBookId == Guid.Empty)
+            return BadRequest("A valid accountingBookId is required.");
+
+        if (!TryGetUser(out var userId))
+            return Unauthorized("A valid authenticated user ID is required.");
+            
         var result = await _adjustmentService.PostAsync(
             tenantId,
             companyId,
+            accountingBookId,
             adjustmentId,
             userId,
             cancellationToken);
@@ -99,18 +107,23 @@ public sealed class InventoryAdjustmentsController : ControllerBase
 
     private bool TryGetContext(
            out Guid tenantId,
-           out Guid companyId,
-           out Guid userId)
+           out Guid companyId)
     {
         tenantId = Guid.Empty;
         companyId = Guid.Empty;
-        userId = Guid.Empty;
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return false;
 
         tenantId = _tenantContext.TenantId!.Value;
         companyId = _companyContext.CompanyId!.Value;
+
+        return true;
+    }
+
+    private bool TryGetUser(out Guid userId)
+    {
+        userId = Guid.Empty;
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 

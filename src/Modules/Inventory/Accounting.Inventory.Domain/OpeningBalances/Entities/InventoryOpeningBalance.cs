@@ -23,6 +23,7 @@ public sealed class InventoryOpeningBalance : TenantEntity
 
     public DateTime? PostedAtUtc { get; private set; }
     public Guid? PostedByUserId { get; private set; }
+    public Guid? JournalEntryId { get; private set; }
 
     private InventoryOpeningBalance()
     {
@@ -93,5 +94,23 @@ public sealed class InventoryOpeningBalance : TenantEntity
         Status = "Posted";
         PostedAtUtc = DateTime.UtcNow;
         PostedByUserId = userId;
+    }
+
+    public void LinkJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException(
+                "Journal entry ID cannot be empty.",
+                nameof(journalEntryId));
+
+        if (Status != "Posted")
+            throw new InvalidOperationException(
+                "Only posted opening balances can be linked to a journal entry.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry is already linked to this opening balance.");
+
+        JournalEntryId = journalEntryId;
     }
 }

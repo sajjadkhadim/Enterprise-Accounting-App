@@ -56,6 +56,9 @@ public sealed class InventoryOpeningBalanceConfiguration
 
         builder.Property(x => x.PostedByUserId);
 
+        builder.Property(x => x.JournalEntryId)
+            .IsRequired(false);
+
         builder.HasIndex(x => new
         {
             x.TenantId,
@@ -69,6 +72,12 @@ public sealed class InventoryOpeningBalanceConfiguration
             x.CompanyId,
             x.InventoryItemId,
             x.WarehouseId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.JournalEntryId
         });
     }
 }

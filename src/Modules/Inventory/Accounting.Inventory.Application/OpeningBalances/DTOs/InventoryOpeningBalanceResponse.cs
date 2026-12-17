@@ -22,4 +22,5 @@ public sealed class InventoryOpeningBalanceResponse
 
     public DateTime? PostedAtUtc { get; set; }
     public Guid? PostedByUserId { get; set; }
+    public Guid? JournalEntryId { get; set; }
 }

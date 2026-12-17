@@ -11,7 +11,9 @@ public sealed class InventoryItem : TenantEntity
     public string? Description { get; private set; }
     public string UnitOfMeasure { get; private set; } = string.Empty;
     public string ItemType { get; private set; } = "Stock";
+    public decimal StandardUnitCost { get; private set; }
     public bool IsActive { get; private set; } = true;
+
 
     private InventoryItem()
     {
@@ -71,6 +73,14 @@ public sealed class InventoryItem : TenantEntity
         Description = description?.Trim();
     }
 
+    public void UpdateStandardUnitCost(decimal standardUnitCost)
+    {
+        if (standardUnitCost < 0)
+            throw new ArgumentOutOfRangeException(nameof(standardUnitCost));
+
+        StandardUnitCost = standardUnitCost;
+    }
+
     public void Deactivate()
     {
         IsActive = false;
@@ -80,4 +90,5 @@ public sealed class InventoryItem : TenantEntity
     {
         IsActive = true;
     }
+
 }

@@ -13,6 +13,7 @@ public sealed class InventoryAdjustmentResponse
     public string Status { get; init; } = string.Empty;
     public DateTime? PostedAtUtc { get; init; }
     public Guid? PostedByUserId { get; init; }
+    public Guid? JournalEntryId { get; set; }
     public decimal TotalValue { get; init; }
     public IReadOnlyList<InventoryAdjustmentLineResponse> Lines { get; init; } = [];
 }

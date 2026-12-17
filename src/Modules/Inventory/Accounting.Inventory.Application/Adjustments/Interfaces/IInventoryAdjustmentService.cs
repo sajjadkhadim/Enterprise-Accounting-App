@@ -25,6 +25,7 @@ public interface IInventoryAdjustmentService
     Task<InventoryAdjustmentResponse> PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid adjustmentId,
         Guid userId,
         CancellationToken cancellationToken = default);

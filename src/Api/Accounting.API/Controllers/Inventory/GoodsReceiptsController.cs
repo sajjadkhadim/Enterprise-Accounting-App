@@ -32,7 +32,7 @@ public sealed class GoodsReceiptsController : ControllerBase
         [FromBody] CreateGoodsReceiptRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.CreateAsync(
@@ -48,7 +48,7 @@ public sealed class GoodsReceiptsController : ControllerBase
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.GetAllAsync(
@@ -62,7 +62,7 @@ public sealed class GoodsReceiptsController : ControllerBase
         Guid receiptId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out _))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.GetByIdAsync(
@@ -77,12 +77,15 @@ public sealed class GoodsReceiptsController : ControllerBase
     [FromBody] PostGoodsReceiptRequest request,
     CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
+        if (!TryGetContext(out var tenantId, out var companyId))
             return BadRequest("Tenant or company context is unavailable.");
 
         if (request.AccountingBookId == Guid.Empty)
             return BadRequest("Accounting book ID is required.");
 
+        if (!TryGetUser(out var userId))
+            return Unauthorized("A valid authenticated user ID is required.");
+            
         await _service.PostAsync(
             tenantId,
             companyId,
@@ -96,18 +99,23 @@ public sealed class GoodsReceiptsController : ControllerBase
 
     private bool TryGetContext(
            out Guid tenantId,
-           out Guid companyId,
-           out Guid userId)
+           out Guid companyId)
     {
         tenantId = Guid.Empty;
         companyId = Guid.Empty;
-        userId = Guid.Empty;
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return false;
 
         tenantId = _tenantContext.TenantId!.Value;
         companyId = _companyContext.CompanyId!.Value;
+
+        return true;
+    }
+
+    private bool TryGetUser(out Guid userId)
+    {
+        userId = Guid.Empty;
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 

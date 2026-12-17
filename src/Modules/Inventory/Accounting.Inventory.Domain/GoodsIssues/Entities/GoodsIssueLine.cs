@@ -59,4 +59,13 @@ public class GoodsIssueLine : TenantEntity
         UnitCost = unitCost;
         LineTotal = issuedQuantity * unitCost;
     }
+
+    public void UpdateCost(decimal unitCost)
+    {
+        if (unitCost < 0)
+            throw new ArgumentOutOfRangeException(nameof(unitCost));
+
+        UnitCost = unitCost;
+        LineTotal = IssuedQuantity * unitCost;
+    }
 }

@@ -32,6 +32,7 @@ public interface IInventoryOpeningBalanceService
     Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid openingBalanceId,
         Guid userId,
         CancellationToken cancellationToken = default);

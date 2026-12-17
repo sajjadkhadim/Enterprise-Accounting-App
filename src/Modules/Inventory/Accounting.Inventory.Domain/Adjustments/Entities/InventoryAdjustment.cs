@@ -17,7 +17,7 @@ public sealed class InventoryAdjustment : TenantEntity
     public string Status { get; private set; } = "Draft";
     public DateTime? PostedAtUtc { get; private set; }
     public Guid? PostedByUserId { get; private set; }
-
+    public Guid? JournalEntryId { get; private set; }
     public IReadOnlyCollection<InventoryAdjustmentLine> Lines =>
         _lines.AsReadOnly();
 
@@ -102,5 +102,21 @@ public sealed class InventoryAdjustment : TenantEntity
         Status = "Posted";
         PostedAtUtc = DateTime.UtcNow;
         PostedByUserId = userId;
+    }
+
+    public void LinkJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException("Journal entry ID is required.");
+
+        if (Status != "Posted")
+            throw new InvalidOperationException(
+                "A journal can only be linked to a posted inventory adjustment.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry is already linked to this inventory adjustment.");
+
+        JournalEntryId = journalEntryId;
     }
 }
