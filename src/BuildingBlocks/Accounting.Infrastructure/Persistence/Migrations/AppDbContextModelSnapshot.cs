@@ -8545,6 +8545,273 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsIssues.Entities.GoodsIssue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTime>("IssueDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issue_date_utc");
+
+                    b.Property<string>("IssueNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("issue_number");
+
+                    b.Property<string>("IssueReason")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("issue_reason");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid?>("PostedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posted_by_user_id");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_issues");
+
+                    b.HasIndex("TenantId", "CompanyId", "IssueNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_goods_issues_tenant_id_company_id_issue_number");
+
+                    b.HasIndex("TenantId", "CompanyId", "WarehouseId", "IssueDateUtc")
+                        .HasDatabaseName("ix_goods_issues_tenant_id_company_id_warehouse_id_issue_date_u");
+
+                    b.ToTable("goods_issues", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsIssues.Entities.GoodsIssueLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("GoodsIssueId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_issue_id");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("IssuedQuantity")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("issued_quantity");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("line_total");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_issue_lines");
+
+                    b.HasIndex("GoodsIssueId")
+                        .HasDatabaseName("ix_goods_issue_lines_goods_issue_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "GoodsIssueId")
+                        .HasDatabaseName("ix_goods_issue_lines_tenant_id_company_id_goods_issue_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId")
+                        .HasDatabaseName("ix_goods_issue_lines_tenant_id_company_id_inventory_item_id_wa");
+
+                    b.ToTable("goods_issue_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid?>("PostedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posted_by_user_id");
+
+                    b.Property<DateTime>("ReceiptDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("receipt_date_utc");
+
+                    b.Property<string>("ReceiptNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("receipt_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SupplierName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("supplier_name");
+
+                    b.Property<string>("SupplierReference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("supplier_reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_receipts");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReceiptNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_receipt_number");
+
+                    b.HasIndex("TenantId", "CompanyId", "WarehouseId", "ReceiptDateUtc")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_warehouse_id_receipt_da");
+
+                    b.ToTable("goods_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceiptLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("GoodsReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_id");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("LineTotal")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("line_total");
+
+                    b.Property<decimal>("ReceivedQuantity")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("received_quantity");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_goods_receipt_lines");
+
+                    b.HasIndex("GoodsReceiptId")
+                        .HasDatabaseName("ix_goods_receipt_lines_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "GoodsReceiptId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_company_id_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_company_id_inventory_item_id_");
+
+                    b.ToTable("goods_receipt_lines", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.Inventory.Domain.Item.Entities.InventoryItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8601,6 +8868,177 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_inventory_items_tenant_id_company_id_item_code");
 
                     b.ToTable("inventory_items", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.OpeningBalances.Entities.InventoryOpeningBalance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<DateTime>("OpeningDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opening_date_utc");
+
+                    b.Property<decimal>("OpeningQuantity")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("opening_quantity");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid?>("PostedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posted_by_user_id");
+
+                    b.Property<string>("ReferenceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalValue")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("total_value");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_opening_balances");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReferenceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_opening_balances_tenant_id_company_id_reference_n");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId")
+                        .HasDatabaseName("ix_inventory_opening_balances_tenant_id_company_id_inventory_i");
+
+                    b.ToTable("inventory_opening_balances", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.StockLedger.Entities.InventoryStockLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("QuantityChange")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("quantity_change");
+
+                    b.Property<Guid>("SourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_id");
+
+                    b.Property<string>("SourceReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source_reference");
+
+                    b.Property<string>("SourceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("source_type");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime>("TransactionDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("transaction_date_utc");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("transaction_type");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<decimal>("ValueChange")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("value_change");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_stock_ledger");
+
+                    b.HasIndex("TenantId", "CompanyId", "SourceType", "SourceId")
+                        .HasDatabaseName("ix_inventory_stock_ledger_tenant_id_company_id_source_type_sou");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId", "TransactionDateUtc")
+                        .HasDatabaseName("ix_inventory_stock_ledger_tenant_id_company_id_inventory_item_");
+
+                    b.ToTable("inventory_stock_ledger", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.Warehouse.Entities.Warehouse", b =>
@@ -9774,6 +10212,26 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_ledger_account_balances_fiscal_periods_tenant_id_company_id");
                 });
 
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsIssues.Entities.GoodsIssueLine", b =>
+                {
+                    b.HasOne("Accounting.Inventory.Domain.GoodsIssues.Entities.GoodsIssue", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("GoodsIssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goods_issue_lines_goods_issues_goods_issue_id");
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceiptLine", b =>
+                {
+                    b.HasOne("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceipt", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("GoodsReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_goods_receipt_lines_goods_receipts_goods_receipt_id");
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.Navigation("Lines");
@@ -9822,6 +10280,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.GeneralLedger.Domain.Journals.Entities.JournalEntry", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsIssues.Entities.GoodsIssue", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceipt", b =>
                 {
                     b.Navigation("Lines");
                 });

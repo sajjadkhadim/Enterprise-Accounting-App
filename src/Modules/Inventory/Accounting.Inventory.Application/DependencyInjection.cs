@@ -1,5 +1,13 @@
-﻿using Accounting.Inventory.Application.Item.Interfaces;
+﻿using Accounting.Inventory.Application.GoodsIssues.Interfaces;
+using Accounting.Inventory.Application.GoodsIssues.Services;
+using Accounting.Inventory.Application.GoodsReceipts.Interfaces;
+using Accounting.Inventory.Application.GoodsReceipts.Services;
+using Accounting.Inventory.Application.Item.Interfaces;
 using Accounting.Inventory.Application.Item.Services;
+using Accounting.Inventory.Application.OpeningBalances.Interfaces;
+using Accounting.Inventory.Application.OpeningBalances.Services;
+using Accounting.Inventory.Application.StockLedger.Interfaces;
+using Accounting.Inventory.Application.StockLedger.Services;
 using Accounting.Inventory.Application.Warehouse.Interfaces;
 using Accounting.Inventory.Application.Warehouse.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +23,11 @@ public static class DependencyInjection
         services.AddScoped<IInventoryItemService, InventoryItemService>();
         services.AddScoped<IWarehouseService, WarehouseService>();
         services.AddScoped<IWarehouseLocationService, WarehouseLocationService>();
+        services.AddScoped<IInventoryOpeningBalanceService, InventoryOpeningBalanceService>();
+        services.AddScoped<IGoodsReceiptService, GoodsReceiptService>();
+        services.AddScoped<IGoodsIssueService, GoodsIssueService>();
+        services.AddScoped<IInventoryStockLedgerService, InventoryStockLedgerService>();
+        services.AddScoped<IStockLedgerBackfillService, StockLedgerBackfillService>();
 
         return services;
 
