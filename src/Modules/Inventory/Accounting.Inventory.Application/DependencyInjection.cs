@@ -1,4 +1,6 @@
-﻿using Accounting.Inventory.Application.Adjustments.Interfaces;
+﻿using Accounting.Inventory.Application.Accounting.Interfaces;
+using Accounting.Inventory.Application.Accounting.Services;
+using Accounting.Inventory.Application.Adjustments.Interfaces;
 using Accounting.Inventory.Application.Adjustments.Services;
 using Accounting.Inventory.Application.GoodsIssues.Interfaces;
 using Accounting.Inventory.Application.GoodsIssues.Services;
@@ -12,6 +14,8 @@ using Accounting.Inventory.Application.StockLedger.Interfaces;
 using Accounting.Inventory.Application.StockLedger.Services;
 using Accounting.Inventory.Application.StockTransfers.Interfaces;
 using Accounting.Inventory.Application.StockTransfers.Services;
+using Accounting.Inventory.Application.Valuation.Interfaces;
+using Accounting.Inventory.Application.Valuation.Services;
 using Accounting.Inventory.Application.Warehouse.Interfaces;
 using Accounting.Inventory.Application.Warehouse.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +38,9 @@ public static class DependencyInjection
         services.AddScoped<IStockLedgerBackfillService, StockLedgerBackfillService>();
         services.AddScoped<IInventoryStockTransferService, InventoryStockTransferService>();
         services.AddScoped<IInventoryAdjustmentService, InventoryAdjustmentService>();
+        services.AddScoped<IInventoryValuationService, InventoryValuationService>();
+        services.AddScoped<IInventoryGlAccountMappingService, InventoryGlAccountMappingService>();
+        services.AddScoped<IInventoryJournalService, InventoryJournalService>();
 
         return services;
 

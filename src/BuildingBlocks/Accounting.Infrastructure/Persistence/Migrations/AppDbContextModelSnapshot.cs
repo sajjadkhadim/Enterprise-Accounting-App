@@ -8545,6 +8545,71 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Accounting.Inventory.Domain.Accounting.Entities.InventoryGlAccountMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("CostOfGoodsSoldAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cost_of_goods_sold_account_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("GoodsReceivedNotInvoicedAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_received_not_invoiced_account_id");
+
+                    b.Property<Guid>("InventoryAdjustmentGainAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_adjustment_gain_account_id");
+
+                    b.Property<Guid>("InventoryAdjustmentLossAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_adjustment_loss_account_id");
+
+                    b.Property<Guid>("InventoryAssetAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_asset_account_id");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<Guid>("OpeningBalanceClearingAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("opening_balance_clearing_account_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_gl_account_mappings");
+
+                    b.HasIndex("TenantId", "CompanyId", "AccountingBookId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_gl_account_mappings_tenant_id_company_id_accounti");
+
+                    b.ToTable("inventory_gl_account_mappings", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.Inventory.Domain.Adjustments.Entities.InventoryAdjustment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8831,6 +8896,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(3)")
                         .HasColumnName("currency_code");
 
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
                     b.Property<DateTime?>("PostedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("posted_at_utc");
@@ -8875,6 +8944,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_goods_receipts");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_journal_entry_id");
 
                     b.HasIndex("TenantId", "CompanyId", "ReceiptNumber")
                         .IsUnique()
@@ -9309,6 +9381,74 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_inventory_stock_transfer_lines_tenant_id_company_id_invento");
 
                     b.ToTable("inventory_stock_transfer_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.Valuation.Entities.InventoryValuation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CostingMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("costing_method");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("QuantityOnHand")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("quantity_on_hand");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalValue")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("total_value");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<DateTime>("ValuationDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valuation_date_utc");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_inventory_valuations");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId", "WarehouseLocationId", "CostingMethod", "CurrencyCode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_inventory_valuations_tenant_id_company_id_inventory_item_id");
+
+                    b.ToTable("inventory_valuations", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.Warehouse.Entities.Warehouse", b =>

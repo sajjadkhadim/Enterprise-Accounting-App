@@ -32,7 +32,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
         [FromBody] CreateInventoryAdjustmentRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return Unauthorized();
 
         var result = await _adjustmentService.CreateAsync(
@@ -51,7 +51,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return Unauthorized();
 
         var result = await _adjustmentService.GetAllAsync(
@@ -67,7 +67,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
         Guid adjustmentId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return Unauthorized();
 
         var result = await _adjustmentService.GetByIdAsync(
@@ -84,13 +84,7 @@ public sealed class InventoryAdjustmentsController : ControllerBase
         Guid adjustmentId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
-            return Unauthorized();
-
-        var userIdValue = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
             return Unauthorized();
 
         var result = await _adjustmentService.PostAsync(
@@ -104,13 +98,22 @@ public sealed class InventoryAdjustmentsController : ControllerBase
     }
 
     private bool TryGetContext(
-        out Guid tenantId,
-        out Guid companyId)
+           out Guid tenantId,
+           out Guid companyId,
+           out Guid userId)
     {
-        tenantId = _tenantContext.TenantId ?? Guid.Empty;
-        companyId = _companyContext.CompanyId ?? Guid.Empty;
+        tenantId = Guid.Empty;
+        companyId = Guid.Empty;
+        userId = Guid.Empty;
 
-        return tenantId != Guid.Empty &&
-               companyId != Guid.Empty;
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return false;
+
+        tenantId = _tenantContext.TenantId!.Value;
+        companyId = _companyContext.CompanyId!.Value;
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return Guid.TryParse(userIdClaim, out userId);
     }
 }

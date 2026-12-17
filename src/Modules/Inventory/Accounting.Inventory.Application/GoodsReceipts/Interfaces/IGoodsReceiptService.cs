@@ -24,6 +24,7 @@ public interface IGoodsReceiptService
     Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid receiptId,
         Guid userId,
         CancellationToken cancellationToken = default);

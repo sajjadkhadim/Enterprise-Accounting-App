@@ -26,4 +26,12 @@ public interface IJournalAccountValidator
         Guid accountingBookId,
         Guid accountId,
         CancellationToken cancellationToken = default);
+
+    Task<bool> IsValidPostingAccountOfCategoryAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid accountId,
+        AccountCategory expectedAccountCategory,
+        CancellationToken cancellationToken = default);
 }

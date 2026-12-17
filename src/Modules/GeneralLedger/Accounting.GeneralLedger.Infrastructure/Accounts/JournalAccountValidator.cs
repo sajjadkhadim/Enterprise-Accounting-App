@@ -88,8 +88,28 @@ public sealed class JournalAccountValidator : IJournalAccountValidator
         ).FirstOrDefaultAsync(cancellationToken);
     }
 
-    private IQueryable<Accounting.Domain.ChartOfAccounts.Entities.Account>
-        GetValidPostingAccountsQuery(
+    public Task<bool> IsValidPostingAccountOfCategoryAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid accountId,
+        AccountCategory expectedAccountCategory,
+        CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(expectedAccountCategory))
+            return Task.FromResult(false);
+
+        return GetValidPostingAccountsQuery(
+                tenantId,
+                companyId,
+                accountingBookId,
+                accountId)
+            .AnyAsync(
+                account => account.AccountCategory == expectedAccountCategory,
+                cancellationToken);
+    }
+
+    private IQueryable<Accounting.Domain.ChartOfAccounts.Entities.Account> GetValidPostingAccountsQuery(
             Guid tenantId,
             Guid companyId,
             Guid accountingBookId,

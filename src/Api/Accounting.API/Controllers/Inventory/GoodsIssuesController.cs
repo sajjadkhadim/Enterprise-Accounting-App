@@ -28,11 +28,13 @@ public class GoodsIssuesController : ControllerBase
     }
 
     private bool TryGetContext(
-        out Guid tenantId,
-        out Guid companyId)
+           out Guid tenantId,
+           out Guid companyId,
+           out Guid userId)
     {
         tenantId = Guid.Empty;
         companyId = Guid.Empty;
+        userId = Guid.Empty;
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return false;
@@ -40,7 +42,9 @@ public class GoodsIssuesController : ControllerBase
         tenantId = _tenantContext.TenantId!.Value;
         companyId = _companyContext.CompanyId!.Value;
 
-        return true;
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return Guid.TryParse(userIdClaim, out userId);
     }
 
     [HttpPost]
@@ -48,7 +52,7 @@ public class GoodsIssuesController : ControllerBase
         [FromBody] CreateGoodsIssueRequest request,
         CancellationToken ct)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is missing.");
 
         try
@@ -72,7 +76,7 @@ public class GoodsIssuesController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is missing.");
 
         var result = await _issueService.GetAllAsync(
@@ -86,7 +90,7 @@ public class GoodsIssuesController : ControllerBase
         Guid issueId,
         CancellationToken ct)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is missing.");
 
         var result = await _issueService.GetByIdAsync(
@@ -100,13 +104,8 @@ public class GoodsIssuesController : ControllerBase
         Guid issueId,
         CancellationToken ct)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
             return BadRequest("Tenant or company context is missing.");
-
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
-            return Unauthorized("Valid user ID claim is required.");
 
         try
         {

@@ -1,5 +1,7 @@
 
 using Accounting.Application.Abstractions;
+using Accounting.GeneralLedger.Domain.Journals.Enums;
+using Accounting.Inventory.Application.Accounting.Interfaces;
 using Accounting.Inventory.Application.GoodsReceipts.DTOs;
 using Accounting.Inventory.Application.GoodsReceipts.Interfaces;
 using Accounting.Inventory.Domain.GoodsReceipts.Entities;
@@ -18,6 +20,9 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IWarehouseLocationRepository _locationRepository;
     private readonly IInventoryStockLedgerRepository _stockLedgerRepository;
+    private readonly IInventoryGlAccountMappingService _glMappingService;
+    private readonly IInventoryJournalService _inventoryJournalService;
+
     private readonly IUnitOfWork _unitOfWork;
 
     public GoodsReceiptService(
@@ -26,6 +31,8 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         IWarehouseRepository warehouseRepository,
         IWarehouseLocationRepository locationRepository,
         IInventoryStockLedgerRepository stockLedgerRepository,
+        IInventoryGlAccountMappingService glMappingService,
+        IInventoryJournalService inventoryJournalService,
         IUnitOfWork unitOfWork)
     {
         _receiptRepository = receiptRepository;
@@ -33,6 +40,8 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         _warehouseRepository = warehouseRepository;
         _locationRepository = locationRepository;
         _stockLedgerRepository = stockLedgerRepository;
+        _glMappingService = glMappingService;
+        _inventoryJournalService = inventoryJournalService;
         _unitOfWork = unitOfWork;
     }
 
@@ -159,6 +168,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
     public async Task PostAsync(
         Guid tenantId,
         Guid companyId,
+        Guid accountingBookId,
         Guid receiptId,
         Guid userId,
         CancellationToken cancellationToken = default)
@@ -168,6 +178,19 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             {
                 var receipt = await GetReceiptAsync(
                     tenantId, companyId, receiptId, ct);
+
+                if (accountingBookId == Guid.Empty)
+                    throw new ArgumentException("Accounting book ID is required.");
+
+                var mapping = await _glMappingService.GetAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    ct);
+
+                if (mapping is null || !mapping.IsActive)
+                    throw new InvalidOperationException(
+                        "An active inventory GL account mapping is required for this accounting book.");
 
                 var existingEntries = await _stockLedgerRepository.GetBySourceAsync(
                     tenantId,
@@ -181,6 +204,41 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
                         "Stock ledger entries already exist for this goods receipt.");
 
                 receipt.Post(userId);
+
+                var totalReceiptValue = receipt.Lines.Sum(line => line.LineTotal);
+
+                if (totalReceiptValue <= 0)
+                    throw new InvalidOperationException(
+                        "Goods receipt value must be greater than zero to create an accounting journal.");
+
+                var journalId = await _inventoryJournalService.CreateDraftAsync(
+                    tenantId,
+                    companyId,
+                    accountingBookId,
+                    userId,
+                    DateOnly.FromDateTime(receipt.ReceiptDateUtc),
+                    $"Goods Receipt {receipt.ReceiptNumber}",
+                    JournalType.Purchase,
+                    new[]
+                    {
+                        new InventoryJournalLineRequest(
+                            mapping.InventoryAssetAccountId,
+                            "Inventory received",
+                            totalReceiptValue,
+                            0m,
+                            receipt.CurrencyCode),
+
+                        new InventoryJournalLineRequest(
+                            mapping.GoodsReceivedNotInvoicedAccountId,
+                            "Goods received not invoiced",
+                            0m,
+                            totalReceiptValue,
+                            receipt.CurrencyCode)
+                    },
+                    ct);
+
+                receipt.LinkJournalEntry(journalId);
+
 
                 foreach (var line in receipt.Lines)
                 {
@@ -250,6 +308,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             Status = receipt.Status,
             PostedAtUtc = receipt.PostedAtUtc,
             PostedByUserId = receipt.PostedByUserId,
+            JournalEntryId = receipt.JournalEntryId,
             TotalValue = lines.Sum(x => x.LineTotal),
             Lines = lines
         };

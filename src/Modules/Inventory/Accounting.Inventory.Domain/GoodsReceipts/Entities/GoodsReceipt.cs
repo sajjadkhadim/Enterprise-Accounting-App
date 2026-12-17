@@ -17,6 +17,7 @@ public sealed class GoodsReceipt : TenantEntity
     public string Status { get; private set; } = "Draft";
     public DateTime? PostedAtUtc { get; private set; }
     public Guid? PostedByUserId { get; private set; }
+    public Guid? JournalEntryId { get; private set; }
 
     public IReadOnlyCollection<GoodsReceiptLine> Lines => _lines.AsReadOnly();
 
@@ -88,5 +89,23 @@ public sealed class GoodsReceipt : TenantEntity
         Status = "Posted";
         PostedAtUtc = DateTime.UtcNow;
         PostedByUserId = userId;
+    }
+
+    public void LinkJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException(
+                "Journal entry ID is required.",
+                nameof(journalEntryId));
+
+        if (Status != "Posted")
+            throw new InvalidOperationException(
+                "Only posted goods receipts can be linked to a journal.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry is already linked to this goods receipt.");
+
+        JournalEntryId = journalEntryId;
     }
 }

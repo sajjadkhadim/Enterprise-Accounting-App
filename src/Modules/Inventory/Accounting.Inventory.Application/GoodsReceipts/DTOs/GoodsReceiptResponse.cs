@@ -15,6 +15,7 @@ public sealed class GoodsReceiptResponse
     public string Status { get; set; } = "Draft";
     public DateTime? PostedAtUtc { get; set; }
     public Guid? PostedByUserId { get; set; }
+    public Guid? JournalEntryId { get; set; }
     public decimal TotalValue { get; set; }
     public List<GoodsReceiptLineResponse> Lines { get; set; } = [];
 }

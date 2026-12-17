@@ -32,7 +32,7 @@ public sealed class GoodsReceiptsController : ControllerBase
         [FromBody] CreateGoodsReceiptRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.CreateAsync(
@@ -48,7 +48,7 @@ public sealed class GoodsReceiptsController : ControllerBase
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.GetAllAsync(
@@ -62,7 +62,7 @@ public sealed class GoodsReceiptsController : ControllerBase
         Guid receiptId,
         CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out _))
             return BadRequest("Tenant or company context is unavailable.");
 
         var result = await _service.GetByIdAsync(
@@ -73,29 +73,35 @@ public sealed class GoodsReceiptsController : ControllerBase
 
     [HttpPost("{receiptId:guid}/post")]
     public async Task<IActionResult> Post(
-        Guid receiptId,
-        CancellationToken cancellationToken)
+    Guid receiptId,
+    [FromBody] PostGoodsReceiptRequest request,
+    CancellationToken cancellationToken)
     {
-        if (!TryGetContext(out var tenantId, out var companyId))
+        if (!TryGetContext(out var tenantId, out var companyId, out var userId))
             return BadRequest("Tenant or company context is unavailable.");
 
-        var userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(userIdValue, out var userId))
-            return Unauthorized("A valid authenticated user ID is required.");
+        if (request.AccountingBookId == Guid.Empty)
+            return BadRequest("Accounting book ID is required.");
 
         await _service.PostAsync(
-            tenantId, companyId, receiptId, userId, cancellationToken);
+            tenantId,
+            companyId,
+            request.AccountingBookId,
+            receiptId,
+            userId,
+            cancellationToken);
 
         return NoContent();
     }
 
     private bool TryGetContext(
-        out Guid tenantId,
-        out Guid companyId)
+           out Guid tenantId,
+           out Guid companyId,
+           out Guid userId)
     {
         tenantId = Guid.Empty;
         companyId = Guid.Empty;
+        userId = Guid.Empty;
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             return false;
@@ -103,6 +109,8 @@ public sealed class GoodsReceiptsController : ControllerBase
         tenantId = _tenantContext.TenantId!.Value;
         companyId = _companyContext.CompanyId!.Value;
 
-        return true;
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        return Guid.TryParse(userIdClaim, out userId);
     }
 }
