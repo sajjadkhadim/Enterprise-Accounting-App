@@ -10009,6 +10009,176 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("approval_workflows", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<DateTime?>("DueDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_date_utc");
+
+                    b.Property<DateTime>("InvoiceDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invoice_date_utc");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("invoice_number");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid?>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<string>("SupplierReference")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("supplier_reference");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_invoices");
+
+                    b.HasIndex("TenantId", "CompanyId", "PurchaseOrderId")
+                        .HasDatabaseName("ix_supplier_invoices_tenant_id_company_id_purchase_order_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "SupplierId", "InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_invoices_tenant_id_company_id_supplier_id_invoice_");
+
+                    b.ToTable("supplier_invoices", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("discount_percentage");
+
+                    b.Property<Guid?>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("InvoicedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("invoiced_quantity");
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("item_code");
+
+                    b.Property<string>("ItemDescription")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("item_description");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<Guid?>("PurchaseOrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_line_id");
+
+                    b.Property<Guid?>("SupplierInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_id");
+
+                    b.Property<decimal>("TaxPercentage")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("tax_percentage");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit_of_measure");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_price");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_invoice_lines");
+
+                    b.HasIndex("InventoryItemId")
+                        .HasDatabaseName("ix_supplier_invoice_lines_inventory_item_id");
+
+                    b.HasIndex("PurchaseOrderLineId")
+                        .HasDatabaseName("ix_supplier_invoice_lines_purchase_order_line_id");
+
+                    b.HasIndex("SupplierInvoiceId", "LineNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_invoice_lines_supplier_invoice_id_line_number");
+
+                    b.ToTable("supplier_invoice_lines", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrder", b =>
                 {
                     b.Property<Guid>("Id")
@@ -11806,6 +11976,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_approval_workflow_steps_approval_workflow_approval_workflow");
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceLine", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SupplierInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_supplier_invoice_lines_supplier_invoices_supplier_invoice_id");
+                });
+
             modelBuilder.Entity("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrderLine", b =>
                 {
                     b.HasOne("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrder", null)
@@ -11934,6 +12113,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalWorkflow", b =>
                 {
                     b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoice", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrder", b =>

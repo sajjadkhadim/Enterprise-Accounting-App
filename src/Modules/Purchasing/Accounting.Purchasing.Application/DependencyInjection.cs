@@ -1,6 +1,8 @@
 ﻿
 using Accounting.Purchasing.Application.Approvals.Interfaces;
 using Accounting.Purchasing.Application.Approvals.Services;
+using Accounting.Purchasing.Application.Invoices.Interfaces;
+using Accounting.Purchasing.Application.Invoices.Services;
 using Accounting.Purchasing.Application.PurchaseOrders.Interfaces;
 using Accounting.Purchasing.Application.PurchaseOrders.Services;
 using Accounting.Purchasing.Application.Quotations.Interfaces;
@@ -35,6 +37,9 @@ public static class DependencyInjection
 
         // Purchase Order
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
+        
+        // Invoices
+        services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();
         
         return services;
     }

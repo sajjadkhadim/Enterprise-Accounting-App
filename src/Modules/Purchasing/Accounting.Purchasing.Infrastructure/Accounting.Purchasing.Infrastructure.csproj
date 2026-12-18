@@ -3,7 +3,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Accounting.Purchasing.Domain\Accounting.Purchasing.Domain.csproj" />
     <ProjectReference Include="..\Accounting.Purchasing.Application\Accounting.Purchasing.Application.csproj" />
+    <ProjectReference Include="..\..\Inventory\Accounting.Inventory.Domain\Accounting.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\Inventory\Accounting.Inventory.Infrastructure\Accounting.Inventory.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Infrastructure\Accounting.Infrastructure.csproj" />
+
   </ItemGroup>
 
   <ItemGroup>

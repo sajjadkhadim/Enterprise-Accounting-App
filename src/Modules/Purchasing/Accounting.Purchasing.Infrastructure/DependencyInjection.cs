@@ -1,12 +1,14 @@
 ﻿
 using Accounting.Infrastructure.Persistence.Configurations;
 using Accounting.Purchasing.Domain.Approvals.Interfaces;
+using Accounting.Purchasing.Domain.Invoices.Interfaces;
 using Accounting.Purchasing.Domain.PurchaseOrders.Interfaces;
 using Accounting.Purchasing.Domain.Quotations.Interfaces;
 using Accounting.Purchasing.Domain.Requisitions.Interfaces;
 using Accounting.Purchasing.Domain.Rfqs.Interfaces;
 using Accounting.Purchasing.Infrastructure.Approvals.Repositories;
 using Accounting.Purchasing.Infrastructure.Configurations;
+using Accounting.Purchasing.Infrastructure.Invoices.Repositories;
 using Accounting.Purchasing.Infrastructure.PurchaseOrders.Repositories;
 using Accounting.Purchasing.Infrastructure.Quotations.Repositories;
 using Accounting.Purchasing.Infrastructure.Requisitions.Repositories;
@@ -31,7 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ISupplierQuotationRepository, SupplierQuotationRepository>();
         services.AddScoped<ISupplierQuotationComparisonRepository, SupplierQuotationComparisonRepository>();
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
-
+        services.AddScoped<ISupplierInvoiceRepository, SupplierInvoiceRepository>();
 
         return services;
     }

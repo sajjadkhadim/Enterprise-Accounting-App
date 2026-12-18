@@ -36,7 +36,7 @@ public sealed class PurchaseOrdersController : ControllerBase
             return BadRequest("Tenant or company context is missing.");
 
         if (!TryGetUser(out var userId))
-            return Unauthorized();
+            return Unauthorized("User identity is missing.");
 
         var result = await _service.CreateAsync(
             tenantId, companyId, userId, request, cancellationToken);

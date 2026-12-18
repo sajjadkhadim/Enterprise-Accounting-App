@@ -1,0 +1,25 @@
+namespace Accounting.Purchasing.Application.Invoices.DTOs;
+
+public sealed record SupplierInvoiceResponse(
+    Guid Id,
+    Guid CompanyId,
+    Guid SupplierId,
+    Guid? PurchaseOrderId,
+    string InvoiceNumber,
+    DateTime InvoiceDateUtc,
+    DateTime? DueDateUtc,
+    string CurrencyCode,
+    string? SupplierReference,
+    string? Notes,
+    string Status,
+    Guid CreatedByUserId,
+    DateTime CreatedAtUtc,
+    DateTime? SubmittedAtUtc,
+    DateTime? ApprovedAtUtc,
+    Guid? ApprovedByUserId,
+    DateTime? PostedAtUtc,
+    decimal Subtotal,
+    decimal TotalDiscount,
+    decimal TotalTax,
+    decimal GrandTotal,
+    IReadOnlyList<SupplierInvoiceLineResponse> Lines);
