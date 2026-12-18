@@ -10138,6 +10138,179 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("purchase_requisition_lines", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Rfqs.Entities.RequestForQuotation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("closed_at_utc");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("description");
+
+                    b.Property<DateTime?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<DateTime>("RfqDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("rfq_date_utc");
+
+                    b.Property<string>("RfqNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("rfq_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime>("SubmissionDeadlineUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submission_deadline_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_request_for_quotations");
+
+                    b.HasIndex("TenantId", "CompanyId", "RfqNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_request_for_quotations_tenant_id_company_id_rfq_number");
+
+                    b.ToTable("request_for_quotations", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Rfqs.Entities.RequestForQuotationLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("item_code");
+
+                    b.Property<string>("ItemDescription")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("item_description");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<Guid>("RequestForQuotationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_for_quotation_id");
+
+                    b.Property<decimal>("RequestedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("requested_quantity");
+
+                    b.Property<DateTime?>("RequiredDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("required_date_utc");
+
+                    b.Property<string>("Specifications")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("specifications");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("unit_of_measure");
+
+                    b.HasKey("Id")
+                        .HasName("pk_request_for_quotation_lines");
+
+                    b.HasIndex("RequestForQuotationId", "LineNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_request_for_quotation_lines_request_for_quotation_id_line_n");
+
+                    b.ToTable("request_for_quotation_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Rfqs.Entities.RfqSupplierInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("InvitedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("invited_at_utc");
+
+                    b.Property<Guid>("RequestForQuotationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_for_quotation_id");
+
+                    b.Property<DateTime?>("RespondedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("responded_at_utc");
+
+                    b.Property<string>("ResponseNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("response_notes");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_rfq_supplier_invitations");
+
+                    b.HasIndex("TenantId", "CompanyId", "SupplierId")
+                        .HasDatabaseName("ix_rfq_supplier_invitations_tenant_id_company_id_supplier_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "RequestForQuotationId", "SupplierId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_rfq_supplier_invitations_tenant_id_company_id_request_for_q");
+
+                    b.ToTable("rfq_supplier_invitations", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.HasOne("Accounting.Domain.GeneralLedger.Entities.AccountingBook", null)
@@ -11104,6 +11277,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_purchase_requisition_lines_purchase_requisitions_purchase_r");
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Rfqs.Entities.RequestForQuotationLine", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Rfqs.Entities.RequestForQuotation", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("RequestForQuotationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_request_for_quotation_lines_request_for_quotations_request_");
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.Navigation("Lines");
@@ -11187,6 +11370,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisition", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Rfqs.Entities.RequestForQuotation", b =>
                 {
                     b.Navigation("Lines");
                 });
