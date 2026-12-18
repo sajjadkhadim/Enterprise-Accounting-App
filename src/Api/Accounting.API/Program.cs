@@ -18,6 +18,8 @@ using Accounting.FixedAssets.Application.DependencyInjection;
 using Accounting.FixedAssets.Infrastructure.DependencyInjection;
 using Accounting.Inventory.Application;
 using Accounting.Inventory.Infrastructure;
+using Accounting.Purchasing.Application;
+using Accounting.Purchasing.Infrastructure;
 using Accounting.Notifications.Infrastructure;
 using Accounting.API.Services.CashManagement;
 using QuestPDF.Infrastructure;
@@ -86,6 +88,9 @@ builder.Services.AddFixedAssetsInfrastructure(builder.Configuration);
 
 builder.Services.AddInventoryApplication();
 builder.Services.AddInventoryInfrastructure(builder.Configuration);
+
+builder.Services.AddPurchasingApplication();
+builder.Services.AddPurchasingInfrastructure();
 
 builder.Services.AddNotificationsInfrastructure();
 

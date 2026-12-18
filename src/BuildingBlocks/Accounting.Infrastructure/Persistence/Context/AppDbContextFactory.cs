@@ -71,6 +71,7 @@ public sealed class AppDbContextFactory
             "Accounting.CashManagement.Infrastructure",
             "Accounting.FixedAssets.Infrastructure",
             "Accounting.Inventory.Infrastructure",
+            "Accounting.Purchasing.Infrastructure",
             "Accounting.Notifications.Infrastructure"
         };
 

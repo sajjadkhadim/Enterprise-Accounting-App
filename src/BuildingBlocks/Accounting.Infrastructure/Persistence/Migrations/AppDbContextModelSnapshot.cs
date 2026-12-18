@@ -9798,6 +9798,346 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("notification_preferences", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalPolicy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("document_type");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("PolicyName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("policy_name");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_approval_policies");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocumentType")
+                        .HasDatabaseName("ix_approval_policies_tenant_id_company_id_document_type");
+
+                    b.ToTable("approval_policies", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalPolicyStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ApprovalPolicyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_policy_id");
+
+                    b.Property<Guid>("AssignedApproverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_approver_user_id");
+
+                    b.Property<int>("StepNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("step_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_approval_policy_steps");
+
+                    b.HasIndex("ApprovalPolicyId", "AssignedApproverUserId")
+                        .HasDatabaseName("ix_approval_policy_steps_approval_policy_id_assigned_approver_");
+
+                    b.HasIndex("ApprovalPolicyId", "StepNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_approval_policy_steps_approval_policy_id_step_number");
+
+                    b.ToTable("approval_policy_steps", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalStep", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ActionedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actioned_at_utc");
+
+                    b.Property<Guid?>("ActionedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actioned_by_user_id");
+
+                    b.Property<Guid>("ApprovalWorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_workflow_id");
+
+                    b.Property<Guid>("AssignedApproverUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_approver_user_id");
+
+                    b.Property<string>("Comments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("comments");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("StepNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("step_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_approval_workflow_steps");
+
+                    b.HasIndex("ApprovalWorkflowId", "AssignedApproverUserId")
+                        .HasDatabaseName("ix_approval_workflow_steps_approval_workflow_id_assigned_appro");
+
+                    b.HasIndex("ApprovalWorkflowId", "StepNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_approval_workflow_steps_approval_workflow_id_step_number");
+
+                    b.ToTable("approval_workflow_steps", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalWorkflow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("DocumentAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("document_amount");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("document_number");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("document_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_approval_workflows");
+
+                    b.HasIndex("TenantId", "CompanyId", "DocumentType", "DocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_approval_workflows_tenant_id_company_id_document_type_docum");
+
+                    b.ToTable("approval_workflows", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisition", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ApprovalWorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_workflow_id");
+
+                    b.Property<DateTime?>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("approved_at_utc");
+
+                    b.Property<Guid?>("ApprovedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approved_by_user_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_user_id");
+
+                    b.Property<DateTime>("RequisitionDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requisition_date_utc");
+
+                    b.Property<string>("RequisitionNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("requisition_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at_utc");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_requisitions");
+
+                    b.HasIndex("TenantId", "ApprovalWorkflowId")
+                        .HasDatabaseName("ix_purchase_requisitions_tenant_id_approval_workflow_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "RequisitionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_requisitions_tenant_id_company_id_requisition_numb");
+
+                    b.ToTable("purchase_requisitions", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisitionLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal?>("EstimatedUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("estimated_unit_price");
+
+                    b.Property<string>("ItemCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("item_code");
+
+                    b.Property<string>("ItemDescription")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("item_description");
+
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("line_number");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid?>("PurchaseRequisitionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_requisition_id");
+
+                    b.Property<decimal>("RequestedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("requested_quantity");
+
+                    b.Property<DateTime?>("RequiredDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("required_date_utc");
+
+                    b.Property<string>("UnitOfMeasure")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("unit_of_measure");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_requisition_lines");
+
+                    b.HasIndex("PurchaseRequisitionId", "LineNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_requisition_lines_purchase_requisition_id_line_num");
+
+                    b.ToTable("purchase_requisition_lines", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.HasOne("Accounting.Domain.GeneralLedger.Entities.AccountingBook", null)
@@ -10735,6 +11075,35 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_inventory_stock_transfer_lines_inventory_stock_transfers_st");
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalPolicyStep", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalPolicy", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("ApprovalPolicyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_approval_policy_steps_approval_policies_approval_policy_id");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalStep", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalWorkflow", null)
+                        .WithMany("Steps")
+                        .HasForeignKey("ApprovalWorkflowId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_approval_workflow_steps_approval_workflow_approval_workflow");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisitionLine", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisition", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseRequisitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_purchase_requisition_lines_purchase_requisitions_purchase_r");
+                });
+
             modelBuilder.Entity("Accounting.AccountsPayable.Domain.Bills.Entities.SupplierBill", b =>
                 {
                     b.Navigation("Lines");
@@ -10803,6 +11172,21 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.StockTransfers.Entities.InventoryStockTransfer", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalPolicy", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Approvals.Entities.ApprovalWorkflow", b =>
+                {
+                    b.Navigation("Steps");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Requisitions.Entities.PurchaseRequisition", b =>
                 {
                     b.Navigation("Lines");
                 });

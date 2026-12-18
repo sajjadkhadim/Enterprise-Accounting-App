@@ -36,6 +36,8 @@
     <ProjectReference Include="..\..\Modules\Notifications\Accounting.Notifications.Infrastructure\Accounting.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\Accounting.Inventory.Application\Accounting.Inventory.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\Accounting.Inventory.Infrastructure\Accounting.Inventory.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Purchasing\Accounting.Purchasing.Application\Accounting.Purchasing.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Purchasing\Accounting.Purchasing.Infrastructure\Accounting.Purchasing.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>
