@@ -9,4 +9,6 @@ public sealed class CreateGoodsReceiptLineRequest
     public decimal ReceivedQuantity { get; set; }
 
     public decimal UnitCost { get; set; }
+    
+    public Guid? PurchaseOrderLineId { get; set; }
 }

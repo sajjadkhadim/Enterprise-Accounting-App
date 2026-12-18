@@ -1,5 +1,6 @@
 using Accounting.AccountsPayable.Domain.Suppliers.Repositories;
 using Accounting.Application.Abstractions;
+using Accounting.Inventory.Domain.Item.Interfaces;
 using Accounting.Purchasing.Application.Approvals.DTOs;
 using Accounting.Purchasing.Application.Approvals.Interfaces;
 using Accounting.Purchasing.Application.PurchaseOrders.DTOs;
@@ -22,6 +23,7 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IApprovalPolicyService _approvalPolicyService;
     private readonly IApprovalWorkflowService _approvalWorkflowService;
+    private readonly IInventoryItemRepository _inventoryItemRepository;
 
     public PurchaseOrderService(
         IPurchaseOrderRepository repository,
@@ -30,7 +32,8 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
         IRequestForQuotationRepository rfqRepository,
         IUnitOfWork unitOfWork,
         IApprovalPolicyService approvalPolicyService,
-        IApprovalWorkflowService approvalWorkflowService)
+        IApprovalWorkflowService approvalWorkflowService,
+        IInventoryItemRepository inventoryItemRepository)
     {
         _repository = repository;
         _supplierRepository = supplierRepository;
@@ -39,7 +42,9 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
         _unitOfWork = unitOfWork;
         _approvalPolicyService = approvalPolicyService;
         _approvalWorkflowService = approvalWorkflowService;
+        _inventoryItemRepository = inventoryItemRepository;
     }
+
 
     public async Task<PurchaseOrderResponse> CreateAsync(
         Guid tenantId,
@@ -60,6 +65,24 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
 
         if (supplier is null)
             throw new InvalidOperationException("Supplier was not found.");
+
+        foreach (var lineRequest in request.Lines)
+        {
+            if (lineRequest.InventoryItemId is not Guid inventoryItemId)
+                continue;
+
+            var inventoryItem = await _inventoryItemRepository.GetByIdAsync(
+                tenantId,
+                companyId,
+                inventoryItemId,
+                cancellationToken);
+
+            if (inventoryItem is null)
+            {
+                throw new InvalidOperationException(
+                    $"Inventory item '{inventoryItemId}' was not found for this tenant and company.");
+            }
+        }
 
         if (request.RequestForQuotationId.HasValue)
         {
@@ -147,7 +170,8 @@ public sealed class PurchaseOrderService : IPurchaseOrderService
                 lineRequest.TaxPercentage,
                 lineRequest.ItemCode,
                 lineRequest.ExpectedDeliveryDateUtc,
-                lineRequest.Notes));
+                lineRequest.Notes,
+                lineRequest.InventoryItemId));
         }
 
         await _repository.AddAsync(purchaseOrder, cancellationToken);

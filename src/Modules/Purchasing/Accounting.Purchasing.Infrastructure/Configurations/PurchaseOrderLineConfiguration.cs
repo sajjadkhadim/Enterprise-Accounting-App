@@ -30,6 +30,10 @@ public sealed class PurchaseOrderLineConfiguration
             .HasPrecision(18, 4)
             .IsRequired();
 
+        builder.Property(x => x.ReceivedQuantity)
+            .HasPrecision(18, 4)
+            .IsRequired();
+
         builder.Property(x => x.UnitOfMeasure)
             .HasMaxLength(50)
             .IsRequired();
@@ -50,6 +54,9 @@ public sealed class PurchaseOrderLineConfiguration
 
         builder.Property(x => x.Notes)
             .HasMaxLength(2000);
+
+        builder.Property(x => x.InventoryItemId)
+            .HasColumnName("inventory_item_id");
 
         builder.HasIndex("PurchaseOrderId", nameof(PurchaseOrderLine.LineNumber))
             .IsUnique();

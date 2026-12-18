@@ -6,6 +6,7 @@
     <ProjectReference Include="..\..\..\BuildingBlocks\Accounting.Application\Accounting.Application.csproj" />
     <ProjectReference Include="..\..\GeneralLedger\Accounting.GeneralLedger.Application\Accounting.GeneralLedger.Application.csproj" />
     <ProjectReference Include="..\..\Notifications\Accounting.Notifications.Application\Accounting.Notifications.Application.csproj" />
+    <ProjectReference Include="..\..\Purchasing\Accounting.Purchasing.Domain\Accounting.Purchasing.Domain.csproj" />
   </ItemGroup>
 
   <ItemGroup>

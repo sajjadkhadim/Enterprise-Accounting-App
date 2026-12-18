@@ -13,6 +13,7 @@ public sealed class CreateGoodsReceiptRequest
     public DateTime ReceiptDateUtc { get; set; }
 
     public string CurrencyCode { get; set; } = "AED";
+    public Guid? PurchaseOrderId { get; set; }
 
     public List<CreateGoodsReceiptLineRequest> Lines { get; set; } = [];
 }

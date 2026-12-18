@@ -176,4 +176,45 @@ public sealed class PurchaseOrder : TenantEntity
 
         Status = PurchaseOrderStatus.Cancelled;
     }
+
+    public void RecordGoodsReceipt(
+        IReadOnlyDictionary<Guid, decimal> receivedQuantities)
+    {
+        ArgumentNullException.ThrowIfNull(receivedQuantities);
+
+        if (Status is not (
+            PurchaseOrderStatus.SentToSupplier or
+            PurchaseOrderStatus.PartiallyReceived))
+        {
+            throw new InvalidOperationException(
+                "Goods can only be received for purchase orders sent to suppliers or partially received.");
+        }
+
+        var inventoryLines = _lines
+            .Where(line => line.InventoryItemId.HasValue)
+            .ToList();
+
+        if (inventoryLines.Count == 0)
+            throw new InvalidOperationException(
+                "This purchase order has no inventory-linked lines.");
+
+        foreach (var entry in receivedQuantities)
+        {
+            var line = inventoryLines.SingleOrDefault(
+                x => x.Id == entry.Key);
+
+            if (line is null)
+                throw new InvalidOperationException(
+                    $"Purchase order line '{entry.Key}' was not found or is not inventory-linked.");
+
+            line.RecordReceivedQuantity(entry.Value);
+        }
+
+        var allReceived = inventoryLines.All(
+            line => line.ReceivedQuantity >= line.OrderedQuantity);
+
+        Status = allReceived
+            ? PurchaseOrderStatus.FullyReceived
+            : PurchaseOrderStatus.PartiallyReceived;
+    }
 }

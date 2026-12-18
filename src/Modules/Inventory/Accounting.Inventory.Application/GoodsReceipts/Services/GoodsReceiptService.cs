@@ -10,6 +10,9 @@ using Accounting.Inventory.Domain.Item.Interfaces;
 using Accounting.Inventory.Domain.StockLedger.Entities;
 using Accounting.Inventory.Domain.StockLedger.Interfaces;
 using Accounting.Inventory.Domain.Warehouse.Interfaces;
+using Accounting.Purchasing.Domain.PurchaseOrders.Entities;
+using Accounting.Purchasing.Domain.PurchaseOrders.Enums;
+using Accounting.Purchasing.Domain.PurchaseOrders.Interfaces;
 
 namespace Accounting.Inventory.Application.GoodsReceipts.Services;
 
@@ -20,6 +23,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
     private readonly IWarehouseRepository _warehouseRepository;
     private readonly IWarehouseLocationRepository _locationRepository;
     private readonly IInventoryStockLedgerRepository _stockLedgerRepository;
+    private readonly IPurchaseOrderRepository _purchaseOrderRepository;
     private readonly IInventoryGlAccountMappingService _glMappingService;
     private readonly IInventoryJournalService _inventoryJournalService;
 
@@ -31,6 +35,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         IWarehouseRepository warehouseRepository,
         IWarehouseLocationRepository locationRepository,
         IInventoryStockLedgerRepository stockLedgerRepository,
+        IPurchaseOrderRepository purchaseOrderRepository,
         IInventoryGlAccountMappingService glMappingService,
         IInventoryJournalService inventoryJournalService,
         IUnitOfWork unitOfWork)
@@ -40,10 +45,12 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         _warehouseRepository = warehouseRepository;
         _locationRepository = locationRepository;
         _stockLedgerRepository = stockLedgerRepository;
+        _purchaseOrderRepository = purchaseOrderRepository;
         _glMappingService = glMappingService;
         _inventoryJournalService = inventoryJournalService;
         _unitOfWork = unitOfWork;
     }
+
 
     public async Task<GoodsReceiptResponse> CreateAsync(
         Guid tenantId,
@@ -79,6 +86,79 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         if (!warehouse.IsActive)
             throw new InvalidOperationException("Warehouse is inactive.");
 
+        // Validate the optional Purchase Order.
+        PurchaseOrder? purchaseOrder = null;
+
+        if (request.PurchaseOrderId.HasValue)
+        {
+            purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
+                tenantId,
+                companyId,
+                request.PurchaseOrderId.Value,
+                cancellationToken);
+
+            if (purchaseOrder is null)
+                throw new KeyNotFoundException("Purchase order was not found.");
+
+            if (purchaseOrder.Status is not (
+                PurchaseOrderStatus.SentToSupplier or
+                PurchaseOrderStatus.PartiallyReceived))
+            {
+                throw new InvalidOperationException(
+                    "Goods can only be received against purchase orders sent to suppliers or partially received.");
+            }
+
+            if (!string.Equals(
+                purchaseOrder.CurrencyCode,
+                request.CurrencyCode,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Goods receipt currency must match the purchase order currency.");
+            }
+
+            if (request.Lines.Any(x => !x.PurchaseOrderLineId.HasValue))
+                throw new InvalidOperationException(
+                    "Every line in a purchase order receipt must reference a purchase order line.");
+
+            if (request.Lines.Select(x => x.PurchaseOrderLineId).Distinct().Count()
+                != request.Lines.Count)
+            {
+                throw new InvalidOperationException(
+                    "A purchase order line cannot appear more than once in a goods receipt.");
+            }
+
+            foreach (var lineRequest in request.Lines)
+            {
+                var purchaseOrderLine = purchaseOrder.Lines.SingleOrDefault(
+                    x => x.Id == lineRequest.PurchaseOrderLineId!.Value);
+
+                if (purchaseOrderLine is null)
+                    throw new InvalidOperationException(
+                        "A referenced purchase order line does not belong to this purchase order.");
+
+                if (purchaseOrderLine.InventoryItemId != lineRequest.InventoryItemId)
+                    throw new InvalidOperationException(
+                        "The inventory item does not match the purchase order line.");
+
+                if (lineRequest.ReceivedQuantity <= 0)
+                    throw new InvalidOperationException(
+                        "Received quantity must be positive.");
+
+                if (purchaseOrderLine.ReceivedQuantity + lineRequest.ReceivedQuantity
+                    > purchaseOrderLine.OrderedQuantity)
+                {
+                    throw new InvalidOperationException(
+                        $"Received quantity exceeds the remaining quantity for purchase order line {purchaseOrderLine.LineNumber}.");
+                }
+            }
+        }
+        else if (request.Lines.Any(x => x.PurchaseOrderLineId.HasValue))
+        {
+            throw new InvalidOperationException(
+                "A purchase order line reference requires a purchase order header reference.");
+        }
+
         var receipt = new GoodsReceipt(
             tenantId,
             companyId,
@@ -88,6 +168,9 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             request.CurrencyCode,
             request.SupplierName,
             request.SupplierReference);
+
+        if (purchaseOrder is not null)
+            receipt.LinkPurchaseOrder(purchaseOrder.Id);
 
         foreach (var lineRequest in request.Lines)
         {
@@ -131,7 +214,8 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
                 request.WarehouseId,
                 lineRequest.ReceivedQuantity,
                 lineRequest.UnitCost,
-                lineRequest.WarehouseLocationId);
+                lineRequest.WarehouseLocationId,
+                lineRequest.PurchaseOrderLineId);
 
             receipt.AddLine(line);
         }
@@ -141,6 +225,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
 
         return Map(receipt);
     }
+
 
     public async Task<GoodsReceiptResponse> GetByIdAsync(
         Guid tenantId,
@@ -205,6 +290,43 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
 
                 receipt.Post(userId);
 
+                // Update received quantities on the linked Purchase Order.
+                if (receipt.PurchaseOrderId.HasValue)
+                {
+                    var linkedLines = receipt.Lines
+                        .Where(x => x.PurchaseOrderLineId.HasValue)
+                        .ToList();
+
+                    if (linkedLines.Count != receipt.Lines.Count)
+                        throw new InvalidOperationException(
+                            "Every goods receipt line must reference a purchase order line.");
+
+                    var receivedQuantities = linkedLines
+                        .GroupBy(x => x.PurchaseOrderLineId!.Value)
+                        .ToDictionary(
+                            group => group.Key,
+                            group => group.Sum(x => x.ReceivedQuantity));
+
+                    var purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
+                        tenantId,
+                        companyId,
+                        receipt.PurchaseOrderId.Value,
+                        ct);
+
+                    if (purchaseOrder is null)
+                        throw new KeyNotFoundException(
+                            "Linked purchase order was not found.");
+
+                    purchaseOrder.RecordGoodsReceipt(receivedQuantities);
+
+                    await _purchaseOrderRepository.SaveChangesAsync(ct);
+                }
+                else if (receipt.Lines.Any(x => x.PurchaseOrderLineId.HasValue))
+                {
+                    throw new InvalidOperationException(
+                        "Purchase order line references require a linked purchase order.");
+                }
+
                 var totalReceiptValue = receipt.Lines.Sum(line => line.LineTotal);
 
                 if (totalReceiptValue <= 0)
@@ -221,24 +343,23 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
                     JournalType.Purchase,
                     new[]
                     {
-                        new InventoryJournalLineRequest(
-                            mapping.InventoryAssetAccountId,
-                            "Inventory received",
-                            totalReceiptValue,
-                            0m,
-                            receipt.CurrencyCode),
+                    new InventoryJournalLineRequest(
+                        mapping.InventoryAssetAccountId,
+                        "Inventory received",
+                        totalReceiptValue,
+                        0m,
+                        receipt.CurrencyCode),
 
-                        new InventoryJournalLineRequest(
-                            mapping.GoodsReceivedNotInvoicedAccountId,
-                            "Goods received not invoiced",
-                            0m,
-                            totalReceiptValue,
-                            receipt.CurrencyCode)
+                    new InventoryJournalLineRequest(
+                        mapping.GoodsReceivedNotInvoicedAccountId,
+                        "Goods received not invoiced",
+                        0m,
+                        totalReceiptValue,
+                        receipt.CurrencyCode)
                     },
                     ct);
 
                 receipt.LinkJournalEntry(journalId);
-
 
                 foreach (var line in receipt.Lines)
                 {
@@ -288,6 +409,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             {
                 Id = line.Id,
                 InventoryItemId = line.InventoryItemId,
+                PurchaseOrderLineId = line.PurchaseOrderLineId,
                 WarehouseId = line.WarehouseId,
                 WarehouseLocationId = line.WarehouseLocationId,
                 ReceivedQuantity = line.ReceivedQuantity,
@@ -309,6 +431,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             PostedAtUtc = receipt.PostedAtUtc,
             PostedByUserId = receipt.PostedByUserId,
             JournalEntryId = receipt.JournalEntryId,
+            PurchaseOrderId = receipt.PurchaseOrderId,
             TotalValue = lines.Sum(x => x.LineTotal),
             Lines = lines
         };

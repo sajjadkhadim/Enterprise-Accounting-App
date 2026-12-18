@@ -1,12 +1,15 @@
+
 namespace Accounting.Purchasing.Domain.PurchaseOrders.Entities;
 
 public sealed class PurchaseOrderLine
 {
     public Guid Id { get; private set; }
     public int LineNumber { get; private set; }
+    public Guid? InventoryItemId { get; private set; }
     public string ItemDescription { get; private set; } = string.Empty;
     public string? ItemCode { get; private set; }
     public decimal OrderedQuantity { get; private set; }
+    public decimal ReceivedQuantity { get; private set; }
     public string UnitOfMeasure { get; private set; } = string.Empty;
     public decimal UnitPrice { get; private set; }
     public decimal DiscountPercentage { get; private set; }
@@ -38,7 +41,8 @@ public sealed class PurchaseOrderLine
         decimal taxPercentage = 0,
         string? itemCode = null,
         DateTime? expectedDeliveryDateUtc = null,
-        string? notes = null)
+        string? notes = null,
+        Guid? inventoryItemId = null)
     {
         if (lineNumber <= 0)
             throw new ArgumentException("Line number must be positive.");
@@ -62,8 +66,12 @@ public sealed class PurchaseOrderLine
         if (taxPercentage < 0)
             throw new ArgumentException("Tax percentage cannot be negative.");
 
+        if (inventoryItemId == Guid.Empty)
+            throw new ArgumentException("Inventory item ID cannot be empty.");
+
         Id = Guid.NewGuid();
         LineNumber = lineNumber;
+        InventoryItemId = inventoryItemId;
         ItemDescription = itemDescription.Trim();
         ItemCode = itemCode?.Trim();
         OrderedQuantity = orderedQuantity;
@@ -73,5 +81,19 @@ public sealed class PurchaseOrderLine
         TaxPercentage = taxPercentage;
         ExpectedDeliveryDateUtc = expectedDeliveryDateUtc;
         Notes = notes?.Trim();
+    }
+
+    public void RecordReceivedQuantity(decimal quantity)
+    {
+        if (quantity <= 0)
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity),
+                "Received quantity must be positive.");
+
+        if (ReceivedQuantity + quantity > OrderedQuantity)
+            throw new InvalidOperationException(
+                "Received quantity cannot exceed the ordered quantity.");
+
+        ReceivedQuantity += quantity;
     }
 }

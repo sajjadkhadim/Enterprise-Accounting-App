@@ -8922,6 +8922,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("posted_by_user_id");
 
+                    b.Property<Guid?>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
                     b.Property<DateTime>("ReceiptDateUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("receipt_date_utc");
@@ -8962,6 +8966,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "JournalEntryId")
                         .HasDatabaseName("ix_goods_receipts_tenant_id_journal_entry_id");
 
+                    b.HasIndex("TenantId", "CompanyId", "PurchaseOrderId")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_purchase_order_id");
+
                     b.HasIndex("TenantId", "CompanyId", "ReceiptNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_receipt_number");
@@ -8996,6 +9003,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(20,6)")
                         .HasColumnName("line_total");
 
+                    b.Property<Guid?>("PurchaseOrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_line_id");
+
                     b.Property<decimal>("ReceivedQuantity")
                         .HasPrecision(20, 6)
                         .HasColumnType("numeric(20,6)")
@@ -9026,6 +9037,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CompanyId", "GoodsReceiptId")
                         .HasDatabaseName("ix_goods_receipt_lines_tenant_id_company_id_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "PurchaseOrderLineId")
+                        .HasDatabaseName("ix_goods_receipt_lines_tenant_id_company_id_purchase_order_lin");
 
                     b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId")
                         .HasDatabaseName("ix_goods_receipt_lines_tenant_id_company_id_inventory_item_id_");
@@ -10125,6 +10139,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expected_delivery_date_utc");
 
+                    b.Property<Guid?>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
                     b.Property<string>("ItemCode")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
@@ -10153,6 +10171,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("PurchaseOrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("purchase_order_id");
+
+                    b.Property<decimal>("ReceivedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("received_quantity");
 
                     b.Property<decimal>("TaxPercentage")
                         .HasPrecision(9, 4)

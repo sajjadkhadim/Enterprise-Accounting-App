@@ -5,9 +5,11 @@ namespace Accounting.Purchasing.Application.PurchaseOrders.DTOs;
 public sealed record PurchaseOrderLineResponse(
     Guid Id,
     int LineNumber,
+    Guid? InventoryItemId,
     string ItemDescription,
     string? ItemCode,
     decimal OrderedQuantity,
+    decimal ReceivedQuantity,
     string UnitOfMeasure,
     decimal UnitPrice,
     decimal DiscountPercentage,
@@ -76,9 +78,11 @@ public sealed record PurchaseOrderResponse(
             entity.Lines.Select(line => new PurchaseOrderLineResponse(
                 line.Id,
                 line.LineNumber,
+                line.InventoryItemId,
                 line.ItemDescription,
                 line.ItemCode,
                 line.OrderedQuantity,
+                line.ReceivedQuantity,
                 line.UnitOfMeasure,
                 line.UnitPrice,
                 line.DiscountPercentage,

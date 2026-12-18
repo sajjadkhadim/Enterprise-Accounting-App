@@ -24,4 +24,5 @@ public sealed record CreatePurchaseOrderLineRequest(
     decimal TaxPercentage = 0,
     string? ItemCode = null,
     DateTime? ExpectedDeliveryDateUtc = null,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? InventoryItemId = null);

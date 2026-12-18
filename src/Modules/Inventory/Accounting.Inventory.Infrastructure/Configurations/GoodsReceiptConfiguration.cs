@@ -48,6 +48,9 @@ public sealed class GoodsReceiptConfiguration
         builder.Property(x => x.JournalEntryId)
             .IsRequired(false);
 
+        builder.Property(x => x.PurchaseOrderId)
+            .IsRequired(false);
+
         builder.HasMany(x => x.Lines)
             .WithOne()
             .HasForeignKey(x => x.GoodsReceiptId)
@@ -75,6 +78,13 @@ public sealed class GoodsReceiptConfiguration
         {
             x.TenantId,
             x.JournalEntryId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.PurchaseOrderId
         });
     }
 }

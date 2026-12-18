@@ -20,6 +20,9 @@ public sealed class GoodsReceiptLineConfiguration
         builder.Property(x => x.GoodsReceiptId)
             .IsRequired();
 
+        builder.Property(x => x.PurchaseOrderLineId)
+            .IsRequired(false);
+
         builder.Property(x => x.InventoryItemId)
             .IsRequired();
 
@@ -45,6 +48,13 @@ public sealed class GoodsReceiptLineConfiguration
             x.TenantId,
             x.CompanyId,
             x.GoodsReceiptId
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.PurchaseOrderLineId
         });
 
         builder.HasIndex(x => new

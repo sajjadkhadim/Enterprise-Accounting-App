@@ -7,6 +7,7 @@ public sealed class GoodsReceiptLine : TenantEntity
 {
     public Guid CompanyId { get; private set; }
     public Guid GoodsReceiptId { get; private set; }
+    public Guid? PurchaseOrderLineId { get; private set; }
     public Guid InventoryItemId { get; private set; }
     public Guid WarehouseId { get; private set; }
     public Guid? WarehouseLocationId { get; private set; }
@@ -25,7 +26,8 @@ public sealed class GoodsReceiptLine : TenantEntity
         Guid warehouseId,
         decimal receivedQuantity,
         decimal unitCost,
-        Guid? warehouseLocationId = null)
+        Guid? warehouseLocationId = null,
+        Guid? purchaseOrderLineId = null)
         : base(tenantId)
     {
         if (companyId == Guid.Empty)
@@ -51,8 +53,14 @@ public sealed class GoodsReceiptLine : TenantEntity
             throw new ArgumentOutOfRangeException(
                 nameof(unitCost), "Unit cost cannot be negative.");
 
+        if (purchaseOrderLineId == Guid.Empty)
+            throw new ArgumentException(
+                "Purchase order line ID cannot be empty.",
+                nameof(purchaseOrderLineId));
+
         CompanyId = companyId;
         GoodsReceiptId = goodsReceiptId;
+        PurchaseOrderLineId = purchaseOrderLineId;
         InventoryItemId = inventoryItemId;
         WarehouseId = warehouseId;
         WarehouseLocationId = warehouseLocationId;

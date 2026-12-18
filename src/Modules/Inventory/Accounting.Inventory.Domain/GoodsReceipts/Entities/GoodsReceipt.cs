@@ -18,6 +18,7 @@ public sealed class GoodsReceipt : TenantEntity
     public DateTime? PostedAtUtc { get; private set; }
     public Guid? PostedByUserId { get; private set; }
     public Guid? JournalEntryId { get; private set; }
+    public Guid? PurchaseOrderId { get; private set; }
 
     public IReadOnlyCollection<GoodsReceiptLine> Lines => _lines.AsReadOnly();
 
@@ -107,5 +108,23 @@ public sealed class GoodsReceipt : TenantEntity
                 "A journal entry is already linked to this goods receipt.");
 
         JournalEntryId = journalEntryId;
+    }
+
+    public void LinkPurchaseOrder(Guid purchaseOrderId)
+    {
+        if (Status != "Draft")
+            throw new InvalidOperationException(
+                "Only draft receipts can be linked to a purchase order.");
+
+        if (purchaseOrderId == Guid.Empty)
+            throw new ArgumentException(
+                "Purchase order ID is required.",
+                nameof(purchaseOrderId));
+
+        if (PurchaseOrderId.HasValue)
+            throw new InvalidOperationException(
+                "A purchase order is already linked to this receipt.");
+
+        PurchaseOrderId = purchaseOrderId;
     }
 }
