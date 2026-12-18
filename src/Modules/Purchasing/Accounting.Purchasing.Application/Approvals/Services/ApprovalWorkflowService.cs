@@ -6,6 +6,7 @@ using Accounting.Purchasing.Domain.Approvals.Constants;
 using Accounting.Purchasing.Domain.Approvals.Entities;
 using Accounting.Purchasing.Domain.Approvals.Enums;
 using Accounting.Purchasing.Domain.Approvals.Interfaces;
+using Accounting.Purchasing.Domain.PurchaseOrders.Interfaces;
 using Accounting.Purchasing.Domain.Requisitions.Interfaces;
 
 namespace Accounting.Purchasing.Application.Approvals.Services;
@@ -14,15 +15,18 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
 {
     private readonly IApprovalWorkflowRepository _repository;
     private readonly IPurchaseRequisitionRepository _requisitionRepository;
+    private readonly IPurchaseOrderRepository _purchaseOrderRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public ApprovalWorkflowService(
         IApprovalWorkflowRepository repository,
         IPurchaseRequisitionRepository requisitionRepository,
+        IPurchaseOrderRepository purchaseOrderRepository,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
         _requisitionRepository = requisitionRepository;
+        _purchaseOrderRepository = purchaseOrderRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -167,6 +171,25 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
 
                         requisition.Approve(approverUserId);
                     }
+
+                    if (workflow.DocumentType == ApprovalDocumentTypes.PurchaseOrder)
+                    {
+                        var purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
+                            tenantId,
+                            companyId,
+                            workflow.DocumentId,
+                            ct);
+
+                        if (purchaseOrder is null)
+                            throw new InvalidOperationException(
+                                "The purchase order linked to this workflow was not found.");
+
+                        if (purchaseOrder.ApprovalWorkflowId != workflow.Id)
+                            throw new InvalidOperationException(
+                                "The purchase order is not linked to this approval workflow.");
+
+                        purchaseOrder.Approve(approverUserId);
+                    }
                 }
 
                 await _repository.SaveChangesAsync(ct);
@@ -218,6 +241,25 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
                     requisition.Reject();
                 }
 
+                if (workflow.DocumentType == ApprovalDocumentTypes.PurchaseOrder)
+                {
+                    var purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
+                        tenantId,
+                        companyId,
+                        workflow.DocumentId,
+                        ct);
+
+                    if (purchaseOrder is null)
+                        throw new InvalidOperationException(
+                            "The purchase order linked to this workflow was not found.");
+
+                    if (purchaseOrder.ApprovalWorkflowId != workflow.Id)
+                        throw new InvalidOperationException(
+                            "The purchase order is not linked to this approval workflow.");
+
+                    purchaseOrder.Reject();
+                }
+
                 await _repository.SaveChangesAsync(ct);
 
                 return Map(workflow);
@@ -260,6 +302,25 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
                     requisition.Cancel();
 
                     await _requisitionRepository.SaveChangesAsync(ct);
+                }
+                
+                if (workflow.DocumentType == ApprovalDocumentTypes.PurchaseOrder)
+                {
+                    var purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
+                        tenantId,
+                        companyId,
+                        workflow.DocumentId,
+                        ct);
+
+                    if (purchaseOrder is null)
+                        throw new InvalidOperationException(
+                            "The purchase order linked to this workflow was not found.");
+
+                    if (purchaseOrder.ApprovalWorkflowId != workflow.Id)
+                        throw new InvalidOperationException(
+                            "The purchase order is not linked to this approval workflow.");
+
+                    purchaseOrder.Cancel();
                 }
 
                 await _repository.SaveChangesAsync(ct);

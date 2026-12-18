@@ -1,0 +1,93 @@
+using Accounting.Purchasing.Domain.PurchaseOrders.Entities;
+
+namespace Accounting.Purchasing.Application.PurchaseOrders.DTOs;
+
+public sealed record PurchaseOrderLineResponse(
+    Guid Id,
+    int LineNumber,
+    string ItemDescription,
+    string? ItemCode,
+    decimal OrderedQuantity,
+    string UnitOfMeasure,
+    decimal UnitPrice,
+    decimal DiscountPercentage,
+    decimal TaxPercentage,
+    decimal Subtotal,
+    decimal DiscountAmount,
+    decimal TaxAmount,
+    decimal LineTotal,
+    DateTime? ExpectedDeliveryDateUtc,
+    string? Notes);
+
+public sealed record PurchaseOrderResponse(
+    Guid Id,
+    Guid CompanyId,
+    Guid SupplierId,
+    Guid? RequestForQuotationId,
+    Guid? SupplierQuotationId,
+    string PurchaseOrderNumber,
+    DateTime PurchaseOrderDateUtc,
+    DateTime? ExpectedDeliveryDateUtc,
+    string CurrencyCode,
+    string? PaymentTerms,
+    string? DeliveryTerms,
+    string? ShippingAddress,
+    string? Notes,
+    string Status,
+    Guid CreatedByUserId,
+    DateTime CreatedAtUtc,
+    DateTime? SubmittedAtUtc,
+    DateTime? ApprovedAtUtc,
+    Guid? ApprovedByUserId,
+    DateTime? SentToSupplierAtUtc,
+    decimal Subtotal,
+    decimal TotalDiscount,
+    decimal TotalTax,
+    decimal GrandTotal,
+    IReadOnlyList<PurchaseOrderLineResponse> Lines)
+{
+    public static PurchaseOrderResponse FromEntity(PurchaseOrder entity)
+    {
+        return new PurchaseOrderResponse(
+            entity.Id,
+            entity.CompanyId,
+            entity.SupplierId,
+            entity.RequestForQuotationId,
+            entity.SupplierQuotationId,
+            entity.PurchaseOrderNumber,
+            entity.PurchaseOrderDateUtc,
+            entity.ExpectedDeliveryDateUtc,
+            entity.CurrencyCode,
+            entity.PaymentTerms,
+            entity.DeliveryTerms,
+            entity.ShippingAddress,
+            entity.Notes,
+            entity.Status.ToString(),
+            entity.CreatedByUserId,
+            entity.CreatedAtUtc,
+            entity.SubmittedAtUtc,
+            entity.ApprovedAtUtc,
+            entity.ApprovedByUserId,
+            entity.SentToSupplierAtUtc,
+            entity.Subtotal,
+            entity.TotalDiscount,
+            entity.TotalTax,
+            entity.GrandTotal,
+            entity.Lines.Select(line => new PurchaseOrderLineResponse(
+                line.Id,
+                line.LineNumber,
+                line.ItemDescription,
+                line.ItemCode,
+                line.OrderedQuantity,
+                line.UnitOfMeasure,
+                line.UnitPrice,
+                line.DiscountPercentage,
+                line.TaxPercentage,
+                line.Subtotal,
+                line.DiscountAmount,
+                line.TaxAmount,
+                line.LineTotal,
+                line.ExpectedDeliveryDateUtc,
+                line.Notes)).ToList());
+    }
+}
