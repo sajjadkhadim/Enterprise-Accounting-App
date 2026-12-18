@@ -27,7 +27,9 @@ public static class DependencyInjection
         services.AddScoped<IRequestForQuotationRepository, RequestForQuotationRepository>();
         services.AddScoped<IRfqSupplierInvitationRepository, RfqSupplierInvitationRepository>();
         services.AddScoped<ISupplierQuotationRepository, SupplierQuotationRepository>();
+        services.AddScoped<ISupplierQuotationComparisonRepository, SupplierQuotationComparisonRepository>();
 
+        
         return services;
     }
 }

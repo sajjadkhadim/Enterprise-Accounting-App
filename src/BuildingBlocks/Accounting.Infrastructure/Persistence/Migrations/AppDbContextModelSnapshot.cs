@@ -10085,6 +10085,175 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.ToTable("supplier_quotations", (string)null);
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationComparison", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTime>("ComparisonDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("comparison_date_utc");
+
+                    b.Property<string>("ComparisonNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("comparison_number");
+
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid>("RequestForQuotationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("request_for_quotation_id");
+
+                    b.Property<Guid?>("SelectedQuotationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("selected_quotation_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_quotation_comparisons");
+
+                    b.HasIndex("TenantId", "CompanyId", "ComparisonNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_quotation_comparisons_tenant_id_company_id_compari");
+
+                    b.HasIndex("TenantId", "CompanyId", "RequestForQuotationId")
+                        .HasDatabaseName("ix_supplier_quotation_comparisons_tenant_id_company_id_request");
+
+                    b.ToTable("supplier_quotation_comparisons", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationComparisonLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<int?>("DeliveryLeadTimeDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("delivery_lead_time_days");
+
+                    b.Property<string>("DeliveryTerms")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("delivery_terms");
+
+                    b.Property<string>("EvaluationNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("evaluation_notes");
+
+                    b.Property<decimal>("GrandTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("grand_total");
+
+                    b.Property<bool>("IsRecommended")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_recommended");
+
+                    b.Property<string>("PaymentTerms")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("payment_terms");
+
+                    b.Property<string>("QuotationNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("quotation_number");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("subtotal");
+
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("supplier_name");
+
+                    b.Property<Guid?>("SupplierQuotationComparisonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_quotation_comparison_id");
+
+                    b.Property<Guid>("SupplierQuotationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_quotation_id");
+
+                    b.Property<decimal>("TotalDiscount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_discount");
+
+                    b.Property<decimal>("TotalTax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("total_tax");
+
+                    b.Property<DateTime?>("ValidUntilUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("valid_until_utc");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_quotation_comparison_lines");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("ix_supplier_quotation_comparison_lines_supplier_id");
+
+                    b.HasIndex("SupplierQuotationId")
+                        .HasDatabaseName("ix_supplier_quotation_comparison_lines_supplier_quotation_id");
+
+                    b.HasIndex("SupplierQuotationComparisonId", "SupplierQuotationId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_quotation_comparison_lines_supplier_quotation_comp");
+
+                    b.ToTable("supplier_quotation_comparison_lines", (string)null);
+                });
+
             modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationLine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -11429,6 +11598,15 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_approval_workflow_steps_approval_workflow_approval_workflow");
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationComparisonLine", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationComparison", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SupplierQuotationComparisonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_supplier_quotation_comparison_lines_supplier_quotation_comp");
+                });
+
             modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationLine", b =>
                 {
                     b.HasOne("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotation", null)
@@ -11541,6 +11719,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotation", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Quotations.Entities.SupplierQuotationComparison", b =>
                 {
                     b.Navigation("Lines");
                 });

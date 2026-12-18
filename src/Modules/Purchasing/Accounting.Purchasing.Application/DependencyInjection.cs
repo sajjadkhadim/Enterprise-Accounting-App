@@ -29,6 +29,9 @@ public static class DependencyInjection
 
         // Quotation
         services.AddScoped<ISupplierQuotationService, SupplierQuotationService>();
+        services.AddScoped<ISupplierQuotationComparisonService, SupplierQuotationComparisonService>();
+
+        
         return services;
     }
 }
