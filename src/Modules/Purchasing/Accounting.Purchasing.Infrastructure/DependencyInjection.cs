@@ -1,10 +1,12 @@
 ﻿
 using Accounting.Infrastructure.Persistence.Configurations;
 using Accounting.Purchasing.Domain.Approvals.Interfaces;
+using Accounting.Purchasing.Domain.Quotations.Interfaces;
 using Accounting.Purchasing.Domain.Requisitions.Interfaces;
 using Accounting.Purchasing.Domain.Rfqs.Interfaces;
 using Accounting.Purchasing.Infrastructure.Approvals.Repositories;
 using Accounting.Purchasing.Infrastructure.Configurations;
+using Accounting.Purchasing.Infrastructure.Quotations.Repositories;
 using Accounting.Purchasing.Infrastructure.Requisitions.Repositories;
 using Accounting.Purchasing.Infrastructure.Rfqs.Repositories;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +26,7 @@ public static class DependencyInjection
         services.AddScoped<IApprovalPolicyRepository, ApprovalPolicyRepository>();
         services.AddScoped<IRequestForQuotationRepository, RequestForQuotationRepository>();
         services.AddScoped<IRfqSupplierInvitationRepository, RfqSupplierInvitationRepository>();
+        services.AddScoped<ISupplierQuotationRepository, SupplierQuotationRepository>();
 
         return services;
     }

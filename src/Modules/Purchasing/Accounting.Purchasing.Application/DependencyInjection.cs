@@ -1,6 +1,8 @@
 ﻿
 using Accounting.Purchasing.Application.Approvals.Interfaces;
 using Accounting.Purchasing.Application.Approvals.Services;
+using Accounting.Purchasing.Application.Quotations.Interfaces;
+using Accounting.Purchasing.Application.Quotations.Services;
 using Accounting.Purchasing.Application.Requisitions.Interfaces;
 using Accounting.Purchasing.Application.Requisitions.Services;
 using Accounting.Purchasing.Application.Rfqs.Interfaces;
@@ -25,7 +27,8 @@ public static class DependencyInjection
         services.AddScoped<IRequestForQuotationService, RequestForQuotationService>();
         services.AddScoped<IRfqSupplierInvitationService, RfqSupplierInvitationService>();
 
-
+        // Quotation
+        services.AddScoped<ISupplierQuotationService, SupplierQuotationService>();
         return services;
     }
 }
