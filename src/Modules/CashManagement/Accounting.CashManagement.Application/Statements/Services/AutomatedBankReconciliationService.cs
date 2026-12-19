@@ -5,7 +5,6 @@ using Accounting.CashManagement.Domain.Statements.Entities;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
 using Accounting.CashManagement.Domain.Transactions.Enums;
-using Accounting.CashManagement.Domain.Transfers.Entities;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Statements.Services;
@@ -29,11 +28,10 @@ public sealed class AutomatedBankReconciliationService
         _companyContext = companyContext;
     }
 
-    public async Task<IReadOnlyList<AutomatedBankReconciliationCandidateResponse>>
-        ExecuteAsync(
-            Guid statementId,
-            AutomatedBankReconciliationRequest request,
-            CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<AutomatedBankReconciliationCandidateResponse>> ExecuteAsync(
+        Guid statementId,
+        AutomatedBankReconciliationRequest request,
+        CancellationToken cancellationToken = default)
     {
         if (statementId == Guid.Empty)
             throw new ArgumentException("Bank statement ID is required.");
@@ -95,6 +93,17 @@ public sealed class AutomatedBankReconciliationService
 
             var transfers =
                 await _statementRepository.GetBankTransferCandidatesAsync(
+                    tenantId,
+                    companyId,
+                    statement.AccountingBookId,
+                    statement.BankAccountId,
+                    line.CurrencyCode,
+                    startDate,
+                    endDate,
+                    cancellationToken);
+
+            var supplierPayments =
+                await _statementRepository.GetSupplierPaymentCandidatesAsync(
                     tenantId,
                     companyId,
                     statement.AccountingBookId,
@@ -194,6 +203,48 @@ public sealed class AutomatedBankReconciliationService
                     transfer.Amount,
                     transfer.CurrencyCode,
                     isIncoming ? "Debit" : "Credit",
+                    confidence.Score,
+                    confidence.Explanation));
+            }
+
+            // Supplier payments are outgoing bank transactions (credits).
+            foreach (var payment in supplierPayments)
+            {
+                if (line.Debit != 0m || line.Credit != payment.Amount)
+                    continue;
+
+                var alreadyDecided = await _auditRepository.HasDecisionAsync(
+                    line.Id,
+                    payment.Id,
+                    "SupplierPayment",
+                    tenantId,
+                    companyId,
+                    cancellationToken);
+
+                if (alreadyDecided)
+                    continue;
+
+                var paymentReference = payment.Id.ToString();
+
+                var confidence = CalculateConfidence(
+                    line.Reference,
+                    line.Description,
+                    paymentReference,
+                    paymentReference,
+                    "Supplier payment",
+                    line.TransactionDate,
+                    payment.PaymentDate);
+
+                candidates.Add(new(
+                    payment.Id,
+                    "SupplierPayment",
+                    paymentReference,
+                    paymentReference,
+                    "Supplier payment",
+                    payment.PaymentDate,
+                    payment.Amount,
+                    payment.CurrencyCode,
+                    "Credit",
                     confidence.Score,
                     confidence.Explanation));
             }

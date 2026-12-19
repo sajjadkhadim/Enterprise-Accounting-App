@@ -1,8 +1,11 @@
 
+using Accounting.AccountsPayable.Domain.Payments.Entities;
+using Accounting.AccountsPayable.Domain.Payments.Enums;
 using Accounting.CashManagement.Domain.BankAccounts.Entities;
 using Accounting.CashManagement.Domain.Statements.Entities;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.CashManagement.Domain.Transactions.Entities;
 using Accounting.CashManagement.Domain.Transactions.Enums;
 using Accounting.CashManagement.Domain.Transfers.Entities;
@@ -59,6 +62,97 @@ public sealed class BankStatementRepository : IBankStatementRepository
             .ToListAsync(cancellationToken);
 
         return statements.FirstOrDefault();
+    }
+
+    public async Task<SupplierPaymentMatchData?> GetSupplierPaymentForMatchingAsync(
+        Guid paymentId,
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default)
+    {
+        var bankAccount = await _context.Set<BankAccount>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == bankAccountId &&
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId,
+                cancellationToken);
+
+        if (bankAccount is null)
+            return null;
+
+        var payment = await _context.Set<SupplierPayment>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Include(x => x.Allocations)
+            .FirstOrDefaultAsync(x =>
+                x.Id == paymentId &&
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.BankAccountId == bankAccount.GeneralLedgerAccountId &&
+                x.CurrencyCode == bankAccount.CurrencyCode &&
+                x.Status == SupplierPaymentStatus.Posted,
+                cancellationToken);
+
+        if (payment is null)
+            return null;
+
+        return new SupplierPaymentMatchData(
+            payment.Id,
+            payment.TotalAmount,
+            payment.CurrencyCode,
+            payment.PaymentDate);
+    }
+
+    public async Task<IReadOnlyList<SupplierPaymentMatchData>> GetSupplierPaymentCandidatesAsync(
+            Guid tenantId,
+            Guid companyId,
+            Guid accountingBookId,
+            Guid bankAccountId,
+            string currencyCode,
+            DateOnly startDate,
+            DateOnly endDate,
+            CancellationToken cancellationToken = default)
+    {
+        var bankAccount = await _context.Set<BankAccount>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.Id == bankAccountId &&
+                x.TenantId == tenantId &&
+                x.CompanyId == companyId &&
+                x.AccountingBookId == accountingBookId &&
+                x.CurrencyCode == currencyCode,
+                cancellationToken);
+
+        if (bankAccount is null)
+            return Array.Empty<SupplierPaymentMatchData>();
+
+        return await _context.Set<SupplierPayment>()
+            .IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(payment =>
+                payment.TenantId == tenantId &&
+                payment.CompanyId == companyId &&
+                payment.AccountingBookId == accountingBookId &&
+                payment.BankAccountId == bankAccount.GeneralLedgerAccountId &&
+                payment.CurrencyCode == currencyCode &&
+                payment.Status == SupplierPaymentStatus.Posted &&
+                payment.PaymentDate >= startDate &&
+                payment.PaymentDate <= endDate)
+            .OrderBy(payment => payment.PaymentDate)
+            .ThenBy(payment => payment.PaymentNumber)
+            .Select(payment => new SupplierPaymentMatchData(
+                payment.Id,
+                payment.Allocations.Sum(allocation => allocation.Amount),
+                payment.CurrencyCode,
+                payment.PaymentDate))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> ExistsByNumberAsync(

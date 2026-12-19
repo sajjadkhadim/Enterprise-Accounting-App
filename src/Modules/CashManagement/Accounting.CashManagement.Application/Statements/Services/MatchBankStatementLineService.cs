@@ -41,11 +41,15 @@ public sealed class MatchBankStatementLineService
 
         ArgumentNullException.ThrowIfNull(request);
 
-        if (request.CashTransactionId.HasValue ==
-            request.BankTransferId.HasValue)
+        var suppliedMatchCount =
+            (request.CashTransactionId.HasValue ? 1 : 0) +
+            (request.BankTransferId.HasValue ? 1 : 0) +
+            (request.SupplierPaymentId.HasValue ? 1 : 0);
+
+        if (suppliedMatchCount != 1)
         {
             throw new ArgumentException(
-                "Provide exactly one cash transaction ID or bank transfer ID.");
+                "Provide exactly one cash transaction ID, bank transfer ID, or supplier payment ID.");
         }
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
@@ -112,6 +116,33 @@ public sealed class MatchBankStatementLineService
 
                 line.MarkAsMatched(transaction.Id);
             }
+            else if (request.SupplierPaymentId.HasValue)
+            {
+                var payment =
+                    await _statementRepository.GetSupplierPaymentForMatchingAsync(
+                        request.SupplierPaymentId.Value,
+                        tenantId,
+                        companyId,
+                        statement.AccountingBookId,
+                        statement.BankAccountId,
+                        ct);
+
+                if (payment is null)
+                    throw new InvalidOperationException(
+                        "A posted supplier payment for this bank account was not found.");
+
+                ValidateLine(
+                    line.Debit,
+                    line.Credit,
+                    line.CurrencyCode,
+                    line.TransactionDate,
+                    0m,
+                    payment.Amount,
+                    payment.CurrencyCode,
+                    payment.PaymentDate);
+
+                line.MarkAsMatchedSupplierPayment(payment.Id);
+            }
             else
             {
                 var transfer =
@@ -154,7 +185,8 @@ public sealed class MatchBankStatementLineService
                 line.LineNumber,
                 line.Status,
                 line.CashTransactionId,
-                line.BankTransferId);
+                line.BankTransferId,
+                line.SupplierPaymentId);
         }, cancellationToken);
     }
 

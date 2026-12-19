@@ -2165,6 +2165,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("status");
 
+                    b.Property<Guid?>("SupplierPaymentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_payment_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -2190,6 +2194,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_bank_statement_lines_tenant_id_cash_transaction_id")
                         .HasFilter("cash_transaction_id IS NOT NULL");
+
+                    b.HasIndex("TenantId", "SupplierPaymentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_bank_statement_lines_tenant_id_supplier_payment_id")
+                        .HasFilter("supplier_payment_id IS NOT NULL");
 
                     b.HasIndex("TenantId", "BankStatementId", "LineNumber")
                         .IsUnique()

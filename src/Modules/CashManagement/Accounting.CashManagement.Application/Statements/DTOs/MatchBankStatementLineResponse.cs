@@ -8,4 +8,5 @@ public sealed record MatchBankStatementLineResponse(
     int LineNumber,
     BankStatementLineStatus Status,
     Guid? CashTransactionId,
-    Guid? BankTransferId);
+    Guid? BankTransferId,
+    Guid? SupplierPaymentId);

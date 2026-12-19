@@ -22,6 +22,7 @@ public sealed class BankStatementLine : TenantEntity
 
     public Guid? CashTransactionId { get; private set; }
     public Guid? BankTransferId { get; private set; }
+    public Guid? SupplierPaymentId { get; private set; }
 
     public string? IgnoreReason { get; private set; }
     public Guid? ResolvedByUserId { get; private set; }
@@ -122,6 +123,21 @@ public sealed class BankStatementLine : TenantEntity
             throw new InvalidOperationException("Only matched statement lines can be reconciled.");
 
         Status = BankStatementLineStatus.Reconciled;
+    }
+
+    public void MarkAsMatchedSupplierPayment(Guid supplierPaymentId)
+    {
+        if (supplierPaymentId == Guid.Empty)
+            throw new ArgumentException(
+                "Supplier payment ID is required.",
+                nameof(supplierPaymentId));
+
+        if (Status != BankStatementLineStatus.Unmatched)
+            throw new InvalidOperationException(
+                "Only unmatched statement lines can be matched.");
+
+        SupplierPaymentId = supplierPaymentId;
+        Status = BankStatementLineStatus.Matched;
     }
 
     public void Ignore(string reason, Guid userId)

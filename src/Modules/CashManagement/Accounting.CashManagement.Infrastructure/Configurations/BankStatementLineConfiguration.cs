@@ -81,6 +81,9 @@ public sealed class BankStatementLineConfiguration
         builder.Property(x => x.BankTransferId)
             .HasColumnName("bank_transfer_id");
 
+        builder.Property(x => x.SupplierPaymentId)
+            .HasColumnName("supplier_payment_id");
+
         builder.HasOne<BankStatement>()
             .WithMany(x => x.Lines)
             .HasForeignKey(x => new { x.TenantId, x.BankStatementId })
@@ -114,6 +117,14 @@ public sealed class BankStatementLineConfiguration
         })
         .IsUnique()
         .HasFilter("cash_transaction_id IS NOT NULL");
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.SupplierPaymentId
+        })
+        .IsUnique()
+        .HasFilter("supplier_payment_id IS NOT NULL");
 
         builder.HasIndex(x => new
         {

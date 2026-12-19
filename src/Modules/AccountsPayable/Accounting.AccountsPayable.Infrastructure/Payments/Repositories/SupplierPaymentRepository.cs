@@ -135,6 +135,7 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
                 {
                     line.Quantity,
                     line.UnitPrice,
+                    line.DiscountPercentage,
                     line.TaxRate
                 }).ToList()
             })
@@ -148,10 +149,15 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
             var subtotal = decimal.Round(
                 line.Quantity * line.UnitPrice, 2);
 
-            var tax = decimal.Round(
-                subtotal * line.TaxRate / 100m, 2);
+            var discount = decimal.Round(
+                subtotal * line.DiscountPercentage / 100m, 2);
 
-            return subtotal + tax;
+            var taxableAmount = subtotal - discount;
+
+            var tax = decimal.Round(
+                taxableAmount * line.TaxRate / 100m, 2);
+
+            return taxableAmount + tax;
         });
 
         var paidAmount = await _context.Set<SupplierPayment>()
@@ -180,7 +186,6 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
             billTotal - paidAmount - creditedAmount, 2);
     }
 
-
     public async Task<bool> BillIsValidForPaymentAsync(
         Guid billId,
         Guid tenantId,
@@ -198,7 +203,8 @@ public class SupplierPaymentRepository : ISupplierPaymentRepository
                 x.AccountingBookId == accountingBookId &&
                 x.SupplierId == supplierId &&
                 x.CurrencyCode == currencyCode &&
-                x.Status == BillStatus.Posted,
+                (x.Status == BillStatus.Posted ||
+                 x.Status == BillStatus.PartiallyPaid),
                 cancellationToken);
     }
 

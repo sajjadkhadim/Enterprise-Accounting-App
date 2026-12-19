@@ -60,8 +60,17 @@ public sealed class ConfirmAutomatedBankReconciliationService
             "BankTransfer",
             StringComparison.OrdinalIgnoreCase);
 
-        if (!isCashTransaction && !isBankTransfer)
+        var isSupplierPayment = string.Equals(
+            request.CandidateType,
+            "SupplierPayment",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (!isCashTransaction &&
+            !isBankTransfer &&
+            !isSupplierPayment)
+        {
             throw new ArgumentException("Unsupported candidate type.");
+        }
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             throw new InvalidOperationException(
@@ -102,7 +111,9 @@ public sealed class ConfirmAutomatedBankReconciliationService
 
             var candidateType = isCashTransaction
                 ? "CashTransaction"
-                : "BankTransfer";
+                : isBankTransfer
+                    ? "BankTransfer"
+                    : "SupplierPayment";
 
             var alreadyDecided = await _auditRepository.HasDecisionAsync(
                 line.Id,
@@ -171,7 +182,7 @@ public sealed class ConfirmAutomatedBankReconciliationService
 
                 line.MarkAsMatched(transaction.Id);
             }
-            else
+            else if (isBankTransfer)
             {
                 var transfer =
                     await _statementRepository.GetBankTransferForMatchingAsync(
@@ -217,6 +228,44 @@ public sealed class ConfirmAutomatedBankReconciliationService
 
                 line.MarkAsMatchedBankTransfer(transfer.Id);
             }
+            else
+            {
+                var payment =
+                    await _statementRepository.GetSupplierPaymentForMatchingAsync(
+                        request.CandidateId,
+                        tenantId,
+                        companyId,
+                        statement.AccountingBookId,
+                        statement.BankAccountId,
+                        ct);
+
+                if (payment is null)
+                    throw new InvalidOperationException(
+                        "A posted supplier payment for this bank account was not found.");
+
+                // Supplier payments are outgoing bank transactions.
+                expectedDebit = 0m;
+                expectedCredit = payment.Amount;
+
+                candidateId = payment.Id;
+                candidateNumber = payment.Id.ToString();
+                candidateReference = payment.Id.ToString();
+                candidateDescription = "Supplier payment";
+                candidateCurrency = payment.CurrencyCode;
+                candidateDate = payment.PaymentDate;
+
+                ValidateCandidate(
+                    line.Debit,
+                    line.Credit,
+                    line.CurrencyCode,
+                    line.TransactionDate,
+                    expectedDebit,
+                    expectedCredit,
+                    candidateCurrency,
+                    candidateDate);
+
+                line.MarkAsMatchedSupplierPayment(payment.Id);
+            }
 
             var confidenceScore = CalculateConfidence(
                 line.Reference,
@@ -250,7 +299,8 @@ public sealed class ConfirmAutomatedBankReconciliationService
                 line.LineNumber,
                 line.Status,
                 line.CashTransactionId,
-                line.BankTransferId);
+                line.BankTransferId,
+                line.SupplierPaymentId);
         }, cancellationToken);
     }
 

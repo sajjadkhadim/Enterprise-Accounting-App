@@ -1,5 +1,6 @@
 
 using Accounting.CashManagement.Domain.Statements.Entities;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.CashManagement.Domain.Transactions.Entities;
 using Accounting.CashManagement.Domain.Transfers.Entities;
 
@@ -17,6 +18,24 @@ public interface IBankStatementRepository
         Guid statementId,
         Guid tenantId,
         Guid companyId,
+        CancellationToken cancellationToken = default);
+
+    Task<SupplierPaymentMatchData?> GetSupplierPaymentForMatchingAsync(
+        Guid paymentId,
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<SupplierPaymentMatchData>> GetSupplierPaymentCandidatesAsync(
+        Guid tenantId,
+        Guid companyId,
+        Guid accountingBookId,
+        Guid bankAccountId,
+        string currencyCode,
+        DateOnly startDate,
+        DateOnly endDate,
         CancellationToken cancellationToken = default);
 
     Task<bool> ExistsByNumberAsync(
@@ -79,7 +98,7 @@ public interface IBankStatementRepository
         DateOnly startDate,
         DateOnly endDate,
         CancellationToken cancellationToken = default);
-        
+
     Task<IReadOnlyList<BankStatement>> GetForReconciliationReportAsync(
         Guid tenantId,
         Guid companyId,
