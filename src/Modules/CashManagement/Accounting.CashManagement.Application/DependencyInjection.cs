@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<BankAccountTransactionHistoryService>();
         services.AddScoped<BankAccountStatementSummaryService>();
         services.AddScoped<BankAccountReconciliationOverviewService>();
+
         // Cash Transaction
         services.AddScoped<CreateCashTransactionService>();
         services.AddScoped<CashTransactionInquiryService>();
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<ApproveCashTransactionService>();
         services.AddScoped<PostCashTransactionService>();
         services.AddScoped<VoidCashTransactionService>();
+
         // Bank Transfer
         services.AddScoped<CreateBankTransferService>();
         services.AddScoped<BankTransferInquiryService>();
@@ -40,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ApproveBankTransferService>();
         services.AddScoped<PostBankTransferService>();
         services.AddScoped<VoidBankTransferService>();
+
         // Bank Statement
         services.AddScoped<CreateBankStatementService>();
         services.AddScoped<BankStatementInquiryService>();
@@ -58,6 +61,7 @@ public static class DependencyInjection
         services.AddScoped<ConfirmAutomatedBankReconciliationService>();
         services.AddScoped<AutomatedBankReconciliationAuditHistoryService>();
         services.AddScoped<RejectAutomatedBankReconciliationService>();
+
         // Reconciliation
         services.AddScoped<ReconcileBankStatementService>();
         services.AddScoped<AssignBankStatementReviewerService>();
@@ -73,12 +77,16 @@ public static class DependencyInjection
         services.AddScoped<BankReconciliationMonthlyTrendService>();
         services.AddScoped<BankAccountMonthlyReconciliationTrendService>();
         services.AddScoped<BankReconciliationPerformanceDashboardService>();
+        services.AddScoped<ExportBankReconciliationReportPdfService>();
+        services.AddScoped<BankStatementExceptionAnalyticsService>();
+
         // Cash Flow
         services.AddScoped<CashFlowReportService>();
         services.AddScoped<MonthlyCashFlowReportService>();
         services.AddScoped<CashFlowComparisonReportService>();
         services.AddScoped<CashPositionReportService>();
         services.AddScoped<CashForecastReportService>();
+        
         // Forecasting
         services.AddScoped<CreateForecastAdjustmentService>();
         services.AddScoped<SubmitForecastAdjustmentService>();

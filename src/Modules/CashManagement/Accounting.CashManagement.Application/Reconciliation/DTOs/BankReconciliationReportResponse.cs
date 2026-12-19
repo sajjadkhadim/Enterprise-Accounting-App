@@ -15,6 +15,8 @@ public sealed record BankReconciliationReportResponse(
     decimal Difference,
     int TotalLines,
     int MatchedLines,
+    int SupplierPaymentMatchedLines,
+    int PotentialSupplierPaymentLines,
     int UnmatchedLines,
     int ReconciledLines,
     int IgnoredLines,

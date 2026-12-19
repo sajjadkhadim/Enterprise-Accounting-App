@@ -8,6 +8,8 @@ public sealed record BankReconciliationDashboardResponse(
     int CancelledStatements,
     int TotalLines,
     int MatchedLines,
+    int SupplierPaymentMatchedLines,
+    int PotentialSupplierPaymentLines,
     int UnmatchedLines,
     int ReconciledLines,
     int IgnoredLines,

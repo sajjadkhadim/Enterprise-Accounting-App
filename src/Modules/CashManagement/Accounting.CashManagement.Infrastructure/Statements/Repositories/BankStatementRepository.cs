@@ -375,10 +375,11 @@ public sealed class BankStatementRepository : IBankStatementRepository
             .AsNoTracking()
             .Where(line =>
                 line.TenantId == tenantId &&
-                line.Status == BankStatementLineStatus.Ignored &&
-                line.IgnoreReason != null &&
-                line.ResolvedByUserId != null &&
-                line.ResolvedAtUtc != null &&
+                (
+                    line.Status == BankStatementLineStatus.Ignored ||
+                    (line.Status == BankStatementLineStatus.Unmatched &&
+                    line.Credit > 0)
+                ) &&
                 _context.Set<BankStatement>()
                     .IgnoreQueryFilters()
                     .Any(statement =>

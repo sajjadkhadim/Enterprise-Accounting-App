@@ -7,6 +7,8 @@ public sealed record BankAccountReconciliationSummaryResponse(
     DateOnly? LastReconciledStatementDate,
     int TotalStatementLines,
     int MatchedLines,
+    int SupplierPaymentMatchedLines,
+    int PotentialSupplierPaymentLines,
     int UnmatchedLines,
     int IgnoredLines,
     decimal ReconciliationPercentage,

@@ -167,6 +167,9 @@ public sealed class BankStatementLine : TenantEntity
                 "Only ignored statement lines can be reinstated.");
 
         Status = BankStatementLineStatus.Unmatched;
+        IgnoreReason = null;
+        ResolvedByUserId = null;
+        ResolvedAtUtc = null;
     }
 
     private static string? NormalizeOptional(string? value)

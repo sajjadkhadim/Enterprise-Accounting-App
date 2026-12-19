@@ -2,6 +2,7 @@ using Accounting.CashManagement.Application.Reconciliation.DTOs;
 using Accounting.CashManagement.Domain.Reconciliation.Interfaces;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Reconciliation.Services;
@@ -38,7 +39,7 @@ public sealed class BankReconciliationReportService
                 "Accounting book ID is required.",
                 nameof(accountingBookId));
 
-        if (bankAccountId == Guid.Empty)
+        if (bankAccountId.HasValue && bankAccountId.Value == Guid.Empty)
             throw new ArgumentException(
                 "Bank account ID cannot be empty.",
                 nameof(bankAccountId));
@@ -80,8 +81,17 @@ public sealed class BankReconciliationReportService
                 companyId,
                 cancellationToken);
 
-        return statements.Select(statement =>
+        var candidateCache =
+            new Dictionary<
+                (Guid BankAccountId, string CurrencyCode, DateOnly StartDate, DateOnly EndDate),
+                IReadOnlyList<SupplierPaymentMatchData>>();
+
+        var results = new List<BankReconciliationReportResponse>();
+
+        foreach (var statement in statements)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var lines = statement.Lines;
 
             var totalDebit = lines.Sum(x => x.Debit);
@@ -99,6 +109,59 @@ public sealed class BankReconciliationReportService
                 x.Status == BankStatementLineStatus.Matched ||
                 x.Status == BankStatementLineStatus.Reconciled);
 
+            var supplierPaymentMatchedLines = lines.Count(x =>
+                x.SupplierPaymentId.HasValue &&
+                (x.Status == BankStatementLineStatus.Matched ||
+                 x.Status == BankStatementLineStatus.Reconciled));
+
+            var potentialSupplierPaymentLines = 0;
+
+            if (statement.Status != BankStatementStatus.Cancelled)
+            {
+                var unmatchedCreditLines = lines
+                    .Where(line =>
+                        line.Status == BankStatementLineStatus.Unmatched &&
+                        line.Credit > 0 &&
+                        !line.SupplierPaymentId.HasValue)
+                    .ToList();
+
+                foreach (var line in unmatchedCreditLines)
+                {
+                    var cacheKey = (
+                        statement.BankAccountId,
+                        line.CurrencyCode,
+                        statement.PeriodStartDate,
+                        statement.PeriodEndDate);
+
+                    if (!candidateCache.TryGetValue(
+                            cacheKey,
+                            out var candidates))
+                    {
+                        candidates =
+                            await _statementRepository
+                                .GetSupplierPaymentCandidatesAsync(
+                                    tenantId,
+                                    companyId,
+                                    accountingBookId,
+                                    statement.BankAccountId,
+                                    line.CurrencyCode,
+                                    statement.PeriodStartDate,
+                                    statement.PeriodEndDate,
+                                    cancellationToken);
+
+                        candidateCache[cacheKey] = candidates;
+                    }
+
+                    if (candidates.Any(payment =>
+                        payment.Amount == line.Credit &&
+                        payment.CurrencyCode == line.CurrencyCode &&
+                        payment.PaymentDate == line.TransactionDate))
+                    {
+                        potentialSupplierPaymentLines++;
+                    }
+                }
+            }
+
             var unmatchedLines = lines.Count(x =>
                 x.Status == BankStatementLineStatus.Unmatched);
 
@@ -115,7 +178,7 @@ public sealed class BankReconciliationReportService
                     ? reconciledAt
                     : null;
 
-            return new BankReconciliationReportResponse(
+            results.Add(new BankReconciliationReportResponse(
                 statement.Id,
                 statement.StatementNumber,
                 statement.BankAccountId,
@@ -130,10 +193,14 @@ public sealed class BankReconciliationReportService
                 difference,
                 lines.Count,
                 matchedLines,
+                supplierPaymentMatchedLines,
+                potentialSupplierPaymentLines,
                 unmatchedLines,
                 reconciledLines,
                 ignoredLines,
-                reconciledAtUtc);
-        }).ToList();
+                reconciledAtUtc));
+        }
+
+        return results;
     }
 }

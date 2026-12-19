@@ -10,6 +10,17 @@ public sealed record BankStatementExceptionResponse(
     decimal Debit,
     decimal Credit,
     string CurrencyCode,
-    string IgnoreReason,
-    Guid ResolvedByUserId,
-    DateTime ResolvedAtUtc);
+    string? IgnoreReason,
+    Guid? ResolvedByUserId,
+    DateTime? ResolvedAtUtc,
+    Guid? SupplierPaymentId)
+{
+    public string ExceptionType =>
+        SupplierPaymentId.HasValue
+            ? "SupplierPayment"
+            : IgnoreReason is not null
+                ? "Ignored"
+                : "UnmatchedCredit";
+
+    public bool PotentialSupplierPayment { get; init; }
+}

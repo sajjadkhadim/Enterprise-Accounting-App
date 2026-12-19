@@ -1,5 +1,6 @@
 using Accounting.CashManagement.Application.Statements.DTOs;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Statements.Services;
@@ -20,38 +21,58 @@ public sealed class BankStatementExceptionInquiryService
         _companyContext = companyContext;
     }
 
-    public async Task<IReadOnlyList<BankStatementExceptionResponse>> ExecuteAsync(
-        Guid accountingBookId,
-        Guid? bankAccountId = null,
-        DateOnly? periodStartDate = null,
-        DateOnly? periodEndDate = null,
-        CancellationToken cancellationToken = default)
+public async Task<IReadOnlyList<BankStatementExceptionResponse>> ExecuteAsync(
+    Guid accountingBookId,
+    Guid? bankAccountId = null,
+    DateOnly? periodStartDate = null,
+    DateOnly? periodEndDate = null,
+    CancellationToken cancellationToken = default)
+{
+    if (accountingBookId == Guid.Empty)
+        throw new ArgumentException("Accounting book ID is required.");
+
+    if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+        throw new InvalidOperationException(
+            "Tenant and company contexts are required.");
+
+    if (periodStartDate.HasValue &&
+        periodEndDate.HasValue &&
+        periodStartDate.Value > periodEndDate.Value)
     {
-        if (accountingBookId == Guid.Empty)
-            throw new ArgumentException("Accounting book ID is required.");
+        throw new ArgumentException(
+            "Period start date cannot be after period end date.");
+    }
 
-        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
-            throw new InvalidOperationException(
-                "Tenant and company contexts are required.");
+    var tenantId = _tenantContext.TenantId!.Value;
+    var companyId = _companyContext.CompanyId!.Value;
 
-        if (periodStartDate.HasValue &&
-            periodEndDate.HasValue &&
-            periodStartDate.Value > periodEndDate.Value)
-        {
-            throw new ArgumentException(
-                "Period start date cannot be after period end date.");
-        }
+    var lines = await _statementRepository.GetExceptionsAsync(
+        tenantId,
+        companyId,
+        accountingBookId,
+        bankAccountId,
+        periodStartDate,
+        periodEndDate,
+        cancellationToken);
 
-        var lines = await _statementRepository.GetExceptionsAsync(
-            _tenantContext.TenantId!.Value,
-            _companyContext.CompanyId!.Value,
-            accountingBookId,
-            bankAccountId,
-            periodStartDate,
-            periodEndDate,
-            cancellationToken);
+    var statements = await _statementRepository.SearchAsync(
+        tenantId,
+        companyId,
+        accountingBookId,
+        bankAccountId,
+        periodStartDate,
+        periodEndDate,
+        cancellationToken);
 
-        return lines.Select(line => new BankStatementExceptionResponse(
+    var statementLookup = statements.ToDictionary(x => x.Id);
+
+    var candidateCache = new Dictionary<Guid, IReadOnlyList<SupplierPaymentMatchData>>();
+
+    var results = new List<BankStatementExceptionResponse>();
+
+    foreach (var line in lines)
+    {
+        var response = new BankStatementExceptionResponse(
             line.Id,
             line.BankStatementId,
             line.LineNumber,
@@ -61,9 +82,50 @@ public sealed class BankStatementExceptionInquiryService
             line.Debit,
             line.Credit,
             line.CurrencyCode,
-            line.IgnoreReason!,
-            line.ResolvedByUserId!.Value,
-            line.ResolvedAtUtc!.Value
-        )).ToList();
+            line.IgnoreReason,
+            line.ResolvedByUserId,
+            line.ResolvedAtUtc,
+            line.SupplierPaymentId);
+
+        var potentialMatch = false;
+
+        if (line.Credit > 0 &&
+            !line.SupplierPaymentId.HasValue &&
+            line.Status == Domain.Statements.Enums.BankStatementLineStatus.Unmatched &&
+            statementLookup.TryGetValue(
+                line.BankStatementId,
+                out var statement))
+        {
+            if (!candidateCache.TryGetValue(
+                    statement.BankAccountId,
+                    out var candidates))
+            {
+                candidates =
+                    await _statementRepository.GetSupplierPaymentCandidatesAsync(
+                        tenantId,
+                        companyId,
+                        accountingBookId,
+                        statement.BankAccountId,
+                        line.CurrencyCode,
+                        statement.PeriodStartDate,
+                        statement.PeriodEndDate,
+                        cancellationToken);
+
+                candidateCache[statement.BankAccountId] = candidates;
+            }
+
+            potentialMatch = candidates.Any(payment =>
+                payment.Amount == line.Credit &&
+                payment.CurrencyCode == line.CurrencyCode &&
+                payment.PaymentDate == line.TransactionDate);
+        }
+
+        results.Add(response with
+        {
+            PotentialSupplierPayment = potentialMatch
+        });
     }
+
+    return results;
+}
 }

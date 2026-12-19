@@ -19,6 +19,7 @@ public sealed class CashManagementReportsController : ControllerBase
     private readonly CashPositionReportService _cashPositionReportService;
     private readonly CashForecastReportService _cashForecastReportService;
     private readonly BankReconciliationReportService _reconciliationReportService;
+    private readonly ExportBankReconciliationReportPdfService _reconciliationPdfService;
     private readonly BankAccountReconciliationSummaryService _bankAccountReconciliationSummaryService;
     private readonly BankReconciliationPeriodComparisonService _periodComparisonService;
     private readonly BankReconciliationMonthlyTrendService _monthlyTrendService;
@@ -34,6 +35,7 @@ public sealed class CashManagementReportsController : ControllerBase
         CashPositionReportService cashPositionReportService,
         CashForecastReportService cashForecastReportService,
         BankReconciliationReportService reconciliationReportService,
+        ExportBankReconciliationReportPdfService reconciliationPdfService,
         BankAccountReconciliationSummaryService bankAccountReconciliationSummaryService,
         BankReconciliationPeriodComparisonService periodComparisonService,
         BankReconciliationMonthlyTrendService monthlyTrendService,
@@ -48,6 +50,7 @@ public sealed class CashManagementReportsController : ControllerBase
         _cashPositionReportService = cashPositionReportService;
         _cashForecastReportService = cashForecastReportService;
         _reconciliationReportService = reconciliationReportService;
+        _reconciliationPdfService = reconciliationPdfService;
         _bankAccountReconciliationSummaryService = bankAccountReconciliationSummaryService;
         _periodComparisonService = periodComparisonService;
         _monthlyTrendService = monthlyTrendService;
@@ -180,6 +183,30 @@ public sealed class CashManagementReportsController : ControllerBase
             periodEndDate, cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpGet("reconciliation-report/pdf")]
+    public async Task<IActionResult> ExportReconciliationReportPdf(
+        [FromQuery] Guid accountingBookId,
+        [FromQuery] Guid? bankAccountId,
+        [FromQuery] DateOnly? periodStartDate,
+        [FromQuery] DateOnly? periodEndDate,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var pdf = await _reconciliationPdfService.ExecuteAsync(
+            accountingBookId,
+            bankAccountId,
+            periodStartDate,
+            periodEndDate,
+            cancellationToken);
+
+        return File(
+            pdf,
+            "application/pdf",
+            $"Bank-Reconciliation-Report-{DateTime.UtcNow:yyyyMMddHHmmss}.pdf");
     }
 
     [HttpGet("bank-reconciliation-summary")]

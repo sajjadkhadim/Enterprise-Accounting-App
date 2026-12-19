@@ -16,4 +16,8 @@ public sealed record BankStatementExceptionDashboardResponse(
     Guid? ResolvedByUserId,
     DateTime? ResolvedAtUtc,
     int AgeInDays,
-    string AgingLevel);
+    string AgingLevel,
+    Guid? SupplierPaymentId,
+    string ExceptionType,
+    bool PotentialSupplierPayment,
+    decimal PotentialSupplierPaymentAmount);

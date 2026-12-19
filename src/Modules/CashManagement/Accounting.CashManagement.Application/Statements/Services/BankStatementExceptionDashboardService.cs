@@ -2,6 +2,7 @@
 using Accounting.CashManagement.Application.Statements.DTOs;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Statements.Services;
@@ -28,6 +29,7 @@ public sealed class BankStatementExceptionDashboardService
         _companyContext = companyContext;
     }
 
+
     public async Task<IReadOnlyList<BankStatementExceptionDashboardResponse>>
         ExecuteAsync(
             Guid accountingBookId,
@@ -39,6 +41,9 @@ public sealed class BankStatementExceptionDashboardService
     {
         if (accountingBookId == Guid.Empty)
             throw new ArgumentException("Accounting book ID is required.");
+
+        if (bankAccountId.HasValue && bankAccountId.Value == Guid.Empty)
+            throw new ArgumentException("Bank account ID cannot be empty.");
 
         if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
             throw new InvalidOperationException(
@@ -59,7 +64,8 @@ public sealed class BankStatementExceptionDashboardService
         var validStatuses = new[] { "Unmatched", "Ignored", "Reinstated" };
 
         if (normalizedStatus is not null &&
-            !validStatuses.Contains(normalizedStatus,
+            !validStatuses.Contains(
+                normalizedStatus,
                 StringComparer.OrdinalIgnoreCase))
         {
             throw new ArgumentException(
@@ -124,19 +130,32 @@ public sealed class BankStatementExceptionDashboardService
                 group => group.OrderByDescending(x => x.PerformedAtUtc)
                     .First());
 
+        var candidateCache =
+            new Dictionary<
+                (Guid BankAccountId, string CurrencyCode, DateOnly StartDate, DateOnly EndDate),
+                IReadOnlyList<SupplierPaymentMatchData>>();
+
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
-        var result = eligibleLines.Select(item =>
+        var results =
+            new List<BankStatementExceptionDashboardResponse>();
+
+        foreach (var item in eligibleLines)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             var line = item.Line;
 
-            var displayStatus = line.Status == BankStatementLineStatus.Ignored
-                ? "Ignored"
-                : latestActions.TryGetValue(line.Id, out var latest) &&
-                  string.Equals(latest.Action, "Reinstated",
-                      StringComparison.OrdinalIgnoreCase)
-                    ? "Reinstated"
-                    : "Unmatched";
+            var displayStatus =
+                line.Status == BankStatementLineStatus.Ignored
+                    ? "Ignored"
+                    : latestActions.TryGetValue(line.Id, out var latest) &&
+                      string.Equals(
+                          latest.Action,
+                          "Reinstated",
+                          StringComparison.OrdinalIgnoreCase)
+                        ? "Reinstated"
+                        : "Unmatched";
 
             var ageInDays = Math.Max(
                 0,
@@ -150,7 +169,55 @@ public sealed class BankStatementExceptionDashboardService
                         ? BankStatementExceptionAgingLevel.Warning
                         : BankStatementExceptionAgingLevel.Normal;
 
-            return new BankStatementExceptionDashboardResponse(
+            var potentialSupplierPayment = false;
+
+            if (line.Status == BankStatementLineStatus.Unmatched &&
+                line.Credit > 0 &&
+                !line.SupplierPaymentId.HasValue)
+            {
+                var cacheKey = (
+                    item.Statement.BankAccountId,
+                    line.CurrencyCode,
+                    item.Statement.PeriodStartDate,
+                    item.Statement.PeriodEndDate);
+
+                if (!candidateCache.TryGetValue(
+                        cacheKey,
+                        out var candidates))
+                {
+                    candidates =
+                        await _statementRepository
+                            .GetSupplierPaymentCandidatesAsync(
+                                tenantId,
+                                companyId,
+                                accountingBookId,
+                                item.Statement.BankAccountId,
+                                line.CurrencyCode,
+                                item.Statement.PeriodStartDate,
+                                item.Statement.PeriodEndDate,
+                                cancellationToken);
+
+                    candidateCache[cacheKey] = candidates;
+                }
+
+                potentialSupplierPayment = candidates.Any(payment =>
+                    payment.Amount == line.Credit &&
+                    payment.CurrencyCode == line.CurrencyCode &&
+                    payment.PaymentDate == line.TransactionDate);
+            }
+
+            var exceptionType = line.SupplierPaymentId.HasValue
+                ? "SupplierPayment"
+                : line.Status == BankStatementLineStatus.Ignored
+                    ? "Ignored"
+                    : line.Credit > 0
+                        ? "UnmatchedCredit"
+                        : "Unmatched";
+
+            var potentialSupplierPaymentAmount =
+                potentialSupplierPayment ? line.Credit : 0m;
+
+            results.Add(new BankStatementExceptionDashboardResponse(
                 item.Statement.Id,
                 item.Statement.StatementNumber,
                 line.Id,
@@ -166,8 +233,14 @@ public sealed class BankStatementExceptionDashboardService
                 line.ResolvedByUserId,
                 line.ResolvedAtUtc,
                 ageInDays,
-                agingLevel.ToString());
-        });
+                agingLevel.ToString(),
+                line.SupplierPaymentId,
+                exceptionType,
+                potentialSupplierPayment,
+                potentialSupplierPaymentAmount));
+        }
+
+        IEnumerable<BankStatementExceptionDashboardResponse> result = results;
 
         if (normalizedStatus is not null)
         {
@@ -183,4 +256,5 @@ public sealed class BankStatementExceptionDashboardService
             .ThenBy(x => x.TransactionDate)
             .ToList();
     }
+
 }

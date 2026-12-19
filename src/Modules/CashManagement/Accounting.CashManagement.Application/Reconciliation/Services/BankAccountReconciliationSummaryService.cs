@@ -2,6 +2,7 @@ using Accounting.CashManagement.Application.Reconciliation.DTOs;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Reconciliation.Services;
@@ -72,6 +73,11 @@ public sealed class BankAccountReconciliationSummaryService
 
         var results = new List<BankAccountReconciliationSummaryResponse>();
 
+        var candidateCache =
+            new Dictionary<
+                (Guid BankAccountId, string CurrencyCode, DateOnly StartDate, DateOnly EndDate),
+                IReadOnlyList<SupplierPaymentMatchData>>();
+
         foreach (var account in bankAccounts)
         {
             var accountStatements = activeStatements
@@ -85,6 +91,58 @@ public sealed class BankAccountReconciliationSummaryService
             var matchedLines = lines.Count(x =>
                 x.Status == BankStatementLineStatus.Matched ||
                 x.Status == BankStatementLineStatus.Reconciled);
+
+            var supplierPaymentMatchedLines = lines.Count(x =>
+                x.SupplierPaymentId.HasValue &&
+                (x.Status == BankStatementLineStatus.Matched ||
+                 x.Status == BankStatementLineStatus.Reconciled));
+
+            var potentialSupplierPaymentLines = 0;
+
+            foreach (var statement in accountStatements)
+            {
+                foreach (var line in statement.Lines)
+                {
+                    if (line.Status != BankStatementLineStatus.Unmatched ||
+                        line.Credit <= 0 ||
+                        line.SupplierPaymentId.HasValue)
+                    {
+                        continue;
+                    }
+
+                    var cacheKey = (
+                        account.Id,
+                        line.CurrencyCode,
+                        statement.PeriodStartDate,
+                        statement.PeriodEndDate);
+
+                    if (!candidateCache.TryGetValue(
+                            cacheKey,
+                            out var candidates))
+                    {
+                        candidates =
+                            await _statementRepository.GetSupplierPaymentCandidatesAsync(
+                                tenantId,
+                                companyId,
+                                accountingBookId,
+                                account.Id,
+                                line.CurrencyCode,
+                                statement.PeriodStartDate,
+                                statement.PeriodEndDate,
+                                cancellationToken);
+
+                        candidateCache[cacheKey] = candidates;
+                    }
+
+                    if (candidates.Any(payment =>
+                        payment.Amount == line.Credit &&
+                        payment.CurrencyCode == line.CurrencyCode &&
+                        payment.PaymentDate == line.TransactionDate))
+                    {
+                        potentialSupplierPaymentLines++;
+                    }
+                }
+            }
 
             var unmatchedLines = lines.Count(x =>
                 x.Status == BankStatementLineStatus.Unmatched);
@@ -112,6 +170,8 @@ public sealed class BankAccountReconciliationSummaryService
                 lastReconciledDate,
                 lines.Count,
                 matchedLines,
+                supplierPaymentMatchedLines,
+                potentialSupplierPaymentLines,
                 unmatchedLines,
                 ignoredLines,
                 percentage,

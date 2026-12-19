@@ -29,10 +29,12 @@ public sealed class BankStatementsController : ControllerBase
     private readonly AutomatedBankReconciliationAuditHistoryService _automatedAuditHistoryService;
     private readonly RejectAutomatedBankReconciliationService _rejectAutomatedReconciliationService;
     private readonly BankReconciliationAuditHistoryService _auditHistoryService;
-  
+
     private readonly BankReconciliationDashboardService _dashboardService;
     private readonly BankStatementExceptionDashboardService _exceptionDashboardService;
+    private readonly BankStatementExceptionAnalyticsService _exceptionAnalyticsService;
     private readonly BankStatementExceptionAgingSettingsService _agingSettingsService;
+
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
@@ -53,9 +55,9 @@ public sealed class BankStatementsController : ControllerBase
         AutomatedBankReconciliationAuditHistoryService automatedAuditHistoryService,
         RejectAutomatedBankReconciliationService rejectAutomatedReconciliationService,
         BankReconciliationAuditHistoryService auditHistoryService,
-   
         BankReconciliationDashboardService dashboardService,
         BankStatementExceptionDashboardService exceptionDashboardService,
+        BankStatementExceptionAnalyticsService exceptionAnalyticsService,
         BankStatementExceptionAgingSettingsService agingSettingsService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
@@ -76,9 +78,9 @@ public sealed class BankStatementsController : ControllerBase
         _automatedAuditHistoryService = automatedAuditHistoryService;
         _rejectAutomatedReconciliationService = rejectAutomatedReconciliationService;
         _auditHistoryService = auditHistoryService;
-
         _dashboardService = dashboardService;
         _exceptionDashboardService = exceptionDashboardService;
+        _exceptionAnalyticsService = exceptionAnalyticsService;
         _agingSettingsService = agingSettingsService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
@@ -414,6 +416,27 @@ public sealed class BankStatementsController : ControllerBase
             periodStartDate,
             periodEndDate,
             status,
+            cancellationToken);
+
+        return Ok(response);
+    }
+
+    [HttpGet("exception-analytics")]
+    public async Task<IActionResult> GetExceptionAnalytics(
+        [FromQuery] Guid accountingBookId,
+        [FromQuery] Guid? bankAccountId,
+        [FromQuery] DateOnly? periodStartDate,
+        [FromQuery] DateOnly? periodEndDate,
+        CancellationToken cancellationToken)
+    {
+        if (!_tenantContext.HasTenant || !_companyContext.HasCompany)
+            return Forbid();
+
+        var response = await _exceptionAnalyticsService.ExecuteAsync(
+            accountingBookId,
+            bankAccountId,
+            periodStartDate,
+            periodEndDate,
             cancellationToken);
 
         return Ok(response);

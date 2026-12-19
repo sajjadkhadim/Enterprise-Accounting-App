@@ -2,6 +2,7 @@ using Accounting.CashManagement.Application.Reconciliation.DTOs;
 using Accounting.CashManagement.Domain.BankAccounts.Interfaces;
 using Accounting.CashManagement.Domain.Statements.Enums;
 using Accounting.CashManagement.Domain.Statements.Interfaces;
+using Accounting.CashManagement.Domain.Statements.Models;
 using Accounting.Domain.Common.Interfaces;
 
 namespace Accounting.CashManagement.Application.Reconciliation.Services;
@@ -93,6 +94,12 @@ public sealed class BankReconciliationDashboardService
                 line.Status == BankStatementLineStatus.Matched ||
                 line.Status == BankStatementLineStatus.Reconciled));
 
+        var supplierPaymentMatchedLines = activeStatements.Sum(x =>
+            x.Lines.Count(line =>
+                line.SupplierPaymentId.HasValue &&
+                (line.Status == BankStatementLineStatus.Matched ||
+                 line.Status == BankStatementLineStatus.Reconciled)));
+
         var unmatchedLines = activeStatements.Sum(x =>
             x.Lines.Count(line =>
                 line.Status == BankStatementLineStatus.Unmatched));
@@ -160,52 +167,119 @@ public sealed class BankReconciliationDashboardService
             ? bankAccounts.Where(x => x.Id == bankAccountId.Value).ToList()
             : bankAccounts.ToList();
 
-        var bankAccountSummaries = selectedAccounts
-            .Select(account =>
+        var bankAccountSummaries =
+            new List<BankAccountReconciliationSummaryResponse>();
+
+        var totalPotentialSupplierPaymentLines = 0;
+
+        foreach (var account in selectedAccounts)
+        {
+            var accountStatements = activeStatements
+                .Where(x => x.BankAccountId == account.Id)
+                .ToList();
+
+            var lines = accountStatements
+                .SelectMany(x => x.Lines)
+                .ToList();
+
+            var accountMatchedLines = lines.Count(x =>
+                x.Status == BankStatementLineStatus.Matched ||
+                x.Status == BankStatementLineStatus.Reconciled);
+
+            var accountSupplierPaymentMatchedLines = lines.Count(x =>
+                x.SupplierPaymentId.HasValue &&
+                (x.Status == BankStatementLineStatus.Matched ||
+                 x.Status == BankStatementLineStatus.Reconciled));
+
+            var accountPotentialSupplierPaymentLines = 0;
+
+            var candidateCache =
+                new Dictionary<(string CurrencyCode, DateOnly StartDate, DateOnly EndDate),
+                    IReadOnlyList<SupplierPaymentMatchData>>();
+
+            foreach (var statement in accountStatements)
             {
-                var accountStatements = activeStatements
-                    .Where(x => x.BankAccountId == account.Id)
-                    .ToList();
+                foreach (var line in statement.Lines)
+                {
+                    if (line.Status != BankStatementLineStatus.Unmatched ||
+                        line.Credit <= 0 ||
+                        line.SupplierPaymentId.HasValue)
+                    {
+                        continue;
+                    }
 
-                var lines = accountStatements
-                    .SelectMany(x => x.Lines)
-                    .ToList();
+                    var cacheKey = (
+                        line.CurrencyCode,
+                        statement.PeriodStartDate,
+                        statement.PeriodEndDate);
 
-                var accountMatchedLines = lines.Count(x =>
-                    x.Status == BankStatementLineStatus.Matched ||
-                    x.Status == BankStatementLineStatus.Reconciled);
+                    if (!candidateCache.TryGetValue(
+                            cacheKey,
+                            out var candidates))
+                    {
+                        candidates =
+                            await _statementRepository
+                                .GetSupplierPaymentCandidatesAsync(
+                                    tenantId,
+                                    companyId,
+                                    accountingBookId,
+                                    account.Id,
+                                    line.CurrencyCode,
+                                    statement.PeriodStartDate,
+                                    statement.PeriodEndDate,
+                                    cancellationToken);
 
-                var accountUnmatchedLines = lines.Count(x =>
-                    x.Status == BankStatementLineStatus.Unmatched);
+                        candidateCache[cacheKey] = candidates;
+                    }
 
-                var accountIgnoredLines = lines.Count(x =>
-                    x.Status == BankStatementLineStatus.Ignored);
+                    if (candidates.Any(payment =>
+                        payment.Amount == line.Credit &&
+                        payment.CurrencyCode == line.CurrencyCode &&
+                        payment.PaymentDate == line.TransactionDate))
+                    {
+                        accountPotentialSupplierPaymentLines++;
+                    }
+                }
+            }
 
-                var eligibleLines = lines.Count - accountIgnoredLines;
+            totalPotentialSupplierPaymentLines += accountPotentialSupplierPaymentLines;
 
-                var percentage = eligibleLines == 0
-                    ? 0m
-                    : decimal.Round(
-                        accountMatchedLines * 100m / eligibleLines,
-                        2);
+            var accountUnmatchedLines = lines.Count(x =>
+                x.Status == BankStatementLineStatus.Unmatched);
 
-                var lastReconciledDate = accountStatements
-                    .Where(x => x.Status == BankStatementStatus.Reconciled)
-                    .Select(x => (DateOnly?)x.StatementDate)
-                    .Max();
+            var accountIgnoredLines = lines.Count(x =>
+                x.Status == BankStatementLineStatus.Ignored);
 
-                return new BankAccountReconciliationSummaryResponse(
+            var eligibleLines = lines.Count - accountIgnoredLines;
+
+            var percentage = eligibleLines == 0
+                ? 0m
+                : decimal.Round(
+                    accountMatchedLines * 100m / eligibleLines,
+                    2);
+
+            var lastReconciledDate = accountStatements
+                .Where(x => x.Status == BankStatementStatus.Reconciled)
+                .Select(x => (DateOnly?)x.StatementDate)
+                .Max();
+
+            bankAccountSummaries.Add(
+                new BankAccountReconciliationSummaryResponse(
                     account.Id,
                     account.AccountName,
                     account.CurrencyCode,
                     lastReconciledDate,
                     lines.Count,
                     accountMatchedLines,
+                    accountSupplierPaymentMatchedLines,
+                    accountPotentialSupplierPaymentLines,
                     accountUnmatchedLines,
                     accountIgnoredLines,
                     percentage,
-                    accountUnmatchedLines);
-            })
+                    accountUnmatchedLines));
+        }
+
+        var orderedBankAccountSummaries = bankAccountSummaries
             .OrderBy(x => x.AccountName)
             .ThenBy(x => x.CurrencyCode)
             .ToList();
@@ -218,12 +292,14 @@ public sealed class BankReconciliationDashboardService
             cancelledStatements,
             totalLines,
             matchedLines,
+            supplierPaymentMatchedLines,
+            totalPotentialSupplierPaymentLines,
             unmatchedLines,
             reconciledLines,
             ignoredLines,
             reconciliationCompletionPercentage,
             currencySummaries,
             unmatchedLines,
-            bankAccountSummaries);
+            orderedBankAccountSummaries);
     }
 }
