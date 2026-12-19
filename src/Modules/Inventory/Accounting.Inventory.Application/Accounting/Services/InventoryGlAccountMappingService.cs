@@ -61,6 +61,9 @@ public sealed class InventoryGlAccountMappingService
         await ValidateAccountAsync(request.OpeningBalanceClearingAccountId,
             AccountCategory.Equity, "Opening Balance Clearing");
 
+        await ValidateAccountAsync(request.PurchaseReturnClearingAccountId,
+            AccountCategory.CurrentLiability,"Purchase Return Clearing");
+
         var mapping = await _mappingRepository.GetByAccountingBookAsync(
             tenantId, companyId, request.AccountingBookId, cancellationToken);
 
@@ -75,7 +78,8 @@ public sealed class InventoryGlAccountMappingService
                 request.GoodsReceivedNotInvoicedAccountId,
                 request.InventoryAdjustmentGainAccountId,
                 request.InventoryAdjustmentLossAccountId,
-                request.OpeningBalanceClearingAccountId);
+                request.OpeningBalanceClearingAccountId,
+                request.PurchaseReturnClearingAccountId);
 
             await _mappingRepository.AddAsync(mapping, cancellationToken);
         }
@@ -87,7 +91,8 @@ public sealed class InventoryGlAccountMappingService
                 request.GoodsReceivedNotInvoicedAccountId,
                 request.InventoryAdjustmentGainAccountId,
                 request.InventoryAdjustmentLossAccountId,
-                request.OpeningBalanceClearingAccountId);
+                request.OpeningBalanceClearingAccountId,
+                request.PurchaseReturnClearingAccountId);
 
             if (!mapping.IsActive)
                 mapping.Activate();
@@ -159,6 +164,7 @@ public sealed class InventoryGlAccountMappingService
             InventoryAdjustmentGainAccountId = mapping.InventoryAdjustmentGainAccountId,
             InventoryAdjustmentLossAccountId = mapping.InventoryAdjustmentLossAccountId,
             OpeningBalanceClearingAccountId = mapping.OpeningBalanceClearingAccountId,
+            PurchaseReturnClearingAccountId = mapping.PurchaseReturnClearingAccountId,
             IsActive = mapping.IsActive,
             CreatedAtUtc = mapping.CreatedAtUtc,
             UpdatedAtUtc = mapping.UpdatedAtUtc

@@ -15,8 +15,7 @@ public class InventoryStockLedgerService : IInventoryStockLedgerService
         _repository = repository;
     }
 
-    public async Task<IReadOnlyList<InventoryStockLedgerEntryResponse>>
-        GetItemHistoryAsync(
+    public async Task<IReadOnlyList<InventoryStockLedgerEntryResponse>> GetItemHistoryAsync(
             Guid tenantId,
             Guid companyId,
             Guid inventoryItemId,
@@ -51,8 +50,7 @@ public class InventoryStockLedgerService : IInventoryStockLedgerService
         }).ToList();
     }
 
-    public async Task<IReadOnlyList<InventoryStockBalanceResponse>>
-        GetStockBalancesAsync(
+    public async Task<IReadOnlyList<InventoryStockBalanceResponse>> GetStockBalancesAsync(
             Guid tenantId,
             Guid companyId,
             Guid? warehouseId = null,

@@ -15,4 +15,6 @@ public sealed class SaveInventoryGlAccountMappingRequest
     public Guid InventoryAdjustmentLossAccountId { get; set; }
 
     public Guid OpeningBalanceClearingAccountId { get; set; }
+
+    public Guid PurchaseReturnClearingAccountId { get; set; }
 }

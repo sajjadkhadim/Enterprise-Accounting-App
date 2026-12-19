@@ -19,6 +19,7 @@ public sealed class InventoryGlAccountMapping : TenantEntity
     public Guid InventoryAdjustmentLossAccountId { get; private set; }
 
     public Guid OpeningBalanceClearingAccountId { get; private set; }
+    public Guid PurchaseReturnClearingAccountId { get; private set; }
 
     public bool IsActive { get; private set; }
 
@@ -39,7 +40,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
         Guid goodsReceivedNotInvoicedAccountId,
         Guid inventoryAdjustmentGainAccountId,
         Guid inventoryAdjustmentLossAccountId,
-        Guid openingBalanceClearingAccountId)
+        Guid openingBalanceClearingAccountId,
+        Guid purchaseReturnClearingAccountId)
         : base(tenantId)
     {
         ValidateRequiredIds(
@@ -50,7 +52,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
             goodsReceivedNotInvoicedAccountId,
             inventoryAdjustmentGainAccountId,
             inventoryAdjustmentLossAccountId,
-            openingBalanceClearingAccountId);
+            openingBalanceClearingAccountId,
+            purchaseReturnClearingAccountId);
 
         CompanyId = companyId;
         AccountingBookId = accountingBookId;
@@ -64,6 +67,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
             inventoryAdjustmentLossAccountId;
         OpeningBalanceClearingAccountId =
             openingBalanceClearingAccountId;
+        PurchaseReturnClearingAccountId = 
+            purchaseReturnClearingAccountId;    
 
         IsActive = true;
         CreatedAtUtc = DateTime.UtcNow;
@@ -75,7 +80,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
         Guid goodsReceivedNotInvoicedAccountId,
         Guid inventoryAdjustmentGainAccountId,
         Guid inventoryAdjustmentLossAccountId,
-        Guid openingBalanceClearingAccountId)
+        Guid openingBalanceClearingAccountId,
+        Guid purchaseReturnClearingAccountId)
     {
         ValidateRequiredIds(
             CompanyId,
@@ -85,7 +91,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
             goodsReceivedNotInvoicedAccountId,
             inventoryAdjustmentGainAccountId,
             inventoryAdjustmentLossAccountId,
-            openingBalanceClearingAccountId);
+            openingBalanceClearingAccountId,
+            purchaseReturnClearingAccountId);
 
         InventoryAssetAccountId = inventoryAssetAccountId;
         CostOfGoodsSoldAccountId = costOfGoodsSoldAccountId;
@@ -97,6 +104,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
             inventoryAdjustmentLossAccountId;
         OpeningBalanceClearingAccountId =
             openingBalanceClearingAccountId;
+        PurchaseReturnClearingAccountId = 
+            purchaseReturnClearingAccountId; 
 
         UpdatedAtUtc = DateTime.UtcNow;
     }
@@ -121,7 +130,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
         Guid goodsReceivedNotInvoicedAccountId,
         Guid inventoryAdjustmentGainAccountId,
         Guid inventoryAdjustmentLossAccountId,
-        Guid openingBalanceClearingAccountId)
+        Guid openingBalanceClearingAccountId,
+         Guid purchaseReturnClearingAccountId)
     {
         if (companyId == Guid.Empty ||
             accountingBookId == Guid.Empty ||
@@ -130,7 +140,8 @@ public sealed class InventoryGlAccountMapping : TenantEntity
             goodsReceivedNotInvoicedAccountId == Guid.Empty ||
             inventoryAdjustmentGainAccountId == Guid.Empty ||
             inventoryAdjustmentLossAccountId == Guid.Empty ||
-            openingBalanceClearingAccountId == Guid.Empty)
+            openingBalanceClearingAccountId == Guid.Empty ||
+            purchaseReturnClearingAccountId == Guid.Empty)
         {
             throw new ArgumentException(
                 "Company, accounting book, and all GL account IDs are required.");

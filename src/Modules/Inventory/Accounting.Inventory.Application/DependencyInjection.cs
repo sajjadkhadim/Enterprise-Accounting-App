@@ -10,6 +10,8 @@ using Accounting.Inventory.Application.Item.Interfaces;
 using Accounting.Inventory.Application.Item.Services;
 using Accounting.Inventory.Application.OpeningBalances.Interfaces;
 using Accounting.Inventory.Application.OpeningBalances.Services;
+using Accounting.Inventory.Application.PurchaseReturns.Interfaces;
+using Accounting.Inventory.Application.PurchaseReturns.Services;
 using Accounting.Inventory.Application.StockLedger.Interfaces;
 using Accounting.Inventory.Application.StockLedger.Services;
 using Accounting.Inventory.Application.StockTransfers.Interfaces;
@@ -43,7 +45,8 @@ public static class DependencyInjection
         services.AddScoped<IInventoryJournalService, InventoryJournalService>();
         services.AddScoped<IInventoryCostingPolicyService, InventoryCostingPolicyService>();
         services.AddScoped<IGoodsIssueCostingService, GoodsIssueCostingService>();
-
+        // Purchase Returns
+        services.AddScoped<IPurchaseReturnService, PurchaseReturnService>();
 
         return services;
 

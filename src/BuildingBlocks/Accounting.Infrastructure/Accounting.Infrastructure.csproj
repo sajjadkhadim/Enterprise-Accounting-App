@@ -3,7 +3,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Accounting.Application\Accounting.Application.csproj" />
     <ProjectReference Include="..\Accounting.Domain\Accounting.Domain.csproj" />
-    <ProjectReference Include="..\..\Modules\FixedAssets\Accounting.FixedAssets.Domain\Accounting.FixedAssets.Domain.csproj" />
   </ItemGroup>
 
 <ItemGroup>

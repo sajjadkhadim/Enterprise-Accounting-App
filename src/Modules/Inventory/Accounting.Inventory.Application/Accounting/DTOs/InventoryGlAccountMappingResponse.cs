@@ -20,6 +20,8 @@ public sealed class InventoryGlAccountMappingResponse
 
     public Guid OpeningBalanceClearingAccountId { get; set; }
 
+    public Guid PurchaseReturnClearingAccountId { get; set; }
+
     public bool IsActive { get; set; }
 
     public DateTime CreatedAtUtc { get; set; }

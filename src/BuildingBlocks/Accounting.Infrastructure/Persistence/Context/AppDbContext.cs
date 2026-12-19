@@ -5,7 +5,6 @@ using Accounting.Domain.Common.Interfaces;
 using Accounting.Domain.GeneralLedger.Entities;
 using Accounting.Domain.Organization.Entities;
 using Accounting.Domain.Tenancy.Entities;
-using Accounting.FixedAssets.Domain.Leases.Entities;
 using Accounting.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 

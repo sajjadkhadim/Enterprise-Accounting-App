@@ -38,6 +38,9 @@ public sealed class InventoryGlAccountMappingConfiguration
         builder.Property(x => x.OpeningBalanceClearingAccountId)
             .IsRequired();
 
+        builder.Property(x => x.PurchaseReturnClearingAccountId)
+            .IsRequired();
+
         builder.Property(x => x.IsActive)
             .IsRequired();
 

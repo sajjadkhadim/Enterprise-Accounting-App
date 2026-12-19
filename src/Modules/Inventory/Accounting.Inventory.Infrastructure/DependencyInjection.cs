@@ -6,6 +6,7 @@ using Accounting.Inventory.Domain.GoodsIssues.Interfaces;
 using Accounting.Inventory.Domain.GoodsReceipts.Interfaces;
 using Accounting.Inventory.Domain.Item.Interfaces;
 using Accounting.Inventory.Domain.OpeningBalances.Interfaces;
+using Accounting.Inventory.Domain.PurchaseReturns.Interfaces;
 using Accounting.Inventory.Domain.StockLedger.Interfaces;
 using Accounting.Inventory.Domain.StockTransfers.Interfaces;
 using Accounting.Inventory.Domain.Valuation.Interfaces;
@@ -17,6 +18,7 @@ using Accounting.Inventory.Infrastructure.GoodsIssues.Repositories;
 using Accounting.Inventory.Infrastructure.GoodsReceipts.Repositories;
 using Accounting.Inventory.Infrastructure.Item.Repositories;
 using Accounting.Inventory.Infrastructure.OpeningBalances.Repositories;
+using Accounting.Inventory.Infrastructure.PurchaseReturns.Repositories;
 using Accounting.Inventory.Infrastructure.StockLedger.Repositories;
 using Accounting.Inventory.Infrastructure.StockTransfers.Repositories;
 using Accounting.Inventory.Infrastructure.Valuation.Repositories;
@@ -46,7 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IInventoryGlAccountMappingRepository, InventoryGlAccountMappingRepository>();
         services.AddScoped<IInventoryAccountingBookRepository, InventoryAccountingBookRepository>();
         services.AddScoped<IInventoryCostingPolicyRepository, InventoryCostingPolicyRepository>();
-
+        services.AddScoped<IPurchaseReturnRepository, PurchaseReturnRepository>();
 
         return services;
     }

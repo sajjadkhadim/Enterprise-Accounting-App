@@ -21,6 +21,9 @@ public sealed class GoodsReceiptConfiguration
             .HasMaxLength(100)
             .IsRequired();
 
+        builder.Property(x => x.SupplierId)
+            .IsRequired();
+
         builder.Property(x => x.SupplierName)
             .HasMaxLength(200);
 
@@ -71,6 +74,14 @@ public sealed class GoodsReceiptConfiguration
             x.TenantId,
             x.CompanyId,
             x.WarehouseId,
+            x.ReceiptDateUtc
+        });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.SupplierId,
             x.ReceiptDateUtc
         });
 

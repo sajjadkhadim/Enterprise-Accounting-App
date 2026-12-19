@@ -8606,6 +8606,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("opening_balance_clearing_account_id");
 
+                    b.Property<Guid>("PurchaseReturnClearingAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_return_clearing_account_id");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid")
                         .HasColumnName("tenant_id");
@@ -8956,6 +8960,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("status");
 
+                    b.Property<Guid>("SupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_id");
+
                     b.Property<string>("SupplierName")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)")
@@ -8986,6 +8994,9 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                     b.HasIndex("TenantId", "CompanyId", "ReceiptNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_receipt_number");
+
+                    b.HasIndex("TenantId", "CompanyId", "SupplierId", "ReceiptDateUtc")
+                        .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_supplier_id_receipt_dat");
 
                     b.HasIndex("TenantId", "CompanyId", "WarehouseId", "ReceiptDateUtc")
                         .HasDatabaseName("ix_goods_receipts_tenant_id_company_id_warehouse_id_receipt_da");
@@ -9214,6 +9225,152 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_inventory_opening_balances_tenant_id_company_id_inventory_i");
 
                     b.ToTable("inventory_opening_balances", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.PurchaseReturns.Entities.PurchaseReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<Guid>("GoodsReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_id");
+
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
+                    b.Property<DateTime?>("PostedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("posted_at_utc");
+
+                    b.Property<Guid?>("PostedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("posted_by_user_id");
+
+                    b.Property<DateTime>("ReturnDateUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("return_date_utc");
+
+                    b.Property<string>("ReturnNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("return_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SupplierCreditNoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_credit_note_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_returns");
+
+                    b.HasIndex("TenantId", "JournalEntryId")
+                        .HasDatabaseName("ix_purchase_returns_tenant_id_journal_entry_id");
+
+                    b.HasIndex("TenantId", "SupplierCreditNoteId")
+                        .HasDatabaseName("ix_purchase_returns_tenant_id_supplier_credit_note_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "GoodsReceiptId")
+                        .HasDatabaseName("ix_purchase_returns_tenant_id_company_id_goods_receipt_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "ReturnNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_purchase_returns_tenant_id_company_id_return_number");
+
+                    b.HasIndex("TenantId", "CompanyId", "WarehouseId", "ReturnDateUtc")
+                        .HasDatabaseName("ix_purchase_returns_tenant_id_company_id_warehouse_id_return_d");
+
+                    b.ToTable("purchase_returns", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.PurchaseReturns.Entities.PurchaseReturnLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<Guid>("GoodsReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_line_id");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<Guid>("PurchaseReturnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_return_id");
+
+                    b.Property<decimal>("ReturnQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("return_quantity");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnitCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_cost");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.Property<Guid?>("WarehouseLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_location_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_purchase_return_lines");
+
+                    b.HasIndex("PurchaseReturnId")
+                        .HasDatabaseName("ix_purchase_return_lines_purchase_return_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "GoodsReceiptLineId")
+                        .HasDatabaseName("ix_purchase_return_lines_tenant_id_company_id_goods_receipt_li");
+
+                    b.HasIndex("TenantId", "CompanyId", "PurchaseReturnId")
+                        .HasDatabaseName("ix_purchase_return_lines_tenant_id_company_id_purchase_return_");
+
+                    b.HasIndex("TenantId", "CompanyId", "InventoryItemId", "WarehouseId")
+                        .HasDatabaseName("ix_purchase_return_lines_tenant_id_company_id_inventory_item_i");
+
+                    b.ToTable("purchase_return_lines", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.StockLedger.Entities.InventoryStockLedgerEntry", b =>
@@ -12167,6 +12324,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_goods_receipt_lines_goods_receipts_goods_receipt_id");
                 });
 
+            modelBuilder.Entity("Accounting.Inventory.Domain.PurchaseReturns.Entities.PurchaseReturnLine", b =>
+                {
+                    b.HasOne("Accounting.Inventory.Domain.PurchaseReturns.Entities.PurchaseReturn", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("PurchaseReturnId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_purchase_return_lines_purchase_returns_purchase_return_id");
+                });
+
             modelBuilder.Entity("Accounting.Inventory.Domain.StockTransfers.Entities.InventoryStockTransferLine", b =>
                 {
                     b.HasOne("Accounting.Inventory.Domain.StockTransfers.Entities.InventoryStockTransfer", null)
@@ -12327,6 +12494,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.Inventory.Domain.GoodsReceipts.Entities.GoodsReceipt", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Inventory.Domain.PurchaseReturns.Entities.PurchaseReturn", b =>
                 {
                     b.Navigation("Lines");
                 });

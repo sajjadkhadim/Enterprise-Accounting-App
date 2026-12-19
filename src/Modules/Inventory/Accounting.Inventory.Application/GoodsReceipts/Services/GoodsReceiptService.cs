@@ -1,4 +1,6 @@
 
+using Accounting.AccountsPayable.Domain.Suppliers.Enums;
+using Accounting.AccountsPayable.Domain.Suppliers.Repositories;
 using Accounting.Application.Abstractions;
 using Accounting.GeneralLedger.Domain.Journals.Enums;
 using Accounting.Inventory.Application.Accounting.Interfaces;
@@ -24,8 +26,10 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
     private readonly IWarehouseLocationRepository _locationRepository;
     private readonly IInventoryStockLedgerRepository _stockLedgerRepository;
     private readonly IPurchaseOrderRepository _purchaseOrderRepository;
+    private readonly ISupplierRepository _supplierRepository;
     private readonly IInventoryGlAccountMappingService _glMappingService;
     private readonly IInventoryJournalService _inventoryJournalService;
+
 
     private readonly IUnitOfWork _unitOfWork;
 
@@ -36,6 +40,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         IWarehouseLocationRepository locationRepository,
         IInventoryStockLedgerRepository stockLedgerRepository,
         IPurchaseOrderRepository purchaseOrderRepository,
+        ISupplierRepository supplierRepository,
         IInventoryGlAccountMappingService glMappingService,
         IInventoryJournalService inventoryJournalService,
         IUnitOfWork unitOfWork)
@@ -46,11 +51,11 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         _locationRepository = locationRepository;
         _stockLedgerRepository = stockLedgerRepository;
         _purchaseOrderRepository = purchaseOrderRepository;
+        _supplierRepository = supplierRepository;
         _glMappingService = glMappingService;
         _inventoryJournalService = inventoryJournalService;
         _unitOfWork = unitOfWork;
     }
-
 
     public async Task<GoodsReceiptResponse> CreateAsync(
         Guid tenantId,
@@ -86,6 +91,30 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         if (!warehouse.IsActive)
             throw new InvalidOperationException("Warehouse is inactive.");
 
+        if (request.SupplierId == Guid.Empty)
+            throw new InvalidOperationException("Supplier is required.");
+
+        var supplier = await _supplierRepository.GetByIdAsync(
+            request.SupplierId,
+            tenantId,
+            companyId,
+            cancellationToken);
+
+        if (supplier is null)
+            throw new InvalidOperationException("Supplier was not found.");
+
+        if (supplier.Status != SupplierStatus.Active)
+            throw new InvalidOperationException("Only active suppliers can be used for goods receipts.");
+
+        if (!string.Equals(
+                supplier.CurrencyCode,
+                request.CurrencyCode,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "Goods receipt currency must match the supplier currency.");
+        }
+
         // Validate the optional Purchase Order.
         PurchaseOrder? purchaseOrder = null;
 
@@ -99,6 +128,10 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
 
             if (purchaseOrder is null)
                 throw new KeyNotFoundException("Purchase order was not found.");
+
+            if (purchaseOrder.SupplierId != supplier.Id)
+                throw new InvalidOperationException(
+                    "Goods receipt supplier must match the purchase order supplier.");
 
             if (purchaseOrder.Status is not (
                 PurchaseOrderStatus.SentToSupplier or
@@ -162,6 +195,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
         var receipt = new GoodsReceipt(
             tenantId,
             companyId,
+            supplier.Id,
             request.ReceiptNumber,
             request.WarehouseId,
             request.ReceiptDateUtc,
@@ -422,6 +456,7 @@ public sealed class GoodsReceiptService : IGoodsReceiptService
             Id = receipt.Id,
             CompanyId = receipt.CompanyId,
             ReceiptNumber = receipt.ReceiptNumber,
+            SupplierId = receipt.SupplierId,
             SupplierName = receipt.SupplierName,
             SupplierReference = receipt.SupplierReference,
             WarehouseId = receipt.WarehouseId,

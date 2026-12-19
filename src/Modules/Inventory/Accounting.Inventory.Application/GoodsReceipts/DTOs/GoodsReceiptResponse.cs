@@ -7,6 +7,7 @@ public sealed class GoodsReceiptResponse
     public Guid Id { get; set; }
     public Guid CompanyId { get; set; }
     public string ReceiptNumber { get; set; } = string.Empty;
+    public Guid SupplierId { get; set; }
     public string? SupplierName { get; set; }
     public string? SupplierReference { get; set; }
     public Guid WarehouseId { get; set; }
