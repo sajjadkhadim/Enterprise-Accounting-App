@@ -80,7 +80,7 @@ public sealed class PostSupplierBillService
             cancellationToken);
     }
 
-    private async Task ExecuteWithinTransactionAsync(
+    public async Task<Guid> ExecuteWithinTransactionAsync(
         Guid billId,
         Guid tenantId,
         Guid companyId,
@@ -214,6 +214,8 @@ public sealed class PostSupplierBillService
         bill.MarkAsPosted();
 
         await _billRepository.SaveChangesAsync(cancellationToken);
+
+        return journal.Id;
     }
 
     private async Task<Account> GetAccountAsync(

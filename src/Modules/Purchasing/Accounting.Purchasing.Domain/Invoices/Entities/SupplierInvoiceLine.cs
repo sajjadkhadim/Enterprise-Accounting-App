@@ -9,6 +9,7 @@ public sealed class SupplierInvoiceLine
 
     public Guid? PurchaseOrderLineId { get; private set; }
     public Guid? InventoryItemId { get; private set; }
+    public Guid? AccountId { get; private set; }
 
     public string ItemDescription { get; private set; } = string.Empty;
     public string? ItemCode { get; private set; }
@@ -48,6 +49,7 @@ public sealed class SupplierInvoiceLine
         decimal taxPercentage = 0,
         Guid? purchaseOrderLineId = null,
         Guid? inventoryItemId = null,
+        Guid? accountId = null,
         string? itemCode = null)
     {
         if (lineNumber <= 0)
@@ -77,6 +79,9 @@ public sealed class SupplierInvoiceLine
         if (inventoryItemId == Guid.Empty)
             throw new ArgumentException("Inventory item ID cannot be empty.");
 
+        if (accountId == Guid.Empty)
+            throw new ArgumentException("Account ID cannot be empty.");
+
         Id = Guid.NewGuid();
         LineNumber = lineNumber;
 
@@ -94,5 +99,6 @@ public sealed class SupplierInvoiceLine
 
         PurchaseOrderLineId = purchaseOrderLineId;
         InventoryItemId = inventoryItemId;
+        AccountId = accountId;
     }
 }

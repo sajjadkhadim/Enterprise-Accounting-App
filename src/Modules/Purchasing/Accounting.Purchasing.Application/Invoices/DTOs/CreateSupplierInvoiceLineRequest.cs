@@ -10,4 +10,5 @@ public sealed record CreateSupplierInvoiceLineRequest(
     decimal TaxPercentage = 0,
     Guid? PurchaseOrderLineId = null,
     Guid? InventoryItemId = null,
+    Guid? AccountId = null,
     string? ItemCode = null);

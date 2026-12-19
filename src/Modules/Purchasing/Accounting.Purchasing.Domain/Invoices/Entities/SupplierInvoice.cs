@@ -9,6 +9,9 @@ public sealed class SupplierInvoice : TenantEntity
     private readonly List<SupplierInvoiceLine> _lines = [];
 
     public Guid CompanyId { get; private set; }
+    public Guid? AccountingBookId { get; private set; }
+    public Guid? SupplierBillId { get; private set; }
+    public Guid? JournalEntryId { get; private set; }
     public Guid SupplierId { get; private set; }
     public Guid? PurchaseOrderId { get; private set; }
 
@@ -27,6 +30,7 @@ public sealed class SupplierInvoice : TenantEntity
     public DateTime? SubmittedAtUtc { get; private set; }
     public DateTime? ApprovedAtUtc { get; private set; }
     public Guid? ApprovedByUserId { get; private set; }
+    public Guid? ApprovalWorkflowId { get; private set; }
     public DateTime? PostedAtUtc { get; private set; }
 
     public decimal Subtotal => _lines.Sum(x => x.Subtotal);
@@ -187,6 +191,18 @@ public sealed class SupplierInvoice : TenantEntity
             throw new InvalidOperationException(
                 "Only approved supplier invoices can be posted.");
 
+        if (!SupplierBillId.HasValue)
+            throw new InvalidOperationException(
+                "An accounts payable bill must be linked before posting.");
+
+        if (!JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry must be linked before posting.");
+
+        if (!AccountingBookId.HasValue)
+            throw new InvalidOperationException(
+                "An accounting book must be linked before posting.");
+
         PostedAtUtc = DateTime.UtcNow;
         Status = SupplierInvoiceStatus.Posted;
     }
@@ -201,6 +217,71 @@ public sealed class SupplierInvoice : TenantEntity
         }
 
         Status = SupplierInvoiceStatus.Cancelled;
+    }
+
+    public void LinkApprovalWorkflow(Guid approvalWorkflowId)
+    {
+        if (approvalWorkflowId == Guid.Empty)
+            throw new ArgumentException("Approval workflow ID is required.");
+
+        if (Status != SupplierInvoiceStatus.Matched &&
+            Status != SupplierInvoiceStatus.PartiallyMatched)
+            throw new InvalidOperationException(
+                "Only matched or partially matched invoices can be submitted for approval.");
+
+        if (ApprovalWorkflowId.HasValue)
+            throw new InvalidOperationException(
+                "An approval workflow is already linked to this invoice.");
+
+        ApprovalWorkflowId = approvalWorkflowId;
+    }
+
+    public void LinkAccountingBook(Guid accountingBookId)
+    {
+        if (accountingBookId == Guid.Empty)
+            throw new ArgumentException("Accounting book ID is required.");
+
+        if (Status != SupplierInvoiceStatus.Approved)
+            throw new InvalidOperationException(
+                "Only approved supplier invoices can be linked to an accounting book.");
+
+        if (AccountingBookId.HasValue)
+            throw new InvalidOperationException(
+                "An accounting book is already linked to this invoice.");
+
+        AccountingBookId = accountingBookId;
+    }
+
+    public void LinkSupplierBill(Guid supplierBillId)
+    {
+        if (supplierBillId == Guid.Empty)
+            throw new ArgumentException("Supplier bill ID is required.");
+
+        if (Status != SupplierInvoiceStatus.Approved)
+            throw new InvalidOperationException(
+                "Only approved supplier invoices can be linked to an accounts payable bill.");
+
+        if (SupplierBillId.HasValue)
+            throw new InvalidOperationException(
+                "An accounts payable bill is already linked to this invoice.");
+
+        SupplierBillId = supplierBillId;
+    }
+
+    public void LinkJournalEntry(Guid journalEntryId)
+    {
+        if (journalEntryId == Guid.Empty)
+            throw new ArgumentException("Journal entry ID is required.");
+
+        if (Status != SupplierInvoiceStatus.Approved)
+            throw new InvalidOperationException(
+                "Only approved supplier invoices can be linked to a journal entry.");
+
+        if (JournalEntryId.HasValue)
+            throw new InvalidOperationException(
+                "A journal entry is already linked to this invoice.");
+
+        JournalEntryId = journalEntryId;
     }
 
     private static string? NormalizeOptional(string? value)

@@ -8,9 +8,15 @@ public sealed class SupplierBillLine
     public decimal Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
     public decimal TaxRate { get; private set; }
+    public decimal DiscountPercentage { get; private set; }
 
-    public decimal Subtotal => decimal.Round(
-    Quantity * UnitPrice, 2);
+    public decimal GrossSubtotal => decimal.Round(
+        Quantity * UnitPrice, 2);
+
+    public decimal DiscountAmount => decimal.Round(
+        GrossSubtotal * DiscountPercentage / 100m, 2);
+
+    public decimal Subtotal => GrossSubtotal - DiscountAmount;
 
     public decimal TaxAmount => decimal.Round(
         Subtotal * TaxRate / 100m, 2);
@@ -24,7 +30,8 @@ public sealed class SupplierBillLine
         string description,
         decimal quantity,
         decimal unitPrice,
-        decimal taxRate = 0)
+        decimal taxRate = 0,
+        decimal discountPercentage = 0)
     {
         if (accountId == Guid.Empty)
             throw new ArgumentException("Account ID is required.");
@@ -46,11 +53,16 @@ public sealed class SupplierBillLine
         if (taxRate < 0 || taxRate > 100)
             throw new ArgumentOutOfRangeException(nameof(taxRate));
 
+        if (discountPercentage < 0 || discountPercentage > 100)
+            throw new ArgumentOutOfRangeException(
+                nameof(discountPercentage));
+
         Id = Guid.NewGuid();
         AccountId = accountId;
         Description = description.Trim();
         Quantity = decimal.Round(quantity, 4);
         UnitPrice = decimal.Round(unitPrice, 4);
         TaxRate = decimal.Round(taxRate, 4);
+        DiscountPercentage = decimal.Round(discountPercentage, 4);
     }
 }

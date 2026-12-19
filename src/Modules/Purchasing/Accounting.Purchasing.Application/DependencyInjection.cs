@@ -37,10 +37,12 @@ public static class DependencyInjection
 
         // Purchase Order
         services.AddScoped<IPurchaseOrderService, PurchaseOrderService>();
-        
+
         // Invoices
         services.AddScoped<ISupplierInvoiceService, SupplierInvoiceService>();
-        
+        services.AddScoped<ISupplierInvoiceMatchingService, SupplierInvoiceMatchingService>();
+        services.AddScoped<IPostSupplierInvoiceService, PostSupplierInvoiceService>();
+
         return services;
     }
 }

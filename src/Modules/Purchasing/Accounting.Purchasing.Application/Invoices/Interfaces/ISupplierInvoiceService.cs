@@ -23,7 +23,7 @@ public interface ISupplierInvoiceService
         string? invoiceNumber = null,
         CancellationToken cancellationToken = default);
 
-    Task SubmitAsync(
+    Task<SupplierInvoiceResponse> SubmitAsync(
         Guid tenantId,
         Guid companyId,
         Guid invoiceId,

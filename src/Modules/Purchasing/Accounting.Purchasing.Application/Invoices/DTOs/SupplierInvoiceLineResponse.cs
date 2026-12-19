@@ -5,6 +5,7 @@ public sealed record SupplierInvoiceLineResponse(
     int LineNumber,
     Guid? PurchaseOrderLineId,
     Guid? InventoryItemId,
+    Guid? AccountId,
     string ItemDescription,
     string? ItemCode,
     decimal InvoicedQuantity,

@@ -1,9 +1,14 @@
 
 using Accounting.AccountsPayable.Domain.Suppliers.Enums;
 using Accounting.AccountsPayable.Domain.Suppliers.Repositories;
+using Accounting.Application.Abstractions;
+using Accounting.Purchasing.Application.Approvals.DTOs;
+using Accounting.Purchasing.Application.Approvals.Interfaces;
 using Accounting.Purchasing.Application.Invoices.DTOs;
 using Accounting.Purchasing.Application.Invoices.Interfaces;
+using Accounting.Purchasing.Domain.Approvals.Constants;
 using Accounting.Purchasing.Domain.Invoices.Entities;
+using Accounting.Purchasing.Domain.Invoices.Enums;
 using Accounting.Purchasing.Domain.Invoices.Interfaces;
 using Accounting.Purchasing.Domain.PurchaseOrders.Enums;
 using Accounting.Purchasing.Domain.PurchaseOrders.Interfaces;
@@ -15,15 +20,24 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
     private readonly ISupplierInvoiceRepository _invoiceRepository;
     private readonly ISupplierRepository _supplierRepository;
     private readonly IPurchaseOrderRepository _purchaseOrderRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IApprovalPolicyService _approvalPolicyService;
+    private readonly IApprovalWorkflowService _approvalWorkflowService;
 
     public SupplierInvoiceService(
         ISupplierInvoiceRepository invoiceRepository,
         ISupplierRepository supplierRepository,
-        IPurchaseOrderRepository purchaseOrderRepository)
+        IPurchaseOrderRepository purchaseOrderRepository,
+        IUnitOfWork unitOfWork,
+        IApprovalPolicyService approvalPolicyService,
+        IApprovalWorkflowService approvalWorkflowService)
     {
         _invoiceRepository = invoiceRepository;
         _supplierRepository = supplierRepository;
         _purchaseOrderRepository = purchaseOrderRepository;
+        _unitOfWork = unitOfWork;
+        _approvalPolicyService = approvalPolicyService;
+        _approvalWorkflowService = approvalWorkflowService;
     }
 
     public async Task<SupplierInvoiceResponse> CreateAsync(
@@ -37,6 +51,14 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         if (request.Lines is null || request.Lines.Count == 0)
             throw new InvalidOperationException(
                 "A supplier invoice must contain at least one line.");
+
+        if (request.Lines.Any(x =>
+                !x.InventoryItemId.HasValue &&
+                !x.AccountId.HasValue))
+        {
+            throw new InvalidOperationException(
+                "Every non-inventory invoice line must specify an expense or asset account.");
+        }
 
         var supplier = await _supplierRepository.GetByIdAsync(
             request.SupplierId,
@@ -162,6 +184,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
                 lineRequest.TaxPercentage,
                 lineRequest.PurchaseOrderLineId,
                 lineRequest.InventoryItemId,
+                lineRequest.AccountId,
                 lineRequest.ItemCode);
 
             invoice.AddLine(line);
@@ -202,18 +225,72 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         return invoices.Select(Map).ToList();
     }
 
-    public async Task SubmitAsync(
+    public async Task<SupplierInvoiceResponse> SubmitAsync(
         Guid tenantId,
         Guid companyId,
         Guid invoiceId,
         CancellationToken cancellationToken = default)
     {
-        var invoice = await GetInvoiceAsync(
-            tenantId, companyId, invoiceId, cancellationToken);
+        return await _unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var invoice = await _invoiceRepository.GetByIdAsync(
+               tenantId,
+               companyId,
+               invoiceId,
+               ct);
 
-        invoice.Submit();
+                if (invoice is null)
+                    throw new KeyNotFoundException("Supplier invoice not found.");
 
-        await _invoiceRepository.SaveChangesAsync(cancellationToken);
+                if (invoice.Status != SupplierInvoiceStatus.Matched)
+                {
+                    throw new InvalidOperationException(
+                        "Only fully matched supplier invoices can be submitted for approval.");
+                }
+
+                if (invoice.ApprovalWorkflowId.HasValue)
+                {
+                    throw new InvalidOperationException(
+                        "An approval workflow is already linked to this invoice.");
+                }
+
+                var policy = await _approvalPolicyService.GetActiveByDocumentTypeAsync(
+                    tenantId,
+                    companyId,
+                    ApprovalDocumentTypes.SupplierInvoice,
+                    ct);
+
+                if (policy is null)
+                {
+                    throw new InvalidOperationException(
+                        "No active approval policy is configured for supplier invoices.");
+                }
+
+                var workflow = await _approvalWorkflowService.CreateAsync(
+                    tenantId,
+                    companyId,
+                    new CreateApprovalWorkflowRequest(
+                        ApprovalDocumentTypes.SupplierInvoice,
+                        invoice.Id,
+                        invoice.InvoiceNumber,
+                        invoice.GrandTotal,
+                        invoice.CurrencyCode,
+                        policy.Steps
+                            .OrderBy(step => step.StepNumber)
+                            .Select(step => new CreateApprovalStepRequest(
+                                step.StepNumber,
+                                step.AssignedApproverUserId))
+                            .ToList()),
+                    ct);
+
+                invoice.LinkApprovalWorkflow(workflow.Id);
+
+                await _invoiceRepository.SaveChangesAsync(ct);
+
+                return Map(invoice);
+            },
+            cancellationToken);
     }
 
     private async Task<SupplierInvoice> GetInvoiceAsync(
@@ -237,6 +314,9 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
         return new SupplierInvoiceResponse(
             invoice.Id,
             invoice.CompanyId,
+            invoice.AccountingBookId,
+            invoice.SupplierBillId,
+            invoice.JournalEntryId,
             invoice.SupplierId,
             invoice.PurchaseOrderId,
             invoice.InvoiceNumber,
@@ -261,6 +341,7 @@ public sealed class SupplierInvoiceService : ISupplierInvoiceService
                 line.LineNumber,
                 line.PurchaseOrderLineId,
                 line.InventoryItemId,
+                line.AccountId,
                 line.ItemDescription,
                 line.ItemCode,
                 line.InvoicedQuantity,

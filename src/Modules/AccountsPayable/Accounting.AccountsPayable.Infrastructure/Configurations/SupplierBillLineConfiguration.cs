@@ -42,6 +42,11 @@ public sealed class SupplierBillLineConfiguration
             .HasPrecision(7, 4)
             .IsRequired();
 
+        builder.Property(x => x.DiscountPercentage)
+            .HasPrecision(9, 4);
+
+        builder.Ignore(x => x.GrossSubtotal);
+        builder.Ignore(x => x.DiscountAmount);
         builder.Ignore(x => x.Subtotal);
         builder.Ignore(x => x.TaxAmount);
         builder.Ignore(x => x.Total);

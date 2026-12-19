@@ -105,7 +105,8 @@ public sealed class CreateSupplierBillService
                 line.Description,
                 line.Quantity,
                 line.UnitPrice,
-                line.TaxRate));
+                line.TaxRate,
+                line.DiscountPercentage));
         }
 
         await _billRepository.AddAsync(bill, cancellationToken);
@@ -120,4 +121,5 @@ public sealed record CreateBillLineData(
     string Description,
     decimal Quantity,
     decimal UnitPrice,
-    decimal TaxRate);
+    decimal TaxRate,
+    decimal DiscountPercentage = 0);

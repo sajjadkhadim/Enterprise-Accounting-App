@@ -3,6 +3,9 @@ namespace Accounting.Purchasing.Application.Invoices.DTOs;
 public sealed record SupplierInvoiceResponse(
     Guid Id,
     Guid CompanyId,
+    Guid? AccountingBookId,
+    Guid? SupplierBillId,
+    Guid? JournalEntryId,
     Guid SupplierId,
     Guid? PurchaseOrderId,
     string InvoiceNumber,

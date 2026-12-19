@@ -14,6 +14,8 @@ public sealed class SupplierInvoiceLineConfiguration
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.AccountId);
+
         builder.Property(x => x.ItemDescription)
             .HasMaxLength(300)
             .IsRequired();
@@ -47,5 +49,7 @@ public sealed class SupplierInvoiceLineConfiguration
         builder.HasIndex(x => x.PurchaseOrderLineId);
 
         builder.HasIndex(x => x.InventoryItemId);
+
+
     }
 }

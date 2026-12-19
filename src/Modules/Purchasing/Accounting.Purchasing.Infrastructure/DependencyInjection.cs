@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<ISupplierQuotationComparisonRepository, SupplierQuotationComparisonRepository>();
         services.AddScoped<IPurchaseOrderRepository, PurchaseOrderRepository>();
         services.AddScoped<ISupplierInvoiceRepository, SupplierInvoiceRepository>();
+        services.AddScoped<ISupplierInvoiceMatchingAuditRepository, SupplierInvoiceMatchingAuditRepository>();
 
         return services;
     }

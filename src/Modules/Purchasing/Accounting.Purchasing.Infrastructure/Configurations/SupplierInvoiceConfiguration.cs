@@ -14,6 +14,12 @@ public sealed class SupplierInvoiceConfiguration
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.AccountingBookId);
+
+        builder.Property(x => x.SupplierBillId);
+
+        builder.Property(x => x.JournalEntryId);
+
         builder.Property(x => x.InvoiceNumber)
             .HasMaxLength(100)
             .IsRequired();
@@ -51,6 +57,15 @@ public sealed class SupplierInvoiceConfiguration
             x.CompanyId,
             x.PurchaseOrderId
         });
+
+        builder.HasIndex(x => new
+        {
+            x.TenantId,
+            x.CompanyId,
+            x.ApprovalWorkflowId
+        })
+        .IsUnique()
+        .HasDatabaseName("ux_supplier_invoices_approval_workflow");
 
         builder.HasMany(x => x.Lines)
             .WithOne()

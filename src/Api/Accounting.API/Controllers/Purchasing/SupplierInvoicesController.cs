@@ -14,15 +14,21 @@ namespace Accounting.API.Controllers.Purchasing;
 public sealed class SupplierInvoicesController : ControllerBase
 {
     private readonly ISupplierInvoiceService _service;
+    private readonly ISupplierInvoiceMatchingService _matchingService;
+    private readonly IPostSupplierInvoiceService _postingService;
     private readonly ITenantContext _tenantContext;
     private readonly ICompanyContext _companyContext;
 
     public SupplierInvoicesController(
         ISupplierInvoiceService service,
+        ISupplierInvoiceMatchingService matchingService,
+        IPostSupplierInvoiceService postingService,
         ITenantContext tenantContext,
         ICompanyContext companyContext)
     {
         _service = service;
+        _matchingService = matchingService;
+        _postingService = postingService;
         _tenantContext = tenantContext;
         _companyContext = companyContext;
     }
@@ -101,6 +107,102 @@ public sealed class SupplierInvoicesController : ControllerBase
         catch (UnauthorizedAccessException)
         {
             return Unauthorized();
+        }
+    }
+
+    [HttpPost("{invoiceId:guid}/match")]
+    public async Task<IActionResult> Match(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId))
+            return BadRequest("Tenant or company context is missing.");
+
+        if (!TryGetUser(out var userId))
+            return Unauthorized("User identity is missing.");
+
+        try
+        {
+            var result = await _matchingService.MatchAsync(
+                tenantId,
+                companyId,
+                invoiceId,
+                userId,
+                cancellationToken);
+
+            return Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("{invoiceId:guid}/matching-history")]
+    public async Task<IActionResult> GetMatchingHistory(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId))
+            return BadRequest("Tenant or company context is missing.");
+
+        try
+        {
+            var history = await _matchingService.GetMatchingHistoryAsync(
+                tenantId,
+                companyId,
+                invoiceId,
+                cancellationToken);
+
+            return Ok(history);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{invoiceId:guid}/post")]
+    public async Task<IActionResult> Post(
+        Guid invoiceId,
+        [FromQuery] Guid accountingBookId,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetContext(out var tenantId, out var companyId))
+            return BadRequest("Tenant or company context is missing.");
+
+        if (!TryGetUser(out var userId))
+            return Unauthorized("User identity is missing.");
+
+        try
+        {
+            var journalEntryId = await _postingService.ExecuteAsync(
+                tenantId,
+                companyId,
+                invoiceId,
+                accountingBookId,
+                userId,
+                cancellationToken);
+
+            var invoice = await _service.GetByIdAsync(
+                tenantId,
+                companyId,
+                invoiceId,
+                cancellationToken);
+
+            return Ok(new
+            {
+                Invoice = invoice,
+                JournalEntryId = journalEntryId
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 

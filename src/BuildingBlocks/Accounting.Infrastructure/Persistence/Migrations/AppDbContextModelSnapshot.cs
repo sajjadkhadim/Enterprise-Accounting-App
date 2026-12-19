@@ -128,6 +128,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description");
 
+                    b.Property<decimal>("DiscountPercentage")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("discount_percentage");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(19, 4)
                         .HasColumnType("numeric(19,4)")
@@ -10016,6 +10021,14 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AccountingBookId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("accounting_book_id");
+
+                    b.Property<Guid?>("ApprovalWorkflowId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("approval_workflow_id");
+
                     b.Property<DateTime?>("ApprovedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("approved_at_utc");
@@ -10056,6 +10069,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("invoice_number");
 
+                    b.Property<Guid?>("JournalEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("journal_entry_id");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -10077,6 +10094,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("submitted_at_utc");
 
+                    b.Property<Guid?>("SupplierBillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_bill_id");
+
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uuid")
                         .HasColumnName("supplier_id");
@@ -10092,6 +10113,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_supplier_invoices");
+
+                    b.HasIndex("TenantId", "CompanyId", "ApprovalWorkflowId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_supplier_invoices_approval_workflow");
 
                     b.HasIndex("TenantId", "CompanyId", "PurchaseOrderId")
                         .HasDatabaseName("ix_supplier_invoices_tenant_id_company_id_purchase_order_id");
@@ -10109,6 +10134,10 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
 
                     b.Property<decimal>("DiscountPercentage")
                         .HasPrecision(9, 4)
@@ -10177,6 +10206,189 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_supplier_invoice_lines_supplier_invoice_id_line_number");
 
                     b.ToTable("supplier_invoice_lines", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceMatchingAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency_code");
+
+                    b.Property<decimal>("InvoiceGrandTotal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("invoice_grand_total");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("invoice_number");
+
+                    b.Property<bool>("IsFullyMatched")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_fully_matched");
+
+                    b.Property<DateTime>("MatchedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("matched_at_utc");
+
+                    b.Property<Guid>("MatchedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("matched_by_user_id");
+
+                    b.Property<int>("MatchedLineCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("matched_line_count");
+
+                    b.Property<Guid>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
+                    b.Property<string>("PurchaseOrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("purchase_order_number");
+
+                    b.Property<decimal>("PurchaseOrderTotal")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("purchase_order_total");
+
+                    b.Property<Guid>("SupplierInvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("TotalAmountVariance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("total_amount_variance");
+
+                    b.Property<int>("UnmatchedLineCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("unmatched_line_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_invoice_matching_audits");
+
+                    b.HasIndex("TenantId", "CompanyId", "SupplierInvoiceId")
+                        .HasDatabaseName("ix_supplier_invoice_matching_audits_tenant_id_company_id_suppl");
+
+                    b.ToTable("supplier_invoice_matching_audits", (string)null);
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceMatchingAuditLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal>("CurrentInvoicedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("current_invoiced_quantity");
+
+                    b.Property<string>("Discrepancy")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("discrepancy");
+
+                    b.Property<Guid>("InventoryItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_item_id");
+
+                    b.Property<decimal>("InvoiceUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("invoice_unit_price");
+
+                    b.Property<bool>("IsMatched")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_matched");
+
+                    b.Property<Guid>("MatchingAuditId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("matching_audit_id");
+
+                    b.Property<decimal>("OrderedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("ordered_quantity");
+
+                    b.Property<decimal>("PreviouslyInvoicedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("previously_invoiced_quantity");
+
+                    b.Property<Guid>("PurchaseOrderLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_line_id");
+
+                    b.Property<decimal>("PurchaseOrderUnitPrice")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("purchase_order_unit_price");
+
+                    b.Property<decimal>("QuantityVariance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("quantity_variance");
+
+                    b.Property<decimal>("ReceivedQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("received_quantity");
+
+                    b.Property<decimal>("RemainingReceivableQuantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("remaining_receivable_quantity");
+
+                    b.Property<Guid>("SupplierInvoiceLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_invoice_line_id");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<decimal>("UnitPriceVariance")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("unit_price_variance");
+
+                    b.HasKey("Id")
+                        .HasName("pk_supplier_invoice_matching_audit_lines");
+
+                    b.HasIndex("MatchingAuditId")
+                        .HasDatabaseName("ix_supplier_invoice_matching_audit_lines_matching_audit_id");
+
+                    b.HasIndex("TenantId", "CompanyId", "MatchingAuditId", "SupplierInvoiceLineId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_supplier_invoice_matching_audit_lines_tenant_id_company_id_");
+
+                    b.ToTable("supplier_invoice_matching_audit_lines", (string)null);
                 });
 
             modelBuilder.Entity("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrder", b =>
@@ -11985,6 +12197,16 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_supplier_invoice_lines_supplier_invoices_supplier_invoice_id");
                 });
 
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceMatchingAuditLine", b =>
+                {
+                    b.HasOne("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceMatchingAudit", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("MatchingAuditId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_supplier_invoice_matching_audit_lines_supplier_invoice_matc");
+                });
+
             modelBuilder.Entity("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrderLine", b =>
                 {
                     b.HasOne("Accounting.Purchasing.Domain.PurchaseOrders.Entities.PurchaseOrder", null)
@@ -12116,6 +12338,11 @@ namespace Accounting.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoice", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("Accounting.Purchasing.Domain.Invoices.Entities.SupplierInvoiceMatchingAudit", b =>
                 {
                     b.Navigation("Lines");
                 });

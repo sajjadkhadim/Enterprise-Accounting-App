@@ -6,6 +6,7 @@ using Accounting.Purchasing.Domain.Approvals.Constants;
 using Accounting.Purchasing.Domain.Approvals.Entities;
 using Accounting.Purchasing.Domain.Approvals.Enums;
 using Accounting.Purchasing.Domain.Approvals.Interfaces;
+using Accounting.Purchasing.Domain.Invoices.Interfaces;
 using Accounting.Purchasing.Domain.PurchaseOrders.Interfaces;
 using Accounting.Purchasing.Domain.Requisitions.Interfaces;
 
@@ -16,17 +17,20 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
     private readonly IApprovalWorkflowRepository _repository;
     private readonly IPurchaseRequisitionRepository _requisitionRepository;
     private readonly IPurchaseOrderRepository _purchaseOrderRepository;
+    private readonly ISupplierInvoiceRepository _supplierInvoiceRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public ApprovalWorkflowService(
         IApprovalWorkflowRepository repository,
         IPurchaseRequisitionRepository requisitionRepository,
         IPurchaseOrderRepository purchaseOrderRepository,
+        ISupplierInvoiceRepository supplierInvoiceRepository,
         IUnitOfWork unitOfWork)
     {
         _repository = repository;
         _requisitionRepository = requisitionRepository;
         _purchaseOrderRepository = purchaseOrderRepository;
+        _supplierInvoiceRepository = supplierInvoiceRepository;
         _unitOfWork = unitOfWork;
     }
 
@@ -190,6 +194,25 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
 
                         purchaseOrder.Approve(approverUserId);
                     }
+
+                    if (workflow.DocumentType == ApprovalDocumentTypes.SupplierInvoice)
+                    {
+                        var invoice = await _supplierInvoiceRepository.GetByIdAsync(
+                            tenantId,
+                            companyId,
+                            workflow.DocumentId,
+                            ct);
+
+                        if (invoice is null)
+                            throw new InvalidOperationException(
+                                "The supplier invoice linked to this workflow was not found.");
+
+                        if (invoice.ApprovalWorkflowId != workflow.Id)
+                            throw new InvalidOperationException(
+                                "The supplier invoice is not linked to this approval workflow.");
+
+                        invoice.Approve(approverUserId);
+                    }
                 }
 
                 await _repository.SaveChangesAsync(ct);
@@ -260,14 +283,31 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
                     purchaseOrder.Reject();
                 }
 
+                if (workflow.DocumentType == ApprovalDocumentTypes.SupplierInvoice)
+                {
+                    var invoice = await _supplierInvoiceRepository.GetByIdAsync(
+                        tenantId,
+                        companyId,
+                        workflow.DocumentId,
+                        ct);
+
+                    if (invoice is null)
+                        throw new InvalidOperationException(
+                            "The supplier invoice linked to this workflow was not found.");
+
+                    if (invoice.ApprovalWorkflowId != workflow.Id)
+                        throw new InvalidOperationException(
+                            "The supplier invoice is not linked to this approval workflow.");
+
+                    invoice.Reject();
+                }
+
                 await _repository.SaveChangesAsync(ct);
 
                 return Map(workflow);
             },
             cancellationToken);
     }
-
-
 
     public async Task CancelAsync(
         Guid tenantId,
@@ -303,7 +343,7 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
 
                     await _requisitionRepository.SaveChangesAsync(ct);
                 }
-                
+
                 if (workflow.DocumentType == ApprovalDocumentTypes.PurchaseOrder)
                 {
                     var purchaseOrder = await _purchaseOrderRepository.GetByIdAsync(
@@ -321,6 +361,25 @@ public sealed class ApprovalWorkflowService : IApprovalWorkflowService
                             "The purchase order is not linked to this approval workflow.");
 
                     purchaseOrder.Cancel();
+                }
+
+                if (workflow.DocumentType == ApprovalDocumentTypes.SupplierInvoice)
+                {
+                    var invoice = await _supplierInvoiceRepository.GetByIdAsync(
+                        tenantId,
+                        companyId,
+                        workflow.DocumentId,
+                        ct);
+
+                    if (invoice is null)
+                        throw new InvalidOperationException(
+                            "The supplier invoice linked to this workflow was not found.");
+
+                    if (invoice.ApprovalWorkflowId != workflow.Id)
+                        throw new InvalidOperationException(
+                            "The supplier invoice is not linked to this approval workflow.");
+
+                    invoice.Cancel();
                 }
 
                 await _repository.SaveChangesAsync(ct);
